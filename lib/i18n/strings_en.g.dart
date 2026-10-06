@@ -522,6 +522,18 @@ class Translations$settings$en {
 	/// en: 'Appearance'
 	String get appearance => 'Appearance';
 
+	/// en: 'Detail Page'
+	String get detailPage => 'Detail Page';
+
+	/// en: 'Play Theme Songs'
+	String get themeSongsEnabled => 'Play Theme Songs';
+
+	/// en: 'Play available theme songs while viewing media details.'
+	String get themeSongsEnabledDescription => 'Play available theme songs while viewing media details.';
+
+	/// en: 'Theme Song Volume'
+	String get themeSongVolume => 'Theme Song Volume';
+
 	/// en: 'Video Playback'
 	String get videoPlayback => 'Video Playback';
 
@@ -8388,6 +8400,10 @@ extension on Translations {
 			'settings.language' => 'Language',
 			'settings.theme' => 'Theme',
 			'settings.appearance' => 'Appearance',
+			'settings.detailPage' => 'Detail Page',
+			'settings.themeSongsEnabled' => 'Play Theme Songs',
+			'settings.themeSongsEnabledDescription' => 'Play available theme songs while viewing media details.',
+			'settings.themeSongVolume' => 'Theme Song Volume',
 			'settings.videoPlayback' => 'Video Playback',
 			'settings.videoPlaybackDescription' => 'Configure playback behavior',
 			'settings.advanced' => 'Advanced',
@@ -8727,12 +8743,12 @@ extension on Translations {
 			'settings.scopeSyncOffsets' => 'Audio & Subtitle Sync',
 			'settings.playerScopeOff' => 'Don\'t save',
 			'settings.playerScopeGlobal' => 'Everywhere',
+			_ => null,
+		} ?? switch (path) {
 			'settings.playerScopeLibrary' => 'Per library',
 			'settings.playerScopeTitle' => 'Per show or movie',
 			'settings.exportDialogTitle' => 'Export Plezy settings',
 			'themeEditor.builtIn' => 'Built-in',
-			_ => null,
-		} ?? switch (path) {
 			'themeEditor.presets' => 'Presets',
 			'themeEditor.custom' => 'Custom',
 			'themeEditor.customEmpty' => 'Not created yet',
@@ -9241,12 +9257,12 @@ extension on Translations {
 			'profiles.plexAccountChip' => ({required Object account}) => 'Plex account: ${account}',
 			'profiles.plexAccountUserChip' => ({required Object user, required Object account}) => '${user} via ${account}',
 			'profiles.connectionDefault' => 'Default',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.connectionAs' => ({required Object displayName}) => 'as ${displayName}',
 			'profiles.makeDefault' => 'Make default',
 			'profiles.removeConnection' => 'Remove',
 			'profiles.profileRenamed' => 'Profile renamed.',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.borrowAddTo' => ({required Object displayName}) => 'Add to ${displayName}',
 			'profiles.borrowExplain' => 'Borrow another profile\'s connection. PIN-protected profiles require a PIN.',
 			'profiles.borrowEmpty' => 'Nothing to borrow yet.',
@@ -9755,12 +9771,12 @@ extension on Translations {
 			'liveTv.recordOptions' => 'Record Options',
 			'liveTv.saveTo' => 'Save to',
 			'liveTv.recordings' => 'Recordings',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.scheduledRecordings' => 'Scheduled',
 			'liveTv.recordingRules' => 'Recording Rules',
 			'liveTv.noScheduledRecordings' => 'Nothing scheduled to record',
 			'liveTv.manageRecording' => 'Manage recording',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.cancelRecording' => 'Cancel recording',
 			'liveTv.cancelRecordingTitle' => 'Cancel this recording?',
 			'liveTv.cancelRecordingMessage' => ({required Object title}) => '${title} will no longer be recorded.',
@@ -10269,12 +10285,12 @@ extension on Translations {
 			'performanceOverlay.dvPath' => 'DV Path',
 			'performanceOverlay.dvRouteDecoder' => 'Dolby Vision decoder',
 			'performanceOverlay.dvRouteDecoderP81' => 'Dolby Vision decoder (P7→8.1)',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.dvRouteBaseLayer' => 'Base layer',
 			'performanceOverlay.dvRouteBaseLayerHdr10' => 'HDR10 base layer',
 			'performanceOverlay.dvRouteBaseLayerHlg' => 'HLG base layer',
 			'performanceOverlay.dvRouteBaseLayerSdr' => 'SDR base layer',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRouteReshaped' => 'RPU reshaped (gpu-next)',
 			'performanceOverlay.p7Conversion' => 'P7 Conv',
 			'performanceOverlay.sampleRate' => 'Sample Rate',
