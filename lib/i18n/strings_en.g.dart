@@ -852,6 +852,12 @@ class Translations$settings$en {
 	/// en: 'Segment the seek bar at chapter boundaries'
 	String get showChapterMarkersOnTimelineDescription => 'Segment the seek bar at chapter boundaries';
 
+	/// en: 'Show controls on pause'
+	String get showOsdOnPause => 'Show controls on pause';
+
+	/// en: 'Show the playback controls when pausing and clear the display when resuming'
+	String get showOsdOnPauseDescription => 'Show the playback controls when pausing and clear the display when resuming';
+
 	/// en: 'Specials in episode order'
 	String get specialsOrdering => 'Specials in episode order';
 
@@ -8492,6 +8498,8 @@ extension on Translations {
 			'settings.resumeMusicOnLaunchDescription' => 'Reopen the last song paused where it left off when the app starts',
 			'settings.showChapterMarkersOnTimeline' => 'Show chapter markers on seek bar',
 			'settings.showChapterMarkersOnTimelineDescription' => 'Segment the seek bar at chapter boundaries',
+			'settings.showOsdOnPause' => 'Show controls on pause',
+			'settings.showOsdOnPauseDescription' => 'Show the playback controls when pausing and clear the display when resuming',
 			'settings.specialsOrdering' => 'Specials in episode order',
 			'settings.specialsOrderingDescription' => 'Where specials play in a show\'s watch order',
 			'settings.specialsOrderingServer' => 'Follow server order',
@@ -8723,10 +8731,10 @@ extension on Translations {
 			'settings.playerScopeTitle' => 'Per show or movie',
 			'settings.exportDialogTitle' => 'Export Plezy settings',
 			'themeEditor.builtIn' => 'Built-in',
-			'themeEditor.presets' => 'Presets',
-			'themeEditor.custom' => 'Custom',
 			_ => null,
 		} ?? switch (path) {
+			'themeEditor.presets' => 'Presets',
+			'themeEditor.custom' => 'Custom',
 			'themeEditor.customEmpty' => 'Not created yet',
 			'themeEditor.editCustom' => 'Edit custom theme',
 			'themeEditor.editCustomDescription' => 'Choose every color yourself',
@@ -9237,10 +9245,10 @@ extension on Translations {
 			'profiles.makeDefault' => 'Make default',
 			'profiles.removeConnection' => 'Remove',
 			'profiles.profileRenamed' => 'Profile renamed.',
-			'profiles.borrowAddTo' => ({required Object displayName}) => 'Add to ${displayName}',
-			'profiles.borrowExplain' => 'Borrow another profile\'s connection. PIN-protected profiles require a PIN.',
 			_ => null,
 		} ?? switch (path) {
+			'profiles.borrowAddTo' => ({required Object displayName}) => 'Add to ${displayName}',
+			'profiles.borrowExplain' => 'Borrow another profile\'s connection. PIN-protected profiles require a PIN.',
 			'profiles.borrowEmpty' => 'Nothing to borrow yet.',
 			'profiles.borrowEmptySubtitle' => 'Connect Plex, Jellyfin, or Emby to another profile first.',
 			'profiles.borrowLoadFailed' => 'Available connections could not be loaded. Try again.',
@@ -9751,10 +9759,10 @@ extension on Translations {
 			'liveTv.recordingRules' => 'Recording Rules',
 			'liveTv.noScheduledRecordings' => 'Nothing scheduled to record',
 			'liveTv.manageRecording' => 'Manage recording',
-			'liveTv.cancelRecording' => 'Cancel recording',
-			'liveTv.cancelRecordingTitle' => 'Cancel this recording?',
 			_ => null,
 		} ?? switch (path) {
+			'liveTv.cancelRecording' => 'Cancel recording',
+			'liveTv.cancelRecordingTitle' => 'Cancel this recording?',
 			'liveTv.cancelRecordingMessage' => ({required Object title}) => '${title} will no longer be recorded.',
 			'liveTv.deleteRule' => 'Delete rule',
 			'liveTv.deleteRuleTitle' => 'Delete recording rule?',
@@ -10265,10 +10273,10 @@ extension on Translations {
 			'performanceOverlay.dvRouteBaseLayerHdr10' => 'HDR10 base layer',
 			'performanceOverlay.dvRouteBaseLayerHlg' => 'HLG base layer',
 			'performanceOverlay.dvRouteBaseLayerSdr' => 'SDR base layer',
-			'performanceOverlay.dvRouteReshaped' => 'RPU reshaped (gpu-next)',
-			'performanceOverlay.p7Conversion' => 'P7 Conv',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.dvRouteReshaped' => 'RPU reshaped (gpu-next)',
+			'performanceOverlay.p7Conversion' => 'P7 Conv',
 			'performanceOverlay.sampleRate' => 'Sample Rate',
 			'performanceOverlay.pixelFormat' => 'Pixel Fmt',
 			'performanceOverlay.hwFormat' => 'HW Fmt',
