@@ -4140,12 +4140,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     final genres = metadata.genres ?? const <String>[];
     unawaited(
       OverlaySheetController.of(context).show<void>(
-        builder: (_) => MediaDetailsSheet(
-          item: item,
-          description: description,
-          genres: genres,
-          hideSpoilers: hideSpoilers,
-        ),
+        builder: (_) =>
+            MediaDetailsSheet(item: item, description: description, genres: genres, hideSpoilers: hideSpoilers),
       ),
     );
   }
