@@ -139,8 +139,8 @@ String? _hiddenEpisodeLabel(MediaItem item) =>
     item.isEpisode ? item.hiddenEpisodeLabel(SettingsService.instance.read(SettingsService.hideSpoilers)) : null;
 
 String _cardDisplayTitle(MediaItem item) {
-  final hiddenLabel = _hiddenEpisodeLabel(item);
-  return hiddenLabel == null ? item.displayTitle : item.grandparentTitle ?? hiddenLabel;
+  if (!item.isEpisode || item.grandparentTitle != null) return item.displayTitle;
+  return _hiddenEpisodeLabel(item) ?? item.displayTitle;
 }
 
 /// The single announcement used for a media card.
@@ -340,6 +340,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
   String? _cachedSemanticLabel;
   AppLocale? _cachedSemanticLocale;
   bool? _cachedSemanticIsWatched;
+  bool? _cachedSemanticHideSpoilers;
   int? _cachedSemanticViewOffsetMs;
   int? _cachedSemanticDurationMs;
 
@@ -368,6 +369,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
   String _semanticLabel(Object item) {
     final mediaItem = item is MediaItem ? item : null;
     final isWatched = mediaItem?.isWatched;
+    final hideSpoilers = mediaItem?.isEpisode == true && SettingsService.instance.read(SettingsService.hideSpoilers);
     final viewOffsetMs = mediaItem?.viewOffsetMs;
     final durationMs = mediaItem?.durationMs;
     final locale = LocaleSettings.currentLocale;
@@ -375,6 +377,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
     if (cached != null &&
         _cachedSemanticLocale == locale &&
         _cachedSemanticIsWatched == isWatched &&
+        _cachedSemanticHideSpoilers == hideSpoilers &&
         _cachedSemanticViewOffsetMs == viewOffsetMs &&
         _cachedSemanticDurationMs == durationMs) {
       return cached;
@@ -384,6 +387,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
     _cachedSemanticLabel = label;
     _cachedSemanticLocale = locale;
     _cachedSemanticIsWatched = isWatched;
+    _cachedSemanticHideSpoilers = hideSpoilers;
     _cachedSemanticViewOffsetMs = viewOffsetMs;
     _cachedSemanticDurationMs = durationMs;
     return label;
