@@ -3179,6 +3179,24 @@ class Translations$connections$en {
 	/// en: 'Sign in again'
 	String get signInAgain => 'Sign in again';
 
+	/// en: 'Plex server addresses'
+	String get plexServerAddresses => 'Plex server addresses';
+
+	/// en: 'Manual address'
+	String get plexManualAddress => 'Manual address';
+
+	/// en: 'Enter a trusted address for ${serverName}. Plezy will use only this address on this device. Leave it blank to use automatic discovery.'
+	String plexManualAddressHelp({required Object serverName}) => 'Enter a trusted address for ${serverName}. Plezy will use only this address on this device. Leave it blank to use automatic discovery.';
+
+	/// en: 'Enter an HTTPS server URL or an HTTP URL with a private IP address. Do not include a path or credentials.'
+	String get plexManualAddressInvalid => 'Enter an HTTPS server URL or an HTTP URL with a private IP address. Do not include a path or credentials.';
+
+	/// en: 'Could not save the Plex server address.'
+	String get plexManualAddressSaveFailed => 'Could not save the Plex server address.';
+
+	/// en: 'The address did not identify this Plex server. Check the URL and your network connection.'
+	String get plexManualAddressUnavailable => 'The address did not identify this Plex server. Check the URL and your network connection.';
+
 	/// en: 'Edit ${product} connection'
 	String editMediaBrowserTitle({required Object product}) => 'Edit ${product} connection';
 
@@ -5466,9 +5484,6 @@ class Translations$metadataEdit$en {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-
-	/// en: 'Refresh Metadata'
-	String get refreshMetadata => 'Refresh Metadata';
 
 	/// en: 'Edit...'
 	String get editMetadata => 'Edit...';
@@ -9233,6 +9248,12 @@ extension on Translations {
 			'connections.accessDeniedOne' => ({required Object name}) => '${name} refused access for this account',
 			'connections.accessDeniedMany' => ({required Object count}) => '${count} servers refused access for this account',
 			'connections.signInAgain' => 'Sign in again',
+			'connections.plexServerAddresses' => 'Plex server addresses',
+			'connections.plexManualAddress' => 'Manual address',
+			'connections.plexManualAddressHelp' => ({required Object serverName}) => 'Enter a trusted address for ${serverName}. Plezy will use only this address on this device. Leave it blank to use automatic discovery.',
+			'connections.plexManualAddressInvalid' => 'Enter an HTTPS server URL or an HTTP URL with a private IP address. Do not include a path or credentials.',
+			'connections.plexManualAddressSaveFailed' => 'Could not save the Plex server address.',
+			'connections.plexManualAddressUnavailable' => 'The address did not identify this Plex server. Check the URL and your network connection.',
 			'connections.editMediaBrowserTitle' => ({required Object product}) => 'Edit ${product} connection',
 			'connections.editMediaBrowserIntro' => ({required Object serverName}) => 'Add or remove URLs for ${serverName}. Plezy will use the reachable URL with the lowest latency.',
 			'accountPreferences.sectionTitle' => 'Account preferences',
@@ -9717,14 +9738,14 @@ extension on Translations {
 			'liveTv.deleteRuleTitle' => 'Delete recording rule?',
 			'liveTv.deleteRuleMessage' => ({required Object title}) => 'Future episodes of ${title} will not be recorded.',
 			'liveTv.recordingScheduled' => 'Recording scheduled',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.alreadyScheduled' => 'This program is already scheduled',
 			'liveTv.dvrAdminRequired' => 'DVR settings require an admin account',
 			'liveTv.recordingFailed' => 'Couldn\'t schedule recording',
 			'liveTv.recordingTargetMissing' => 'Couldn\'t determine recording library',
 			'liveTv.recordNotAvailable' => 'Recording not available for this program',
 			'liveTv.recordingCancelled' => 'Recording canceled',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordingRuleDeleted' => 'Recording rule deleted',
 			'liveTv.processRecordingRules' => 'Re-evaluate rules',
 			'liveTv.recordingInProgress' => 'Recording now',
@@ -10231,14 +10252,14 @@ extension on Translations {
 			'performanceOverlay.hwFormat' => 'HW Fmt',
 			'performanceOverlay.matrix' => 'Matrix',
 			'performanceOverlay.primaries' => 'Primaries',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.transfer' => 'Transfer',
 			'performanceOverlay.renderFps' => 'Render FPS',
 			'performanceOverlay.displayFps' => 'Display FPS',
 			'performanceOverlay.avSync' => 'A/V Sync',
 			'performanceOverlay.dropped' => 'Dropped',
 			'performanceOverlay.dvRpus' => 'DV RPUs',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRpuAverage' => 'DV RPU Avg',
 			'performanceOverlay.dvSampleAverage' => 'DV Sample Avg',
 			'performanceOverlay.maxLuma' => 'Max Luma',
