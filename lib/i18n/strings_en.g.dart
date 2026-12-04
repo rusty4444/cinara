@@ -156,6 +156,21 @@ class Translations$auth$en {
 	/// en: 'Sign in with Plex'
 	String get signInWithPlex => 'Sign in with Plex';
 
+	/// en: 'Find servers automatically'
+	String get plexAutomaticDiscovery => 'Find servers automatically';
+
+	/// en: 'Enter IP address'
+	String get plexEnterIpAddress => 'Enter IP address';
+
+	/// en: 'Enter the server’s IP address or URL. Sign in next to confirm you have access.'
+	String get plexIpBeforeSignIn => 'Enter the server’s IP address or URL. Sign in next to confirm you have access.';
+
+	/// en: 'Plezy couldn’t verify a Plex server at this address. Check the server, port and network, then try again.'
+	String get plexIpUnreachable => 'Plezy couldn’t verify a Plex server at this address. Check the server, port and network, then try again.';
+
+	/// en: 'That address is a Plex server, but it isn’t listed under the Plex account you signed in with.'
+	String get plexIpNotInAccount => 'That address is a Plex server, but it isn’t listed under the Plex account you signed in with.';
+
 	/// en: 'Show QR Code'
 	String get showQRCode => 'Show QR Code';
 
@@ -8231,6 +8246,11 @@ extension on Translations {
 			'appIcon.names.facet' => 'Facet',
 			'appIcon.names.tilde' => 'Tilde',
 			'auth.signInWithPlex' => 'Sign in with Plex',
+			'auth.plexAutomaticDiscovery' => 'Find servers automatically',
+			'auth.plexEnterIpAddress' => 'Enter IP address',
+			'auth.plexIpBeforeSignIn' => 'Enter the server’s IP address or URL. Sign in next to confirm you have access.',
+			'auth.plexIpUnreachable' => 'Plezy couldn’t verify a Plex server at this address. Check the server, port and network, then try again.',
+			'auth.plexIpNotInAccount' => 'That address is a Plex server, but it isn’t listed under the Plex account you signed in with.',
 			'auth.showQRCode' => 'Show QR Code',
 			'auth.authenticate' => 'Authenticate',
 			'auth.authenticationTimeout' => 'Authentication timed out. Please try again.',
@@ -8705,13 +8725,13 @@ extension on Translations {
 			'themeEditor.builtIn' => 'Built-in',
 			'themeEditor.presets' => 'Presets',
 			'themeEditor.custom' => 'Custom',
+			_ => null,
+		} ?? switch (path) {
 			'themeEditor.customEmpty' => 'Not created yet',
 			'themeEditor.editCustom' => 'Edit custom theme',
 			'themeEditor.editCustomDescription' => 'Choose every color yourself',
 			'themeEditor.locked' => 'Unlock with the Theme & Icon Pack',
 			'themeEditor.savedLocked' => 'Saved — unlocks with the Theme & Icon Pack',
-			_ => null,
-		} ?? switch (path) {
 			'themeEditor.title' => 'Custom Theme',
 			'themeEditor.startFrom' => 'Start from',
 			'themeEditor.startFromDescription' => 'Copy all colors from another theme',
@@ -9219,13 +9239,13 @@ extension on Translations {
 			'profiles.profileRenamed' => 'Profile renamed.',
 			'profiles.borrowAddTo' => ({required Object displayName}) => 'Add to ${displayName}',
 			'profiles.borrowExplain' => 'Borrow another profile\'s connection. PIN-protected profiles require a PIN.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.borrowEmpty' => 'Nothing to borrow yet.',
 			'profiles.borrowEmptySubtitle' => 'Connect Plex, Jellyfin, or Emby to another profile first.',
 			'profiles.borrowLoadFailed' => 'Available connections could not be loaded. Try again.',
 			'profiles.borrowFromProfile' => ({required Object displayName}) => 'From ${displayName}',
 			'profiles.borrowConnectionBorrowed' => 'Connection borrowed.',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.borrowFailed' => 'Failed to borrow connection.',
 			'profiles.incorrectPin' => 'Incorrect PIN.',
 			'profiles.incorrectPinTryAgain' => 'Incorrect PIN. Please try again.',
@@ -9733,13 +9753,13 @@ extension on Translations {
 			'liveTv.manageRecording' => 'Manage recording',
 			'liveTv.cancelRecording' => 'Cancel recording',
 			'liveTv.cancelRecordingTitle' => 'Cancel this recording?',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.cancelRecordingMessage' => ({required Object title}) => '${title} will no longer be recorded.',
 			'liveTv.deleteRule' => 'Delete rule',
 			'liveTv.deleteRuleTitle' => 'Delete recording rule?',
 			'liveTv.deleteRuleMessage' => ({required Object title}) => 'Future episodes of ${title} will not be recorded.',
 			'liveTv.recordingScheduled' => 'Recording scheduled',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.alreadyScheduled' => 'This program is already scheduled',
 			'liveTv.dvrAdminRequired' => 'DVR settings require an admin account',
 			'liveTv.recordingFailed' => 'Couldn\'t schedule recording',
@@ -10247,13 +10267,13 @@ extension on Translations {
 			'performanceOverlay.dvRouteBaseLayerSdr' => 'SDR base layer',
 			'performanceOverlay.dvRouteReshaped' => 'RPU reshaped (gpu-next)',
 			'performanceOverlay.p7Conversion' => 'P7 Conv',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.sampleRate' => 'Sample Rate',
 			'performanceOverlay.pixelFormat' => 'Pixel Fmt',
 			'performanceOverlay.hwFormat' => 'HW Fmt',
 			'performanceOverlay.matrix' => 'Matrix',
 			'performanceOverlay.primaries' => 'Primaries',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.transfer' => 'Transfer',
 			'performanceOverlay.renderFps' => 'Render FPS',
 			'performanceOverlay.displayFps' => 'Display FPS',
