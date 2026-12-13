@@ -226,10 +226,10 @@ packages:
     dependency: "direct main"
     description:
       name: clock
-      sha256: fddb70d9b5277016c77a80201021d40a2247104d9f4aa7bab7157b7e3f05b84b
+      sha256: e51d50bca3217c9a9fa2b41a30e4a38971133f5f9ec7a3d57bae095007f1d28e
       url: "https://pub.dev"
     source: hosted
-    version: "1.1.2"
+    version: "1.1.3"
   code_assets:
     dependency: transitive
     description:
@@ -263,6 +263,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  connectivity_plus_tizen:
+    dependency: "direct main"
+    description:
+      name: connectivity_plus_tizen
+      sha256: "7400d3806c4ee7d868bff492fafa4ce2e149809eeb9a0457ce859d51b3a94acc"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.3.3"
   convert:
     dependency: transitive
     description:
@@ -351,6 +359,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.3"
+  device_info_plus_tizen:
+    dependency: "direct main"
+    description:
+      name: device_info_plus_tizen
+      sha256: ae64c6511ec92b45823e520006fbe265fd900f69cdbc9d27c5145438ae53cc6a
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.4.3"
   drift:
     dependency: "direct main"
     description:
@@ -470,6 +486,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_tizen:
+    dependency: transitive
+    description:
+      name: flutter_tizen
+      sha256: "5df51a022828127d8d3bf2af32e67b746b764b1209193148fd33b0d7b7c122a7"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.7"
   flutter_web_plugins:
     dependency: transitive
     description: flutter
@@ -667,6 +691,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
+  listen:
+    dependency: transitive
+    description:
+      name: listen
+      sha256: "47501a08016a43fcad79252439d723f50f14f88fa7bfd8a177e0a417e5c9e1f2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.1"
   logger:
     dependency: "direct main"
     description:
@@ -812,6 +844,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.2.1"
+  package_info_plus_tizen:
+    dependency: "direct main"
+    description:
+      name: package_info_plus_tizen
+      sha256: c162cf87af5f825782f809eb4bae768feb834839f0eac5bdf605f7ba7507e6a5
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.2"
   path:
     dependency: "direct main"
     description:
@@ -868,6 +908,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.3"
+  path_provider_tizen:
+    dependency: "direct main"
+    description:
+      name: path_provider_tizen
+      sha256: f7f9ade8f34b9a29ae3fc07ebbb6fe454ed05c7e337adf8f522b85202b0d6b63
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.3.3"
   path_provider_windows:
     dependency: "direct dev"
     description:
@@ -1114,6 +1162,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.2"
+  shared_preferences_tizen:
+    dependency: "direct main"
+    description:
+      name: shared_preferences_tizen
+      sha256: "738eaeaa6d1b0e9817f9f3844aef02b038327bf31a8f4baa6065eaaf67aa2ed0"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.3.5"
   shared_preferences_web:
     dependency: transitive
     description:
@@ -1218,10 +1274,10 @@ packages:
     dependency: transitive
     description:
       name: stack_trace
-      sha256: "8b27215b45d22309b5cddda1aa2b19bdfec9df0e765f2de506401c071d38d1b1"
+      sha256: "277654b3034d17ac6f9f1cb5595db011b1d5d41e8806866db28e0abaa101c490"
       url: "https://pub.dev"
     source: hosted
-    version: "1.12.1"
+    version: "1.12.2"
   stream_channel:
     dependency: "direct dev"
     description:
@@ -1266,10 +1322,34 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "2a122cbe059f8b610d3a5415f42e255b6c17b1f21eee1d960f31080237fb4f11"
+      sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.12"
+    version: "0.7.14"
+  tizen_app_control:
+    dependency: transitive
+    description:
+      name: tizen_app_control
+      sha256: f6790bac58403299e6964476dcbaddea705136b39653fe21e74db0ca63744500
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.4"
+  tizen_interop:
+    dependency: transitive
+    description:
+      name: tizen_interop
+      sha256: "46303c36a7e45491ce0149c77a3f54f3d57654938983c482ab0363a8ebe6ee27"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.3.0"
+  tizen_window_manager:
+    dependency: transitive
+    description:
+      name: tizen_window_manager
+      sha256: "695d56c7976096c4971fbf1f32032d2f99a8f0226fa95ff42b956d7aa7de5d2f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.0"
   typed_data:
     dependency: transitive
     description:
@@ -1342,6 +1422,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.2"
+  url_launcher_tizen:
+    dependency: "direct main"
+    description:
+      name: url_launcher_tizen
+      sha256: a9af2d318eb33122e17dacc401a4b60f2d1074595c4d4fb45fa63195fee7a590
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.1.9"
   url_launcher_web:
     dependency: transitive
     description:
@@ -1394,10 +1482,18 @@ packages:
     dependency: transitive
     description:
       name: vector_math
-      sha256: f36f9f3be64c6198714492bb455c11056e33e2f85d9a0b676a48301e44fdcf47
+      sha256: fa49e1674cb84acb900141714e6c6e1f9ae099827c24d141430ff6819db4e1bc
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.2"
+    version: "2.4.4"
+  video_player_avplay:
+    dependency: "direct main"
+    description:
+      name: video_player_avplay
+      sha256: acae632fb9eae644403d2492bd3e0c1b0d9e9328d22f51e972177b487b7f506e
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.8.24"
   vm_service:
     dependency: transitive
     description:
@@ -1421,6 +1517,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.0"
+  wakelock_plus_tizen:
+    dependency: "direct main"
+    description:
+      name: wakelock_plus_tizen
+      sha256: "12bb99ccc5503bdc98d850b6fb01ac424e05d78c9805dc1c80d01c5d73a70a00"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.0"
   watcher:
     dependency: transitive
     description:

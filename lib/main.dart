@@ -111,6 +111,7 @@ import 'services/startup_diagnostics.dart';
 import 'utils/dialogs.dart';
 import 'widgets/dialog_action_button.dart';
 import 'widgets/startup_failure_view.dart';
+import 'utils/tizen_build.dart';
 
 const bool _enableSentry = bool.fromEnvironment('ENABLE_SENTRY', defaultValue: false);
 const String _sentryDsn = 'https://6a1a6ef8c72140099b2798973c1bfb2f@bugs.plezy.app/1';
@@ -340,7 +341,7 @@ String _sentryRelease() {
 }
 
 Future<String?> _sentryNativeDatabasePath() async {
-  if (kIsWeb || !(Platform.isWindows || Platform.isLinux)) return null;
+  if (kIsWeb || !(Platform.isWindows || isLinuxDesktop(Platform.isLinux))) return null;
   try {
     final directory = await getApplicationSupportDirectory();
     return p.join(directory.path, 'sentry-native');

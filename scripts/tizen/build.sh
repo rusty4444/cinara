@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Build the Samsung Tizen TV package (.tpk).
+#
+#   scripts/tizen/build.sh [api-version] [security-profile]
+#
+# api-version picks the video_player_avplay native library and must match the
+# TV's Tizen version family:
+#   6.0  -> 2021 TVs          (Tizen 6.0)
+#   6.5  -> 2022 - 2025 TVs   (Tizen 6.5 - 9.0)   [default]
+#   10.0 -> 2026 TVs          (Tizen 10.0)
+#
+# Requires flutter-tizen on PATH, a Tizen SDK with the matching
+# NativeAppDevelopment-CLI rootstrap, the .NET SDK, and a certificate profile.
+set -euo pipefail
+
+API_VERSION="${1:-6.5}"
+SECURITY_PROFILE="${2:-}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+MANIFEST="$ROOT/tizen/tizen-manifest.xml"
+
+case "$API_VERSION" in
+  6.0|6.5|7.0|8.0|9.0|10.0) ;;
+  *) echo "Unsupported api-version: $API_VERSION" >&2; exit 2 ;;
+esac
+
+# Version from pubspec (x.y.z+build -> x.y.z), which is what the manifest's
+# version attribute accepts.
+APP_VERSION="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' "$ROOT/pubspec.yaml")"
+
+cp "$MANIFEST" "$MANIFEST.orig"
+trap 'mv "$MANIFEST.orig" "$MANIFEST"' EXIT
+sed -i.bak -E \
+  -e "s/api-version=\"[0-9.]+\"/api-version=\"$API_VERSION\"/" \
+  -e "s/(<manifest [^>]*) version=\"[0-9.]+\"/\1 version=\"$APP_VERSION\"/" \
+  "$MANIFEST"
+rm -f "$MANIFEST.bak"
+
+ARGS=(build tpk --release --device-profile tv --target-arch arm --dart-define=TIZEN_BUILD=true)
+if [[ -n "$SECURITY_PROFILE" ]]; then
+  ARGS+=(--security-profile "$SECURITY_PROFILE")
+fi
+
+cd "$ROOT"
+flutter-tizen "${ARGS[@]}"
+
+OUT_DIR="$ROOT/build/tizen/tpk"
+TPK="$(ls -t "$OUT_DIR"/*.tpk | head -n1)"
+DEST="$ROOT/build/tizen/plezy-tizen-${APP_VERSION}-api${API_VERSION}.tpk"
+cp "$TPK" "$DEST"
+echo "Built $DEST"

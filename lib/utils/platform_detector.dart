@@ -1,3 +1,4 @@
+import 'tizen_build.dart';
 import 'dart:io';
 import 'dart:math';
 
@@ -102,6 +103,10 @@ class TvDetectionService {
       _detected = detection.isTv;
       _isAutomotive = detection.isAutomotive;
       _detectionReasons = detection.reasons;
+    } else if (kTizenBuild) {
+      // Tizen builds only target Samsung TVs (see tizen-manifest.xml profile).
+      _detected = true;
+      _detectionReasons = const ['tizen_build'];
     } else if (Platform.isIOS) {
       if (_tvosBuild) {
         _isAppleTV = true;
@@ -281,7 +286,7 @@ class PlatformDetector {
   /// BuildContext. Use for OS-level capability checks (window state, native
   /// keyboard, etc.); use [isDesktop] for layout decisions.
   static bool isDesktopOS() {
-    return _debugIsDesktopOSOverride ?? (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+    return _debugIsDesktopOSOverride ?? (Platform.isWindows || Platform.isMacOS || isLinuxDesktop(Platform.isLinux));
   }
 
   static bool? _debugIsDesktopOSOverride;
@@ -317,7 +322,11 @@ class PlatformDetector {
   }
 
   static bool supportsExternalPlayers() {
-    return Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isLinux || Platform.isWindows;
+    return Platform.isAndroid ||
+        Platform.isIOS ||
+        Platform.isMacOS ||
+        isLinuxDesktop(Platform.isLinux) ||
+        Platform.isWindows;
   }
 
   static bool supportsAudioPassthrough() {
@@ -337,7 +346,7 @@ class PlatformDetector {
     return Platform.isIOS ||
         Platform.isMacOS ||
         Platform.isWindows ||
-        Platform.isLinux ||
+        isLinuxDesktop(Platform.isLinux) ||
         (Platform.isAndroid && isTV());
   }
 

@@ -3,6 +3,8 @@
   Plezy
 </h1>
 
+> **Tizen TV port.** This repository is a personal-use Samsung Tizen TV port of Plezy. See [TIZEN.md](TIZEN.md) for what changed, its limitations and how to build and install it. It is not affiliated with the Plezy project.
+
 A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built with Flutter for native performance and a clean interface.
 
 <p>

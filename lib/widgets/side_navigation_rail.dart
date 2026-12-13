@@ -33,6 +33,7 @@ import '../services/fullscreen_state_manager.dart';
 import '../theme/mono_tokens.dart';
 import '../widgets/backend_badge.dart';
 import '../i18n/strings.g.dart';
+import '../utils/tizen_build.dart';
 
 enum _LibraryNavSection { visible, hidden }
 
@@ -501,7 +502,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   bool get _showDownloads => !PlatformDetector.isAppleTV();
 
   /// macOS has the system green button; mobile/TV have no OS fullscreen toggle.
-  bool get _showFullscreenToggle => Platform.isWindows || Platform.isLinux;
+  bool get _showFullscreenToggle => Platform.isWindows || isLinuxDesktop(Platform.isLinux);
 
   @override
   void initState() {
