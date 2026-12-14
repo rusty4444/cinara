@@ -7,6 +7,7 @@ import '../../../focus/focusable_wrapper.dart';
 import '../../../focus/input_mode_tracker.dart';
 import '../../../services/scrub_preview_source.dart';
 import '../../../utils/formatters.dart';
+import '../../../utils/platform_detector.dart';
 import '../helpers/eager_horizontal_drag_recognizer.dart';
 import '../helpers/render_geometry.dart';
 import '../painters/buffer_range_painter.dart';
@@ -89,6 +90,7 @@ class _TimelineSliderState extends State<TimelineSlider> {
   static const _sliderPadding = 0.0;
 
   static const _thumbWidth = 160.0;
+  static const _tvThumbWidth = 220.0;
 
   @override
   void dispose() {
@@ -224,7 +226,7 @@ class _TimelineSliderState extends State<TimelineSlider> {
       return _buildTooltip(sliderWidth, _mousePosition!, time, frame: _hoverFrame);
     }
 
-    if (widget.showKeyRepeatThumbnail && widget.thumbnailDataBuilder != null) {
+    if (widget.showKeyRepeatThumbnail) {
       final fraction = (displayValue / durationMs).clamp(0.0, 1.0);
       final px = _sliderPadding + fraction * trackWidth;
       return _buildTooltip(sliderWidth, px, displayPosition);
@@ -236,27 +238,30 @@ class _TimelineSliderState extends State<TimelineSlider> {
   Widget _buildTooltip(double sliderWidth, double pixelX, Duration time, {ScrubFrame? frame}) {
     final resolvedFrame = frame ?? widget.thumbnailDataBuilder?.call(time);
     final hasThumbnail = resolvedFrame != null;
+    final isTv = PlatformDetector.isTV();
+    final thumbWidth = isTv ? _tvThumbWidth : _thumbWidth;
 
-    final tooltipWidth = hasThumbnail ? _thumbWidth : 64.0;
-    final tooltipHeight = hasThumbnail ? _thumbWidth / resolvedFrame.aspectRatio : 26.0;
-    final tooltipTop = -(tooltipHeight + 2.0);
+    final tooltipWidth = hasThumbnail ? thumbWidth : (isTv ? 76.0 : 64.0);
+    final tooltipHeight = hasThumbnail ? thumbWidth / resolvedFrame.aspectRatio : (isTv ? 30.0 : 26.0);
+    final tooltipTop = -(tooltipHeight + (isTv ? 10.0 : 2.0));
 
     // Center tooltip on cursor, clamped so it stays within the slider bounds
     final left = (pixelX - tooltipWidth / 2).clamp(0.0, (sliderWidth - tooltipWidth).clamp(0.0, double.infinity));
 
     final timeLabel = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: isTv ? 8 : 6, vertical: isTv ? 5 : 4),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.6),
+        color: Colors.black.withValues(alpha: isTv ? 0.78 : 0.6),
         borderRadius: const BorderRadius.all(Radius.circular(4)),
       ),
       child: Text(
         formatDurationTimestamp(time),
-        style: const TextStyle(
+        style: TextStyle(
           color: Colors.white,
-          fontSize: 12,
+          fontSize: isTv ? 13 : 12,
+          fontWeight: isTv ? FontWeight.w600 : FontWeight.normal,
           height: 1.0,
-          fontFeatures: [FontFeature.tabularFigures()],
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );
@@ -272,6 +277,7 @@ class _TimelineSliderState extends State<TimelineSlider> {
                 decoration: BoxDecoration(
                   color: Colors.black,
                   borderRadius: const BorderRadius.all(Radius.circular(6)),
+                  border: isTv ? Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5) : null,
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 8, spreadRadius: 1)],
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -297,10 +303,7 @@ class _TimelineSliderState extends State<TimelineSlider> {
         : 0.0;
     final displayPosition = Duration(milliseconds: displayValue.toInt());
     final hasTooltip =
-        durationMs > 0 &&
-        (_dragValue != null ||
-            _mousePosition != null ||
-            (widget.showKeyRepeatThumbnail && widget.thumbnailDataBuilder != null));
+        durationMs > 0 && (_dragValue != null || _mousePosition != null || widget.showKeyRepeatThumbnail);
     final isKeyboardMode = InputModeTracker.isKeyboardMode(context);
     final showFocus = _isFocused && isKeyboardMode;
 

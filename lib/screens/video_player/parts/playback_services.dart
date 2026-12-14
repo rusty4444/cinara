@@ -12,9 +12,17 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
     required MediaServerClient? mediaClient,
   }) {
     if (mediaInfo == null || _isOfflinePlayback || mediaClient == null) return;
+    if (!(SettingsService.instanceOrNull?.read(SettingsService.showSeekPreviewThumbnails) ?? true)) {
+      appLogger.i('SeekPreview: disabled by setting, skipping preview load');
+      return;
+    }
 
     final mediaInfoAtStart = mediaInfo;
     final metadataAtStart = metadata;
+    appLogger.i(
+      'SeekPreview: queuing load backend=${metadataAtStart.backend.name} '
+      'partId=${mediaInfoAtStart.partId} hasTrickplay=${mediaInfoAtStart.trickplayByWidth != null}',
+    );
     // Keyed on item + what the preview covers rather than session identity:
     // the preview is per part (per stacked version, per Jellyfin/Emby source),
     // so a load that outlives a same-part source switch (quality/audio) still
@@ -30,8 +38,12 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
             return mediaClient.createScrubPreviewSource(item: metadataAtStart, mediaSource: mediaInfoAtStart);
           })
           .then((service) {
-            if (service == null) return;
+            if (service == null) {
+              appLogger.i('SeekPreview: no preview source available for item');
+              return;
+            }
             if (stillWanted()) {
+              appLogger.i('SeekPreview: loaded source=${service.runtimeType} available=${service.isAvailable}');
               _setPlayerState(() => _scrubPreviewSource = service);
             } else {
               service.dispose();

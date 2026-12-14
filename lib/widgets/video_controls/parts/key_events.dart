@@ -278,6 +278,19 @@ extension _PlexVideoControlsKeyEventMethods on _PlexVideoControlsState {
       } else if (widget.chromeController.infoOverlayVisible && event.isActionable) {
         widget.chromeController.restartInfoAutoHide();
       }
+      // On TV with the OSD visible, hardware FF/RW keys scrub the seek bar with
+      // preview-then-commit (showing the thumbnail above the seek bar) rather
+      // than blindly skipping chapters (#2130).
+      if (PlatformDetector.isTV() &&
+          _showControls &&
+          !widget.isLive &&
+          widget.canControl &&
+          classifyMediaSeekKey(event.logicalKey) != null) {
+        final desktopState = _desktopControlsKey.currentState;
+        if (desktopState != null) {
+          return desktopState.handleMediaSeekKey(event);
+        }
+      }
       // Uses chapter navigation when the item has chapters, otherwise a
       // coalesced skip by the configured time.
       if (event is KeyDownEvent && widget.canControl) {

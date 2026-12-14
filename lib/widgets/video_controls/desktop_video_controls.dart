@@ -6,6 +6,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/services.dart';
 
 import '../../focus/dpad_navigator.dart';
+import '../../focus/key_event_utils.dart';
+import '../../focus/transport_keys.dart';
 import '../../media/media_item.dart';
 import '../../media/stepped_seek.dart';
 import '../../mpv/mpv.dart';
@@ -14,6 +16,7 @@ import '../../services/fullscreen_state_manager.dart';
 import '../../services/live_seek_accumulator.dart';
 import '../../services/scrub_preview_source.dart';
 import '../../services/video_volume_controller.dart';
+import '../../utils/app_logger.dart';
 import '../../utils/desktop_window_padding.dart';
 import '../../utils/platform_detector.dart';
 import '../../utils/formatters.dart';
@@ -193,7 +196,15 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   bool _showKeyRepeatThumbnail = false;
   Timer? _keyRepeatThumbnailTimer;
   late final DebouncedSeekAccumulator _timelineSeek;
+  bool _cancelledPreviewOnBack = false;
+  bool _committedPreviewOnSelect = false;
   static const _keyRepeatThumbnailTimeout = Duration(milliseconds: 400);
+
+  /// Debounce before TV D-pad/FF/RW preview scrubbing commits a single seek
+  /// to the player, avoiding flooding the native player with per-press seeks.
+  static const tvScrubCommitDebounce = Duration(milliseconds: 600);
+
+  bool get _isTvPreviewMode => PlatformDetector.isTV();
 
   bool _contentStripVisible = false;
   final GlobalKey<ContentStripState> _contentStripKey = GlobalKey<ContentStripState>();
@@ -236,17 +247,47 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     _timelineSeek = DebouncedSeekAccumulator(
       currentPosition: () => widget.player.state.position,
       duration: () => widget.player.state.duration,
-      seek: widget.onSeekEnd,
+      debounce: _isTvPreviewMode ? tvScrubCommitDebounce : const Duration(milliseconds: 800),
+      seek: _commitTimelineSeek,
       playheadJumps: widget.player.streams.playheadJump,
       onChanged: () {
         if (mounted) setState(() {});
+      },
+      onBurstAbandoned: () {
+        if (mounted && _showKeyRepeatThumbnail) {
+          setState(() => _showKeyRepeatThumbnail = false);
+        }
       },
     );
   }
 
   /// Drop a coalesced timeline burst that will never be committed, because what
   /// it was seeking through is being replaced.
-  void abandonPendingSeek() => _timelineSeek.cancel();
+  void abandonPendingSeek() {
+    _timelineSeek.cancel();
+    _resetSeekState();
+  }
+
+  void _commitTimelineSeek(Duration target) {
+    if (_isTvPreviewMode) {
+      appLogger.i('SeekPreview: committing seek to $target');
+    }
+    if (_showKeyRepeatThumbnail && mounted) {
+      setState(() => _showKeyRepeatThumbnail = false);
+    }
+    widget.onSeekEnd(target);
+  }
+
+  /// Handle hardware FF/RW keys while the TV OSD is visible: focus the seek bar
+  /// and scrub with preview-then-commit.
+  KeyEventResult handleMediaSeekKey(KeyEvent event) {
+    final direction = classifyMediaSeekKey(event.logicalKey);
+    if (direction == null) return KeyEventResult.ignored;
+    if (event.isActionable && !_timelineFocusNode.hasFocus && _timelineFocusNode.context != null) {
+      _timelineFocusNode.requestFocus();
+    }
+    return _handleTimelineKeyEvent(_timelineFocusNode, event);
+  }
 
   void _bindChapterLabelStreams() {
     if (widget.chapters.isEmpty) {
@@ -347,6 +388,12 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   }
 
   void _onFocusChange(bool hasFocus) {
+    if (hasFocus) {
+      widget.onFocusActivity?.call();
+    }
+  }
+
+  void _onTimelineFocusChange(bool hasFocus) {
     if (hasFocus) {
       widget.onFocusActivity?.call();
     } else {
@@ -520,13 +567,30 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   /// Handle key events for timeline navigation
   KeyEventResult _handleTimelineKeyEvent(FocusNode _, KeyEvent event) {
     final key = event.logicalKey;
+    final mediaSeekDirection = _isTvPreviewMode ? classifyMediaSeekKey(key) : null;
+    final isLeftOrRight = key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight;
+    final isSeekKey = isLeftOrRight || mediaSeekDirection != null;
 
-    // Handle key release: commit the accumulated scrub target with a single
-    // seek (a no-op when nothing is pending) and reset progressive seek state.
+    // Handle key release: on desktop, commit immediately on release; on TV,
+    // use preview-then-commit so repeated taps move the preview thumbnail and
+    // commit once after the 600ms pause (or immediately on OK).
     if (event is KeyUpEvent) {
-      if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight) {
-        _timelineSeek.flush();
-        _resetSeekState();
+      if (_cancelledPreviewOnBack && key.isBackKey) {
+        _cancelledPreviewOnBack = false;
+        return KeyEventResult.handled;
+      }
+      if (_committedPreviewOnSelect && key.isSelectKey) {
+        _committedPreviewOnSelect = false;
+        return KeyEventResult.handled;
+      }
+      if (isSeekKey) {
+        if (_isTvPreviewMode) {
+          _seekDirection = null;
+          _seekRepeatCount = 0;
+        } else {
+          _timelineSeek.flush();
+          _resetSeekState();
+        }
         return KeyEventResult.handled;
       }
       return KeyEventResult.ignored;
@@ -534,6 +598,30 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
 
     if (!event.isActionable) {
       return KeyEventResult.ignored;
+    }
+
+    // TV preview-then-commit: Back cancels the pending preview without seeking.
+    if (_isTvPreviewMode && key.isBackKey && _timelineSeek.hasUncommittedSeek) {
+      if (event is KeyDownEvent) {
+        BackKeyCoordinator.markHandled();
+        _cancelledPreviewOnBack = true;
+        appLogger.i('SeekPreview: cancelled preview at ${_timelineSeek.pendingPosition}');
+        _timelineSeek.cancel();
+        _resetSeekState();
+      }
+      return KeyEventResult.handled;
+    }
+
+    // TV preview-then-commit: OK commits the pending preview immediately.
+    if (_isTvPreviewMode && key.isSelectKey && _timelineSeek.hasUncommittedSeek) {
+      if (event is KeyDownEvent) {
+        _committedPreviewOnSelect = true;
+        appLogger.i('SeekPreview: immediate commit via OK at ${_timelineSeek.pendingPosition}');
+        _timelineSeek.flush();
+        _resetSeekState();
+        widget.onFocusActivity?.call();
+      }
+      return KeyEventResult.handled;
     }
 
     final duration = widget.player.state.duration;
@@ -555,10 +643,14 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
       return KeyEventResult.handled;
     }
 
-    // LEFT/RIGHT for smooth scrubbing with progressive acceleration
-    if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight) {
+    // LEFT/RIGHT (and FF/RW on TV) for smooth scrubbing with progressive acceleration
+    if (isSeekKey) {
       // Ignore seeking if user cannot control
       if (!_canControl) return KeyEventResult.handled;
+
+      final isForward = mediaSeekDirection != null
+          ? mediaSeekDirection == MediaSeekDirection.forward
+          : key == LogicalKeyboardKey.arrowRight;
 
       // Track direction change - reset if direction changes
       if (_seekDirection != key) {
@@ -567,10 +659,11 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
       }
       if (event is KeyRepeatEvent) {
         _seekRepeatCount++;
-        _triggerKeyRepeatThumbnail();
+        if (!_isTvPreviewMode) {
+          _triggerKeyRepeatThumbnail();
+        }
       }
 
-      final isForward = key == LogicalKeyboardKey.arrowRight;
       final effectiveMultiplier = event is KeyRepeatEvent ? steppedSeekMultiplier(_seekRepeatCount) : 1.0;
 
       // Live TV: relative epoch-based seeking via the parent accumulator, which
@@ -592,13 +685,23 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
 
       _timelineSeek.seekBy(isForward ? step : -step);
 
+      if (_isTvPreviewMode && _timelineSeek.hasUncommittedSeek) {
+        _keyRepeatThumbnailTimer?.cancel();
+        _keyRepeatThumbnailTimer = null;
+        if (!_showKeyRepeatThumbnail) {
+          appLogger.i(
+            'SeekPreview: showing preview at ${_timelineSeek.pendingPosition} '
+            'hasThumb=${widget.thumbnailDataBuilder != null}',
+          );
+          setState(() => _showKeyRepeatThumbnail = true);
+        }
+      }
+
       // Move only the preview while the key is held; commit a single seek once
-      // the burst pauses (debounce) or the key is released. Firing a real seek
-      // per key-repeat floods a direct/progressive stream with overlapping range
-      // requests and wedges low-power devices (e.g. Fire TV Stick) in BUFFERING.
-      // The player's `buffering` flag lags the key-repeat rate, so it can't gate
-      // this reliably — coalescing unconditionally matches the existing transcode
-      // path and cannot flood regardless of hardware.
+      // the burst pauses (debounce) or the key is released (or OK on TV). Firing
+      // a real seek per press/repeat floods a direct/progressive stream with
+      // overlapping range requests and wedges low-power devices (e.g. Fire TV
+      // Stick, Tizen videohole) in BUFFERING.
       widget.onFocusActivity?.call();
       return KeyEventResult.handled;
     }
@@ -737,7 +840,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
               horizontalLayout: true,
               focusNode: _timelineFocusNode,
               onKeyEvent: _handleTimelineKeyEvent,
-              onFocusChange: _onFocusChange,
+              onFocusChange: _onTimelineFocusChange,
               enabled: canInteract,
             ),
           ] else if (!_isLive) ...[
@@ -753,7 +856,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
               horizontalLayout: true,
               focusNode: _timelineFocusNode,
               onKeyEvent: _handleTimelineKeyEvent,
-              onFocusChange: _onFocusChange,
+              onFocusChange: _onTimelineFocusChange,
               enabled: canInteract,
               thumbnailDataBuilder: widget.thumbnailDataBuilder,
               showKeyRepeatThumbnail: _showKeyRepeatThumbnail,
