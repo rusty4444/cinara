@@ -660,6 +660,13 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         _MenuAction(value: 'watch', icon: Symbols.check_circle_outline_rounded, label: t.mediaMenu.markAsWatched),
       if (mediaItem.isWatched || isPartiallyWatched || hasActiveProgress)
         _MenuAction(value: 'unwatch', icon: Symbols.remove_circle_outline_rounded, label: t.mediaMenu.markAsUnwatched),
+      // Watchlist sits right under the watched-state toggles.
+      if (menu.showWatchlistEntry)
+        _MenuAction(
+          value: 'toggle_watchlist',
+          icon: menu.watchlistRemoveOffered ? Symbols.bookmark_remove_rounded : Symbols.bookmark_add_rounded,
+          label: menu.watchlistRemoveOffered ? t.explore.removeFromWatchlist : t.explore.addToWatchlist,
+        ),
       if (widget.isInContinueWatching && menu.canRemoveFromContinueWatching)
         _MenuAction(
           value: 'remove_from_continue_watching',
@@ -800,12 +807,6 @@ class MediaContextMenuState extends State<MediaContextMenu> {
           hasSyncRule: downloadProvider.hasSyncRule(_itemSyncRuleKey(context)),
           hasAnyDownload: downloadProvider.getProgress(mediaItem.globalKey) != null,
           downloadValue: 'download',
-        ),
-      if (menu.showWatchlistEntry)
-        _MenuAction(
-          value: 'toggle_watchlist',
-          icon: menu.watchlistRemoveOffered ? Symbols.bookmark_remove_rounded : Symbols.bookmark_add_rounded,
-          label: menu.watchlistRemoveOffered ? t.explore.removeFromWatchlist : t.explore.addToWatchlist,
         ),
       // Add to... (for episodes, movies, shows, and seasons). Every backend
       // implements the playlist and collection create/add calls; which

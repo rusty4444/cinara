@@ -33,6 +33,7 @@ import '../widgets/focus_builders.dart';
 import '../media/library_query.dart';
 import '../media/library_change_event.dart';
 import '../media/media_hub.dart';
+import '../utils/text_measure.dart';
 import '../utils/provider_extensions.dart';
 import '../utils/plex_season_display.dart';
 import '../media/media_item.dart';
@@ -4096,7 +4097,18 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         var summaryMaxLines = 0;
         var logoHeight = 0.0;
 
-        for (var lines = hasDescription ? 3 : 0; lines >= 0; lines--) {
+        // Show the whole synopsis when there is room: start from its natural
+        // line count and only drop lines once the logo is at its minimum.
+        final summaryStyle = theme.textTheme.bodyLarge?.copyWith(fontSize: summaryFontSize, height: 1.35);
+        final naturalSummaryLines = hasDescription
+            ? measureTextLines(
+                description,
+                summaryStyle,
+                constraints.maxWidth,
+                textScaler: MediaQuery.textScalerOf(context),
+              )
+            : 0;
+        for (var lines = naturalSummaryLines; lines >= 0; lines--) {
           final descriptionHeight = lines > 0 ? summaryGap + (summaryLineHeight * lines) : 0.0;
           final reservedHeight =
               logoMetadataGap +

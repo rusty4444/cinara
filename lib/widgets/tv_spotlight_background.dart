@@ -10,6 +10,7 @@ import '../media/media_item.dart';
 import '../media/media_item_types.dart';
 import '../media/media_server_client.dart';
 import '../services/device_performance.dart';
+import '../utils/text_measure.dart';
 import '../utils/content_utils.dart';
 import '../utils/formatters.dart';
 import '../utils/layout_constants.dart';
@@ -187,7 +188,12 @@ class TvSpotlightBackground extends StatelessWidget {
                             alignment: .bottomLeft,
                             child: SizedBox(
                               width: constraints.maxWidth,
-                              child: _buildInfo(context, media, constraints.maxWidth),
+                              child: _buildInfo(
+                                context,
+                                media,
+                                constraints.maxWidth,
+                                summaryMaxLines: _summaryLinesThatFit(context, media, constraints),
+                              ),
                             ),
                           ),
                         );
@@ -241,7 +247,29 @@ class TvSpotlightBackground extends StatelessWidget {
     );
   }
 
-  Widget _buildInfo(BuildContext context, MediaItem media, double width) {
+  TextStyle? _summaryStyle(BuildContext context, double scale) =>
+      Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: _summaryFontSize(scale), height: compact ? 1.34 : 1.45);
+
+  /// Lines the synopsis may use: all of them when they fit under the logo and
+  /// metadata line, otherwise as many as fit (never fewer than the old cap
+  /// when that cap itself fits; FittedBox still guards any overflow).
+  int _summaryLinesThatFit(BuildContext context, MediaItem media, BoxConstraints constraints) {
+    final fallback = compact ? 3 : 4;
+    final summary = hideSpoilers && media.shouldHideSpoiler ? null : media.summary;
+    if (summary == null || summary.isEmpty) return fallback;
+    final scale = _scale(context);
+    final style = _summaryStyle(context, scale);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final natural = measureTextLines(summary, style, constraints.maxWidth, textScaler: textScaler);
+    final lineHeight = textScaler.scale(style?.fontSize ?? 20) * (style?.height ?? 1.45);
+    final metadataHeight = textScaler.scale(_metadataFontSize(scale)) * 1.6;
+    final used = _logoHeight(scale) + _sectionGap(scale) * 2 + metadataHeight;
+    final fitting = ((constraints.maxHeight - used) / lineHeight).floor();
+    final lines = natural < fitting ? natural : fitting;
+    return lines < 1 ? 1 : lines;
+  }
+
+  Widget _buildInfo(BuildContext context, MediaItem media, double width, {int? summaryMaxLines}) {
     final scale = _scale(context);
     final colorScheme = Theme.of(context).colorScheme;
     final shouldHideSpoiler = hideSpoilers && media.shouldHideSpoiler;
@@ -261,13 +289,9 @@ class TvSpotlightBackground extends StatelessWidget {
           SizedBox(height: _sectionGap(scale)),
           Text(
             summary,
-            maxLines: compact ? 3 : 4,
+            maxLines: summaryMaxLines ?? (compact ? 3 : 4),
             overflow: .ellipsis,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.78),
-              fontSize: _summaryFontSize(scale),
-              height: compact ? 1.34 : 1.45,
-            ),
+            style: _summaryStyle(context, scale)?.copyWith(color: colorScheme.onSurface.withValues(alpha: 0.78)),
           ),
         ],
       ],
