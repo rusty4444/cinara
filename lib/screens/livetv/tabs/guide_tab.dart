@@ -36,6 +36,8 @@ import '../../../widgets/app_menu.dart';
 import '../../../widgets/clickable_cursor.dart';
 import '../../../widgets/optimized_media_image.dart';
 import '../livetv_styles.dart';
+import '../guide_category_colours.dart';
+import '../../../services/settings_service.dart';
 
 class GuideTab extends StatefulWidget {
   final List<LiveTvChannel> channels;
@@ -1265,6 +1267,7 @@ class GuideTabState extends State<GuideTab>
             ),
           ),
         ),
+        if (_colourCodeGuide) const GuideCategoryLegend(),
       ],
     );
   }
@@ -1690,6 +1693,9 @@ class GuideTabState extends State<GuideTab>
     );
   }
 
+  /// Whether guide cells are tinted by programme category (#3290).
+  bool get _colourCodeGuide => SettingsService.instanceOrNull?.read(SettingsService.liveTvColourCodeGuide) ?? true;
+
   Widget _buildProgramBlock(
     LiveTvChannel channel,
     LiveTvProgram program,
@@ -1713,7 +1719,7 @@ class GuideTabState extends State<GuideTab>
         final isPast = program.endsAt != null && program.endsAt! < DateTime.now().millisecondsSinceEpoch ~/ 1000;
         final isRecordingScheduled = _isRecordingScheduled(program);
 
-        final Color fillColor;
+        Color fillColor;
         final Color titleColor;
         final Color subtitleColor;
         if (isFocused) {
@@ -1734,6 +1740,10 @@ class GuideTabState extends State<GuideTab>
           fillColor = tk.surface;
           titleColor = tk.text;
           subtitleColor = tk.textMuted;
+        }
+        // Category tint (#3290); the focus card keeps its inverted fill.
+        if (!isFocused && _colourCodeGuide) {
+          fillColor = tintGuideCell(fillColor, program.category, isPast: isPast);
         }
         final radius = BorderRadius.circular(isFocused ? tk.radiusSm : tk.radiusXs);
 

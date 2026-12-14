@@ -227,6 +227,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
               title: t.settings.liveTvDefaultFavorites,
               subtitle: t.settings.liveTvDefaultFavoritesDescription,
             ),
+            SettingSwitchTile(
+              pref: SettingsService.liveTvColourCodeGuide,
+              icon: Symbols.palette_rounded,
+              title: t.settings.liveTvColourCodeGuide,
+              subtitle: t.settings.liveTvColourCodeGuideDescription,
+            ),
           ],
         ),
         const SizedBox(height: 24),

@@ -1443,6 +1443,33 @@ class Translations$settings$en {
 	/// en: 'Show only favorite channels when opening Live TV'
 	String get liveTvDefaultFavoritesDescription => 'Show only favorite channels when opening Live TV';
 
+	/// en: 'Colour-code the guide'
+	String get liveTvColourCodeGuide => 'Colour-code the guide';
+
+	/// en: 'Tint programmes by category: movies, sport, news and kids'
+	String get liveTvColourCodeGuideDescription => 'Tint programmes by category: movies, sport, news and kids';
+
+	/// en: 'Cinema extras'
+	String get cinemaExtras => 'Cinema extras';
+
+	/// en: 'Play prerolls before movies'
+	String get plexPlayPrerolls => 'Play prerolls before movies';
+
+	/// en: 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only'
+	String get plexPlayPrerollsDescription => 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only';
+
+	/// en: 'Cinema trailers before movies'
+	String get plexCinemaTrailers => 'Cinema trailers before movies';
+
+	/// en: 'None'
+	String get plexCinemaTrailersOff => 'None';
+
+	/// en: '1 trailer'
+	String get plexCinemaTrailersOne => '1 trailer';
+
+	/// en: '${count} trailers'
+	String plexCinemaTrailersCount({required Object count}) => '${count} trailers';
+
 	/// en: 'General'
 	String get general => 'General';
 
@@ -2575,6 +2602,18 @@ class Translations$videoControls$en {
 
 	/// en: 'Skip Credits'
 	String get skipCredits => 'Skip Credits';
+
+	/// en: 'Skip'
+	String get skipPreroll => 'Skip';
+
+	/// en: 'Skip all'
+	String get skipAllPrerolls => 'Skip all';
+
+	/// en: 'Before your movie'
+	String get prerollLabel => 'Before your movie';
+
+	/// en: 'This preroll could not be played'
+	String get prerollUnavailable => 'This preroll could not be played';
 
 	/// en: 'Next Episode'
 	String get nextEpisode => 'Next Episode';
@@ -4024,6 +4063,21 @@ class Translations$liveTv$en {
 
 	/// en: 'NEW'
 	String get premiereBadge => 'NEW';
+
+	/// en: 'Movie'
+	String get categoryMovie => 'Movie';
+
+	/// en: 'Sport'
+	String get categorySports => 'Sport';
+
+	/// en: 'News'
+	String get categoryNews => 'News';
+
+	/// en: 'Kids'
+	String get categoryKids => 'Kids';
+
+	/// en: 'Programme categories'
+	String get categoryLegend => 'Programme categories';
 
 	/// en: 'Reload Guide'
 	String get reloadGuide => 'Reload Guide';
@@ -8710,6 +8764,15 @@ extension on Translations {
 			'settings.showLibrariesInlineDescription' => 'List each library in the sidebar instead of under a Libraries heading',
 			'settings.liveTvDefaultFavorites' => 'Default to Favorite Channels',
 			'settings.liveTvDefaultFavoritesDescription' => 'Show only favorite channels when opening Live TV',
+			'settings.liveTvColourCodeGuide' => 'Colour-code the guide',
+			'settings.liveTvColourCodeGuideDescription' => 'Tint programmes by category: movies, sport, news and kids',
+			'settings.cinemaExtras' => 'Cinema extras',
+			'settings.plexPlayPrerolls' => 'Play prerolls before movies',
+			'settings.plexPlayPrerollsDescription' => 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only',
+			'settings.plexCinemaTrailers' => 'Cinema trailers before movies',
+			'settings.plexCinemaTrailersOff' => 'None',
+			'settings.plexCinemaTrailersOne' => '1 trailer',
+			'settings.plexCinemaTrailersCount' => ({required Object count}) => '${count} trailers',
 			'settings.general' => 'General',
 			'settings.generalDescription' => 'Language, startup, and window behavior',
 			'settings.languageAndRegion' => 'Language & Region',
@@ -8737,6 +8800,8 @@ extension on Translations {
 			'settings.rememberBrightnessLevel' => 'Remember Brightness Level',
 			'settings.rememberBrightnessLevelDescription' => 'Start playback at the brightness set by the last swipe',
 			'settings.controls' => 'Controls',
+			_ => null,
+		} ?? switch (path) {
 			'settings.rememberPlayerChanges' => 'Remember Player Changes',
 			'settings.rememberPlayerChangesDescription' => 'Where a change made during playback is saved and reapplied from',
 			'settings.scopePlaybackSpeed' => 'Playback Speed',
@@ -8746,8 +8811,6 @@ extension on Translations {
 			'settings.scopeSyncOffsets' => 'Audio & Subtitle Sync',
 			'settings.playerScopeOff' => 'Don\'t save',
 			'settings.playerScopeGlobal' => 'Everywhere',
-			_ => null,
-		} ?? switch (path) {
 			'settings.playerScopeLibrary' => 'Per library',
 			'settings.playerScopeTitle' => 'Per show or movie',
 			'settings.exportDialogTitle' => 'Export Plezy settings',
@@ -9100,6 +9163,10 @@ extension on Translations {
 			'videoControls.searchLanguages' => 'Search languages...',
 			'videoControls.skipIntro' => 'Skip Intro',
 			'videoControls.skipCredits' => 'Skip Credits',
+			'videoControls.skipPreroll' => 'Skip',
+			'videoControls.skipAllPrerolls' => 'Skip all',
+			'videoControls.prerollLabel' => 'Before your movie',
+			'videoControls.prerollUnavailable' => 'This preroll could not be played',
 			'videoControls.nextEpisode' => 'Next Episode',
 			'videoControls.subtitleTrack' => ({required Object n}) => 'Track ${n}',
 			'videoControls.subtitleFile' => ({required Object name}) => 'Subtitle ${name}',
@@ -9247,6 +9314,8 @@ extension on Translations {
 			'profiles.noPinSetEditOnPlex' => 'No PIN set. To require one, edit the home user on plex.tv.',
 			'profiles.setPin' => 'Set PIN',
 			'profiles.setPinTitle' => 'Set PIN',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.confirmPinTitle' => 'Confirm PIN',
 			'profiles.pinSet' => 'PIN set',
 			'profiles.changePin' => 'Change',
@@ -9260,8 +9329,6 @@ extension on Translations {
 			'profiles.plexAccountChip' => ({required Object account}) => 'Plex account: ${account}',
 			'profiles.plexAccountUserChip' => ({required Object user, required Object account}) => '${user} via ${account}',
 			'profiles.connectionDefault' => 'Default',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.connectionAs' => ({required Object displayName}) => 'as ${displayName}',
 			'profiles.makeDefault' => 'Make default',
 			'profiles.removeConnection' => 'Remove',
@@ -9740,6 +9807,11 @@ extension on Translations {
 			'liveTv.unknownChannel' => 'Unknown channel',
 			'liveTv.live' => 'LIVE',
 			'liveTv.premiereBadge' => 'NEW',
+			'liveTv.categoryMovie' => 'Movie',
+			'liveTv.categorySports' => 'Sport',
+			'liveTv.categoryNews' => 'News',
+			'liveTv.categoryKids' => 'Kids',
+			'liveTv.categoryLegend' => 'Programme categories',
 			'liveTv.reloadGuide' => 'Reload Guide',
 			'liveTv.searchGuide' => 'Search Guide',
 			'liveTv.searchHint' => 'Search channels & programs',
@@ -9756,6 +9828,8 @@ extension on Translations {
 			'liveTv.evening' => 'Evening',
 			'liveTv.lateNight' => 'Late Night',
 			'liveTv.whatsOn' => 'What\'s On',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.watchChannel' => 'Watch Channel',
 			'liveTv.favorites' => 'Favorites',
 			'liveTv.reorderFavorites' => 'Reorder Favorites',
@@ -9774,8 +9848,6 @@ extension on Translations {
 			'liveTv.recordOptions' => 'Record Options',
 			'liveTv.saveTo' => 'Save to',
 			'liveTv.recordings' => 'Recordings',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.scheduledRecordings' => 'Scheduled',
 			'liveTv.recordingRules' => 'Recording Rules',
 			'liveTv.noScheduledRecordings' => 'Nothing scheduled to record',
@@ -10270,6 +10342,8 @@ extension on Translations {
 			'videoSettings.audioOutputDolbyAtmos' => 'Dolby Atmos',
 			'videoSettings.audioOutputDolbyAudio' => 'Dolby Audio',
 			'videoSettings.audioOutputSurround' => 'Surround',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioOutputSpatial' => 'Spatial Audio',
 			'videoSettings.audioOutputStereo' => 'Stereo',
 			'videoSettings.audioNormalization' => 'Normalize Loudness',
@@ -10288,8 +10362,6 @@ extension on Translations {
 			'performanceOverlay.dvPath' => 'DV Path',
 			'performanceOverlay.dvRouteDecoder' => 'Dolby Vision decoder',
 			'performanceOverlay.dvRouteDecoderP81' => 'Dolby Vision decoder (P7→8.1)',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRouteBaseLayer' => 'Base layer',
 			'performanceOverlay.dvRouteBaseLayerHdr10' => 'HDR10 base layer',
 			'performanceOverlay.dvRouteBaseLayerHlg' => 'HLG base layer',
