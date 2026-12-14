@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/skins/plezy3/plezy3_scale.dart';
+import 'package:plezy/utils/platform_detector.dart';
 
 void main() {
   testWidgets('a 1200x675 TV lays the skin out on the 1920 canvas and scales it down', (tester) async {
@@ -57,6 +58,56 @@ void main() {
       ),
     );
     expect(tester.getRect(find.byKey(const Key('content'))).left, closeTo(60, 0.01));
+  });
+
+  group('any TV resolution gets the same layout', () {
+    setUp(() => TvDetectionService.debugSetAppleTVOverride(true));
+    tearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+
+    for (final (label, size, expected) in [
+      ('4K panel reporting 3840x2160 logical', const Size(3840, 2160), 2.0),
+      ('720p TV', const Size(1280, 720), 2 / 3),
+      ('1080p TV at 1.6x (1200x675)', const Size(1200, 675), 0.625),
+      ('4:3 screen fits by width', const Size(1024, 768), 1024 / 1920),
+    ]) {
+      testWidgets(label, (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        late double scale;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) {
+                scale = Plezy3Scale.factorOf(context);
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+        expect(scale, closeTo(expected, 0.0001));
+      });
+    }
+  });
+
+  testWidgets('a large desktop window is never blown up', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(3840, 2160);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    late double scale;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            scale = Plezy3Scale.factorOf(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(scale, 1.0);
   });
 
   testWidgets('full-width screens are left unscaled', (tester) async {

@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
+import '../../utils/platform_detector.dart';
 
 /// The Plezy 3 skin is drawn on a 1920-wide design canvas (the size its
 /// metrics, fonts and review screenshots use). Screens with a smaller logical
@@ -11,12 +15,19 @@ class Plezy3Scale extends StatelessWidget {
   final Widget child;
 
   static const double designWidth = 1920;
+  static const double designHeight = 1080;
 
-  /// The factor between the design canvas and the screen (never enlarges).
+  /// The factor between the design canvas and the screen, from whatever
+  /// logical size the device reports, so every TV (720p/1080p/4K, any pixel
+  /// ratio or aspect) shows the same layout: fit the tighter of width and
+  /// height. TVs scale both ways (a 4K panel reporting 3840 logical px is
+  /// enlarged); desktop windows are only ever shrunk, never blown up.
   static double factorOf(BuildContext context) {
-    final width = MediaQuery.maybeSizeOf(context)?.width ?? designWidth;
-    if (width <= 0) return 1;
-    return (width / designWidth).clamp(0.4, 1.0);
+    final size = MediaQuery.maybeSizeOf(context);
+    if (size == null || size.width <= 0 || size.height <= 0) return 1;
+    final fit = math.min(size.width / designWidth, size.height / designHeight);
+    final maxScale = PlatformDetector.isTV() ? 4.0 : 1.0;
+    return fit.clamp(0.25, maxScale);
   }
 
   @override
