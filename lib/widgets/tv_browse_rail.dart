@@ -377,6 +377,10 @@ class TvBrowseRail extends StatefulWidget {
   /// gains or loses its leading slot.
   final MediaItem? Function(MediaHub hub)? leadingItemForHub;
 
+  /// Optional per-hub widget drawn at the end of the hub's header row (the
+  /// media detail screen shows each season's watch progress there).
+  final Widget? Function(BuildContext context, MediaHub hub, bool isActive, double scale)? headerAccessoryForHub;
+
   /// Invoked when the user activates a hub's trailing retry tile.
   final void Function(MediaHub hub)? onRetryHub;
   final void Function(MediaHub hub, int index)? onActiveHubChanged;
@@ -417,6 +421,7 @@ class TvBrowseRail extends StatefulWidget {
     this.loadMoreItems,
     this.trailingForHub,
     this.leadingItemForHub,
+    this.headerAccessoryForHub,
     this.onRetryHub,
     this.onActiveHubChanged,
     this.onNavigateUp,
@@ -1546,6 +1551,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
     final serverStyle = Theme.of(
       context,
     ).textTheme.titleMedium?.copyWith(color: serverColor, fontSize: 15 * scale, height: 1, fontWeight: FontWeight.w700);
+    final accessory = widget.headerAccessoryForHub?.call(context, hub, isActive, scale);
 
     return SizedBox(
       height: TvBrowseRailLayout.hubStripHeightForScale(scale),
@@ -1580,6 +1586,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
                         child: Text(hub.serverName!, maxLines: 1, overflow: .ellipsis, style: serverStyle),
                       ),
                     ],
+                    if (accessory != null) ...[SizedBox(width: 14 * scale), accessory],
                   ],
                 ),
               ),
