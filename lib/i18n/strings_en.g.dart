@@ -1673,6 +1673,12 @@ class Translations$settings$en {
 	/// en: 'Blur the spotlight artwork behind the rows on Home and in collections'
 	String get tvBlurredRowsBackdropDescription => 'Blur the spotlight artwork behind the rows on Home and in collections';
 
+	/// en: 'Smooth Focus Movement'
+	String get tvSmoothFocus => 'Smooth Focus Movement';
+
+	/// en: 'Keep moving between tiles fluid: blur the rows backdrop once per artwork and change the spotlight only when you pause'
+	String get tvSmoothFocusDescription => 'Keep moving between tiles fluid: blur the rows backdrop once per artwork and change the spotlight only when you pause';
+
 	/// en: 'Compact TV Rows'
 	String get tvCompactRows => 'Compact TV Rows';
 
@@ -9096,6 +9102,8 @@ extension on Translations {
 			'settings.optimisticWatchActionsDescription' => 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses',
 			'settings.tvBlurredRowsBackdrop' => 'Blurred Backdrop Behind Rows',
 			'settings.tvBlurredRowsBackdropDescription' => 'Blur the spotlight artwork behind the rows on Home and in collections',
+			'settings.tvSmoothFocus' => 'Smooth Focus Movement',
+			'settings.tvSmoothFocusDescription' => 'Keep moving between tiles fluid: blur the rows backdrop once per artwork and change the spotlight only when you pause',
 			'settings.tvCompactRows' => 'Compact TV Rows',
 			'settings.tvCompactRowsDescription' => 'Use slightly smaller cards so one more fits in each row, and end long rows with View All',
 			'settings.liveTvHeaderTimeControls' => 'Guide Time Controls in Header',
@@ -9566,10 +9574,10 @@ extension on Translations {
 			'mpvConfig.noPresets' => 'No saved presets',
 			'mpvConfig.saveAsPreset' => 'Save as Preset...',
 			'mpvConfig.presetName' => 'Preset Name',
-			'mpvConfig.presetNameHint' => 'Enter a name for this preset',
-			'mpvConfig.loadPreset' => 'Load',
 			_ => null,
 		} ?? switch (path) {
+			'mpvConfig.presetNameHint' => 'Enter a name for this preset',
+			'mpvConfig.loadPreset' => 'Load',
 			'mpvConfig.deletePreset' => 'Delete',
 			'mpvConfig.presetSaved' => 'Preset saved',
 			'mpvConfig.presetLoaded' => 'Preset loaded',
@@ -10080,10 +10088,10 @@ extension on Translations {
 			'explore.detail.ratings' => 'Ratings',
 			'explore.detail.schedule' => 'Schedule',
 			'explore.detail.recommendedByUsers' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Recommended by ${n} user', other: 'Recommended by ${n} users', ), 
-			'explore.detail.recommendedBy' => ({required Object who}) => 'Recommended by ${who}',
-			'explore.detail.favoritedBy' => ({required Object who}) => 'Favorited by ${who}',
 			_ => null,
 		} ?? switch (path) {
+			'explore.detail.recommendedBy' => ({required Object who}) => 'Recommended by ${who}',
+			'explore.detail.favoritedBy' => ({required Object who}) => 'Favorited by ${who}',
 			'explore.detail.unairedEpisodes' => ({required Object n}) => '${n} not aired yet',
 			'explore.detail.recommendedByPercent' => ({required Object percent}) => 'Recommended by ${percent} of viewers',
 			'explore.detail.relatedTitles' => 'Related titles',
@@ -10594,10 +10602,10 @@ extension on Translations {
 			'companionRemote.pairing.authFailed' => 'Authentication failed. Both devices need the same Plex account.',
 			'companionRemote.pairing.failedToConnect' => ({required Object error}) => 'Failed to connect: ${error}',
 			'companionRemote.remote.disconnectConfirm' => 'Do you want to disconnect from the remote session?',
-			'companionRemote.remote.reconnecting' => 'Reconnecting...',
-			'companionRemote.remote.attemptOf' => ({required Object current}) => 'Attempt ${current} of 5',
 			_ => null,
 		} ?? switch (path) {
+			'companionRemote.remote.reconnecting' => 'Reconnecting...',
+			'companionRemote.remote.attemptOf' => ({required Object current}) => 'Attempt ${current} of 5',
 			'companionRemote.remote.retryNow' => 'Retry Now',
 			'companionRemote.remote.tabRemote' => 'Remote',
 			'companionRemote.remote.tabPlay' => 'Play',

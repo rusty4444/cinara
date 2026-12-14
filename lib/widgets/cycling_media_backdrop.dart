@@ -34,6 +34,7 @@ class CyclingMediaBackdrop extends StatefulWidget {
     this.alignment = Alignment.center,
     this.rotationInterval = const Duration(seconds: 10),
     this.fadeDuration = const Duration(milliseconds: 280),
+    this.overlayBuilder,
   });
 
   final Object? mediaKey;
@@ -58,6 +59,11 @@ class CyclingMediaBackdrop extends StatefulWidget {
   final Color fallbackColor;
   final Duration rotationInterval;
   final Duration fadeDuration;
+
+  /// Optional layer drawn above the artwork from the same artwork widget
+  /// (e.g. a blurred copy of it), so it follows every crossfade and rotation
+  /// in step without a second backdrop state.
+  final Widget Function(BuildContext context, Widget artwork)? overlayBuilder;
 
   @override
   State<CyclingMediaBackdrop> createState() => _CyclingMediaBackdropState();
@@ -276,6 +282,7 @@ class _CyclingMediaBackdropState extends State<CyclingMediaBackdrop> with Widget
       alignment: widget.alignment,
       fallbackColor: widget.fallbackColor,
       onImageError: _handleImageError,
+      overlayBuilder: widget.overlayBuilder,
     );
   }
 
@@ -312,6 +319,7 @@ class _BackdropArtworkCrossfade extends StatefulWidget {
     required this.alignment,
     required this.fallbackColor,
     required this.onImageError,
+    this.overlayBuilder,
   });
 
   final Object? artworkKey;
@@ -323,6 +331,7 @@ class _BackdropArtworkCrossfade extends StatefulWidget {
   final Alignment alignment;
   final Color fallbackColor;
   final ValueChanged<Object?> onImageError;
+  final Widget Function(BuildContext context, Widget artwork)? overlayBuilder;
 
   @override
   State<_BackdropArtworkCrossfade> createState() => _BackdropArtworkCrossfadeState();
@@ -463,7 +472,7 @@ class _BackdropArtworkCrossfadeState extends State<_BackdropArtworkCrossfade> wi
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    final artwork = Stack(
       fit: StackFit.expand,
       children: [
         if (_base != null) _image(_base!, _baseErrorKey) else ColoredBox(color: widget.fallbackColor),
@@ -476,5 +485,11 @@ class _BackdropArtworkCrossfadeState extends State<_BackdropArtworkCrossfade> wi
           ),
       ],
     );
+    final overlayBuilder = widget.overlayBuilder;
+    // Same widget, built twice: the overlay's copy resolves the same cached
+    // image streams, so both fade and rotate together. The artwork keeps its
+    // slot whether or not an overlay is present, so adding or dropping the
+    // overlay never remounts (and reloads) the images.
+    return Stack(fit: StackFit.expand, children: [artwork, ?overlayBuilder?.call(context, artwork)]);
   }
 }

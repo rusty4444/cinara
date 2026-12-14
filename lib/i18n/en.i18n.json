@@ -574,6 +574,8 @@
     "optimisticWatchActionsDescription": "Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses",
     "tvBlurredRowsBackdrop": "Blurred Backdrop Behind Rows",
     "tvBlurredRowsBackdropDescription": "Blur the spotlight artwork behind the rows on Home and in collections",
+    "tvSmoothFocus": "Smooth Focus Movement",
+    "tvSmoothFocusDescription": "Keep moving between tiles fluid: blur the rows backdrop once per artwork and change the spotlight only when you pause",
     "tvCompactRows": "Compact TV Rows",
     "tvCompactRowsDescription": "Use slightly smaller cards so one more fits in each row, and end long rows with View All",
     "liveTvHeaderTimeControls": "Guide Time Controls in Header",

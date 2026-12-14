@@ -5,6 +5,7 @@ import 'watchlist_badge.dart';
 import 'package:flutter/material.dart';
 
 import '../i18n/strings.g.dart';
+import '../focus/smooth_focus.dart';
 import '../media/media_item.dart';
 import '../media/media_item_types.dart';
 import '../media/media_server_client.dart';
@@ -86,8 +87,17 @@ class TvSpotlightBackground extends StatelessWidget {
         : <String>[...media.heroArtCandidates(containerAspectRatio: containerAspect), ?media.thumbPath];
     return SettingValueBuilder<bool>(
       pref: SettingsService.tvCornerSpotlightBackdrop,
+      // Smooth Focus Movement is read inside; TvSpotlightScaffold rebuilds
+      // this when it changes.
       builder: (context, cornerBackdrop, _) {
         final backdropSize = cornerBackdrop ? Size(size.width * 0.68, size.height * 0.72) : size;
+        final preview = previewVideo;
+        final blurTop = rowsBlurTop;
+        final blurSigma = 18 * _scale(context);
+        // Smooth Focus Movement: blur a copy of the artwork once per artwork
+        // instead of a live backdrop filter that re-blurs every frame. A
+        // trailer preview plays behind the rows, so it keeps the live blur.
+        final cachedBlur = blurTop != null && preview == null && SmoothFocus.enabled;
         final backdrop = CyclingMediaBackdrop(
           mediaKey: media?.globalKey,
           imagePaths: media?.heroRotationPaths(containerAspectRatio: containerAspect) ?? const [],
@@ -101,8 +111,10 @@ class TvSpotlightBackground extends StatelessWidget {
           width: size.width,
           height: size.height,
           fallbackColor: media == null ? bgColor : Theme.of(context).colorScheme.surfaceContainerHighest,
+          overlayBuilder: cachedBlur
+              ? (context, artwork) => CachedRowsBlur(top: blurTop, sigma: blurSigma, artwork: artwork)
+              : null,
         );
-        final preview = previewVideo;
         final fadeDuration = DevicePerformance.reducedDuration(const Duration(milliseconds: 400));
         return Stack(
           fit: StackFit.expand,
@@ -127,7 +139,7 @@ class TvSpotlightBackground extends StatelessWidget {
                 child: cornerBackdrop ? _buildCornerBackdrop(backdropSize, backdrop) : blurArtwork(backdrop),
               ),
             ),
-            if (rowsBlurTop case final blurTop?) RowsBackdropBlur(top: blurTop, sigma: 18 * _scale(context)),
+            if (blurTop != null && !cachedBlur) RowsBackdropBlur(top: blurTop, sigma: blurSigma),
             _buildHorizontalScrim(bgColor),
             RasterizedGradient(
               gradient: LinearGradient(

@@ -94,3 +94,74 @@ class RowsBackdropBlur extends StatelessWidget {
     );
   }
 }
+
+/// [RowsBackdropBlur] without the live backdrop filter: blurs a copy of the
+/// [artwork] (the same widget the spotlight paints underneath) in the same
+/// bands, each in its own layer. A backdrop filter re-reads and re-blurs the
+/// screen on every frame anything moves (every focus step and row glide);
+/// these layers only repaint when the artwork itself changes, so the engine
+/// can keep the blurred result and reuse it while the rows animate.
+///
+/// Place it directly above the artwork, inside the same box.
+class CachedRowsBlur extends StatelessWidget {
+  const CachedRowsBlur({super.key, required this.top, required this.artwork, this.sigma = 18, this.feather = 48});
+
+  final double top;
+  final double sigma;
+  final double feather;
+  final Widget artwork;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          for (final band in rowsBlurBands(top: top, feather: feather, sigma: sigma))
+            Positioned.fill(
+              child: ClipRect(
+                clipper: RowsBlurBandClipper(top: band.top, height: band.height),
+                child: RepaintBoundary(
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: band.sigma, sigmaY: band.sigma, tileMode: TileMode.clamp),
+                    // Clipping the input too keeps each band's offscreen
+                    // blur near the size of the band, not the whole screen.
+                    // It reaches 3 sigma past the band, as the backdrop
+                    // filter's read did, so band edges blend the same way.
+                    child: ClipRect(
+                      clipper: RowsBlurBandClipper(top: band.top, height: band.height, overscan: band.sigma * 3),
+                      child: artwork,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The horizontal strip [top]..[top]+[height] of its box (to the bottom when
+/// [height] is infinite).
+@visibleForTesting
+class RowsBlurBandClipper extends CustomClipper<Rect> {
+  const RowsBlurBandClipper({required this.top, required this.height, this.overscan = 0});
+
+  final double top;
+  final double height;
+
+  /// Extra height kept above and below the strip.
+  final double overscan;
+
+  @override
+  Rect getClip(Size size) {
+    final clampedTop = (top - overscan).clamp(0.0, size.height);
+    final bottom = height.isFinite ? (top + height + overscan).clamp(0.0, size.height) : size.height;
+    return Rect.fromLTRB(0, clampedTop, size.width, bottom);
+  }
+
+  @override
+  bool shouldReclip(RowsBlurBandClipper oldClipper) =>
+      oldClipper.top != top || oldClipper.height != height || oldClipper.overscan != overscan;
+}

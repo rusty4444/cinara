@@ -8,6 +8,7 @@ import 'dpad_navigator.dart';
 import 'dpad_select_long_press_controller.dart';
 import 'focus_chrome.dart';
 import 'focus_theme.dart';
+import 'smooth_focus.dart';
 import 'input_mode_tracker.dart';
 import 'owned_focus_node_binding.dart';
 import 'key_event_utils.dart';
@@ -405,7 +406,9 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
       // scrollable on every move and the header bounces (#2916).
       if ((targetOffset - currentOffset).abs() < 0.5) return;
 
-      position.animateTo(targetOffset, duration: const Duration(milliseconds: 200), curve: Curves.easeInOut);
+      // Smooth Focus Movement: the TV rails' ease-out, so a held key glides
+      // instead of easing in and out on every step.
+      position.animateTo(targetOffset, duration: const Duration(milliseconds: 200), curve: SmoothFocus.gridCurve);
     });
   }
 

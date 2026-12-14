@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../focus/focusable_action_bar.dart';
 import '../focus/hub_vertical_navigation.dart';
 import '../focus/locked_hub_controller.dart';
+import '../focus/smooth_focus.dart';
 import '../i18n/strings.g.dart';
 import '../media/catalog_item_ref.dart';
 import '../media/episode_collection.dart';
@@ -36,6 +37,7 @@ import 'watchlist_trailer_preview.dart';
 import '../utils/media_navigation_helper.dart';
 import '../utils/video_player_navigation.dart';
 import '../utils/app_logger.dart';
+import '../utils/debouncer.dart';
 import '../utils/platform_detector.dart';
 import '../utils/provider_extensions.dart';
 import '../widgets/hub_section.dart';
@@ -167,6 +169,11 @@ class WatchlistScreenState extends State<WatchlistScreen>
   final Map<String, MediaItem> _enriched = {};
   final Set<String> _hydrating = {};
 
+  /// Smooth Focus Movement: fetch details once focus pauses briefly (still
+  /// well before the spotlight swaps) instead of for every card flown past,
+  /// whose responses were parsed and rebuilt mid-glide.
+  final Debouncer _hydrateDebouncer = Debouncer(const Duration(milliseconds: 100));
+
   /// Trailer preview in the TV spotlight for the Movie Trailers row (#2680).
   late final WatchlistTrailerPreviewController _preview = WatchlistTrailerPreviewController(
     canStart: _canPreviewTrailer,
@@ -202,6 +209,7 @@ class WatchlistScreenState extends State<WatchlistScreen>
       node.dispose();
     }
     _firstGridNode.dispose();
+    _hydrateDebouncer.dispose();
     _spotlight.dispose();
     super.dispose();
   }
@@ -519,7 +527,11 @@ class WatchlistScreenState extends State<WatchlistScreen>
 
   void _onFocusedItemChanged(MediaItem item) {
     _spotlight.select(item);
-    unawaited(_hydrate(item));
+    if (SmoothFocus.enabled) {
+      _hydrateDebouncer.run(() => unawaited(_hydrate(item)));
+    } else {
+      unawaited(_hydrate(item));
+    }
   }
 
   Future<void> _hydrate(MediaItem item) async {
@@ -533,7 +545,11 @@ class WatchlistScreenState extends State<WatchlistScreen>
     try {
       final detail = await source.fetchDetail(catalog, castLimit: 0, relatedLimit: 0);
       if (!mounted) return;
-      setState(() => _enriched[item.id] = spotlightItemFor(detail.item));
+      _enriched[item.id] = spotlightItemFor(detail.item);
+      // Only the spotlight reads the enriched copies: refresh it alone (and
+      // only when it shows this item) instead of rebuilding the screen and
+      // rail while the user is still moving.
+      if (_spotlight.value?.id == item.id || _spotlight.resolve(_hubs)?.id == item.id) _spotlight.refresh();
     } catch (e) {
       appLogger.w('Watchlist: detail for ${catalog.title} failed: $e');
     } finally {

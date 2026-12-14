@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -7,9 +9,9 @@ import '../media/media_hub.dart';
 import '../media/media_item.dart';
 import '../media/media_server_client.dart';
 import '../models/catalog/catalog_item.dart';
+import '../focus/smooth_focus.dart';
 import '../navigation/main_screen_scope.dart';
 import '../services/settings_service.dart';
-import '../utils/debouncer.dart';
 import '../utils/layout_constants.dart';
 import '../utils/formatters.dart';
 import 'tv_browse_rail.dart';
@@ -18,13 +20,12 @@ import 'settings_builder.dart';
 import 'tv_spotlight_background.dart';
 
 class TvSpotlightController extends ValueNotifier<MediaItem?> {
-  TvSpotlightController({Duration settleDelay = const Duration(milliseconds: 150)})
-    : _settleDelay = settleDelay,
-      _debouncer = Debouncer(settleDelay),
-      super(null);
+  /// [settleDelay] is how long focus must rest before the spotlight follows
+  /// it; null reads it from the Smooth Focus Movement setting on each move.
+  TvSpotlightController({Duration? settleDelay}) : _settleDelay = settleDelay, super(null);
 
-  final Duration _settleDelay;
-  final Debouncer _debouncer;
+  final Duration? _settleDelay;
+  Timer? _settleTimer;
 
   void select(MediaItem item) {
     void apply() {
@@ -32,12 +33,18 @@ class TvSpotlightController extends ValueNotifier<MediaItem?> {
       value = item;
     }
 
-    if (_settleDelay == Duration.zero) {
+    final delay = _settleDelay ?? SmoothFocus.settleDelay;
+    _settleTimer?.cancel();
+    if (delay == Duration.zero) {
       apply();
     } else {
-      _debouncer.run(apply);
+      _settleTimer = Timer(delay, apply);
     }
   }
+
+  /// Rebuilds the spotlight for the current item (e.g. its details arrived)
+  /// without rebuilding the screen around it.
+  void refresh() => notifyListeners();
 
   MediaItem? resolve(Iterable<MediaHub> hubs) {
     MediaItem? fallback;
@@ -55,7 +62,7 @@ class TvSpotlightController extends ValueNotifier<MediaItem?> {
 
   @override
   void dispose() {
-    _debouncer.dispose();
+    _settleTimer?.cancel();
     super.dispose();
   }
 }
@@ -93,7 +100,11 @@ class TvSpotlightScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SettingsBuilder(
-      prefs: const [SettingsService.tvCompactRows, SettingsService.tvBlurredRowsBackdrop],
+      prefs: const [
+        SettingsService.tvCompactRows,
+        SettingsService.tvBlurredRowsBackdrop,
+        SettingsService.tvSmoothFocus,
+      ],
       builder: _buildScaffold,
     );
   }
@@ -146,23 +157,29 @@ class TvSpotlightScaffold extends StatelessWidget {
                 final foregroundLeft = MainScreenFocusScope.foregroundLeftOf(context);
                 return SideNavigationBleedBuilder(
                   targetBleed: foregroundLeft,
-                  child: ValueListenableBuilder<MediaItem?>(
-                    valueListenable: spotlightListenable,
-                    builder: (context, _, _) {
-                      final spotlight = resolveSpotlight();
-                      return _CatalogSpotlightBackground(
-                        item: spotlight,
-                        client: resolveClient(spotlight),
-                        hideSpoilers: hideSpoilers ?? settings.read(SettingsService.hideSpoilers),
-                        contentTop: spotlightTop,
-                        contentBottom: spotlightBottom,
-                        contentLeft: spotlightLeft + foregroundLeft,
-                        targetWidthPx: (size.width * MediaQuery.devicePixelRatioOf(context)).ceil(),
-                        previewVideo: previewVideo,
-                        previewReady: previewReady,
-                        rowsBlurTop: rowsBlurTop,
-                      );
-                    },
+                  // Own layer: focus moves repaint the rail (card scale, focus
+                  // border, row scroll) every frame, and without a boundary
+                  // here each of those frames repainted the whole spotlight
+                  // (artwork, scrims, info block and the rows blur) too.
+                  child: RepaintBoundary(
+                    child: ValueListenableBuilder<MediaItem?>(
+                      valueListenable: spotlightListenable,
+                      builder: (context, _, _) {
+                        final spotlight = resolveSpotlight();
+                        return _CatalogSpotlightBackground(
+                          item: spotlight,
+                          client: resolveClient(spotlight),
+                          hideSpoilers: hideSpoilers ?? settings.read(SettingsService.hideSpoilers),
+                          contentTop: spotlightTop,
+                          contentBottom: spotlightBottom,
+                          contentLeft: spotlightLeft + foregroundLeft,
+                          targetWidthPx: (size.width * MediaQuery.devicePixelRatioOf(context)).ceil(),
+                          previewVideo: previewVideo,
+                          previewReady: previewReady,
+                          rowsBlurTop: rowsBlurTop,
+                        );
+                      },
+                    ),
                   ),
                   builder: (context, animatedBleed, child) =>
                       Positioned(top: 0, bottom: 0, left: -animatedBleed, width: fullBleedWidth, child: child!),
