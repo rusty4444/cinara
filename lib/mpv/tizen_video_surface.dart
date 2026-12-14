@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:video_player_avplay/video_player.dart' as avp;
+import 'package:video_player_videohole/video_player.dart' as vh;
 
 import 'player/platform/player_tizen.dart';
 
-/// Hosts AVPlay's hole-punch [avp.VideoPlayer] for a [PlayerTizen] and draws
-/// the text captions AVPlay decodes from the selected subtitle track.
+/// Hosts the native player's hole-punch [vh.VideoPlayer] for a [PlayerTizen] and draws
+/// the text captions the native player decodes from the selected subtitle track.
 class TizenVideoSurface extends StatelessWidget {
   const TizenVideoSurface({super.key, required this.player});
 
@@ -13,7 +13,7 @@ class TizenVideoSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (player.audioOnly) return const SizedBox.expand();
-    return ValueListenableBuilder<avp.VideoPlayerController?>(
+    return ValueListenableBuilder<vh.VideoPlayerController?>(
       valueListenable: player.controller,
       builder: (context, controller, _) {
         if (controller == null) return const SizedBox.expand();
@@ -33,7 +33,7 @@ class _ScaledVideo extends StatelessWidget {
   const _ScaledVideo({required this.player, required this.controller});
 
   final PlayerTizen player;
-  final avp.VideoPlayerController controller;
+  final vh.VideoPlayerController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +49,7 @@ class _ScaledVideo extends StatelessWidget {
             final size = controller.value.size;
             final mode = player.boxFitMode.value;
             final zoom = player.videoZoom.value;
-            final video = avp.VideoPlayer(controller);
+            final video = vh.VideoPlayer(controller);
             if (size.width <= 0 || size.height <= 0 || mode == 2 || !box.isFinite) {
               return SizedBox.expand(child: video);
             }
@@ -78,7 +78,7 @@ class _Captions extends StatelessWidget {
   const _Captions({required this.player, required this.controller});
 
   final PlayerTizen player;
-  final avp.VideoPlayerController controller;
+  final vh.VideoPlayerController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -86,9 +86,10 @@ class _Captions extends StatelessWidget {
       listenable: Listenable.merge([player.captionsVisible, controller]),
       builder: (context, _) {
         if (!player.captionsVisible.value) return const SizedBox.shrink();
-        final captions = controller.value.captions.textCaptions;
-        if (captions == null || captions.isEmpty) return const SizedBox.shrink();
-        final text = captions.map((c) => c.text).where((t) => t.trim().isNotEmpty).join('\n');
+        final v = controller.value;
+        final caption = v.caption;
+        if (caption.text.trim().isEmpty || v.position > caption.end) return const SizedBox.shrink();
+        final text = caption.text.trim();
         if (text.isEmpty) return const SizedBox.shrink();
         final height = MediaQuery.sizeOf(context).height;
         return Align(

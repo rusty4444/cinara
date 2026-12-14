@@ -9,24 +9,34 @@ build: a public build must be renamed and rebranded.
 
 | Area | Upstream | Tizen port |
 | --- | --- | --- |
-| Video and audio playback | libmpv / ExoPlayer | Samsung AVPlay through `video_player_avplay` (`lib/mpv/player/platform/player_tizen.dart`) |
-| Video output | Native texture or plane | AVPlay hardware plane behind a hole in the Flutter surface (`lib/mpv/tizen_video_surface.dart`) |
+| Video and audio playback | libmpv / ExoPlayer | Tizen native media player through `video_player_videohole` (`lib/mpv/player/platform/player_tizen.dart`) |
+| Video output | Native texture or plane | Hardware overlay plane behind a hole in the Flutter surface (`lib/mpv/tizen_video_surface.dart`) |
 | Platform detection | `Platform.isLinux` means Linux desktop | `--dart-define=TIZEN_BUILD=true` switches on TV mode and gates every Linux desktop path (`lib/utils/tizen_build.dart`) |
 | Plugins | Android/Apple/desktop implementations | Tizen implementations of path_provider, shared_preferences, url_launcher, package_info_plus, device_info_plus, connectivity_plus and wakelock_plus |
 | OS media controls, gamepad service | Enabled | Disabled (the remote's keys arrive as normal key events) |
 
 ## Known limitations
 
-- **Codecs.** AVPlay plays what the TV's hardware decoders support. Direct play of DTS, TrueHD or unusual containers
+- **Why not AVPlay.** Samsung's AVPlay/PlusPlayer (`video_player_avplay`) never finishes preparing media on a retail
+  TV signed with a public Samsung certificate, even a plain H.264 MP4
+  ([flutter-tizen/plugins#1206](https://github.com/flutter-tizen/plugins/issues/1206)). The native player has no such
+  restriction and plays direct-play MKV and MP4, including HEVC and AC3.
+- **Codecs.** The player plays what the TV's hardware decoders support. Direct play of DTS, TrueHD or unusual containers
   may fail. Plezy decides direct play versus transcode as if mpv were playing, so if a file will not start, use the
   quality menu to force a transcode.
-- **Transcoded streams are HLS.** Samsung's plugin notes that HLS on some firmware needs a partner-level certificate.
-  Direct play does not.
+- **Transcoded streams are HLS.** Not yet verified with the native player under a public certificate. Direct play
+  works.
 - **Subtitles.** Embedded text tracks render as plain captions. Image subtitles (PGS, VobSub), ASS styling and
   external sidecar files are not supported yet. Ask the server to burn them in instead.
 - **mpv-only features**, such as shaders, audio passthrough settings, the mpv config screen, secondary subtitles and
   display-mode matching, do nothing on this backend.
-- **Not yet tested on a physical TV.** CI only proves that the app compiles, links and packages.
+- **Tested on** a 2024 Samsung UA98DU9000 (Tizen 9.0) with the `api6.5` build: direct play of an HEVC + AC3 MKV.
+
+## Debug logging
+
+A retail TV does not expose its system log. For development, build with
+`REMOTE_LOG_URL=http://<your-computer>:<port>/log scripts/tizen/build.sh 6.5 <profile>` and the app POSTs its
+(already redacted) log lines to that URL. It is off unless that variable is set.
 
 ## Downloads
 

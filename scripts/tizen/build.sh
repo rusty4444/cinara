@@ -3,8 +3,7 @@
 #
 #   scripts/tizen/build.sh [api-version] [security-profile]
 #
-# api-version picks the video_player_avplay native library and must match the
-# TV's Tizen version family:
+# api-version must match the TV's Tizen version family:
 #   6.0  -> 2021 TVs          (Tizen 6.0)
 #   6.5  -> 2022 - 2025 TVs   (Tizen 6.5 - 9.0)   [default]
 #   10.0 -> 2026 TVs          (Tizen 10.0)
@@ -53,6 +52,10 @@ sed -i.bak -E \
 rm -f "$MANIFEST.bak"
 
 ARGS=(build tpk --release --device-profile tv --target-arch arm --dart-define=TIZEN_BUILD=true)
+# Development: forward app logs to a LAN host (see lib/utils/remote_log_sink.dart).
+if [[ -n "${REMOTE_LOG_URL:-}" ]]; then
+  ARGS+=(--dart-define="REMOTE_LOG_URL=$REMOTE_LOG_URL")
+fi
 if [[ -n "$SECURITY_PROFILE" ]]; then
   ARGS+=(--security-profile "$SECURITY_PROFILE")
 fi

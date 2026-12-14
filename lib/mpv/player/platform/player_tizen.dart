@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:video_player_avplay/video_player.dart' as avp;
-import 'package:video_player_avplay/video_player_platform_interface.dart' as avpi;
+import 'package:video_player_videohole/video_player.dart' as vh;
+import 'package:video_player_videohole/video_player_platform_interface.dart' as vhi;
 
 import '../../../media/playback_rate.dart';
 import '../../../models/audio_channel_limit.dart';
@@ -14,7 +14,13 @@ import '../player_state.dart';
 import '../player_stream_controllers.dart';
 import '../player_streams.dart';
 
-/// Samsung Tizen TV backend on AVPlay/PlusPlayer (`video_player_avplay`).
+/// Samsung Tizen TV backend on the Tizen native media player
+/// (`video_player_videohole`, capi-media-player with an overlay plane).
+///
+/// AVPlay/PlusPlayer (`video_player_avplay`) is not used: on retail TVs it
+/// never finishes preparing any media under a public (non-partner) signing
+/// certificate (flutter-tizen/plugins#1206), while the native player plays
+/// direct-play MKV/MP4 including HEVC and AC3 under the same certificate.
 ///
 /// libmpv is not available on Tizen, so this backend maps the mpv-shaped
 /// [Player] contract onto the platform player:
@@ -26,8 +32,8 @@ import '../player_streams.dart';
 /// * mpv properties and commands are accepted and ignored, except for the
 ///   handful of read-only properties the UI reads for stats.
 /// * Video is drawn by the TV's hardware plane behind a hole the
-///   [avp.VideoPlayer] widget punches in the Flutter surface; [Video] renders
-///   that widget and the text captions AVPlay hands back.
+///   [vh.VideoPlayer] widget punches in the Flutter surface; [Video] renders
+///   that widget and the text captions the player hands back.
 class PlayerTizen with PlayerStreamControllersMixin implements Player {
   PlayerTizen({this.audioOnly = false}) {
     _streams = createStreams();
@@ -42,7 +48,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
 
   /// The controller for the source currently open, or null between sources.
   /// [Video] listens to this to rebuild the hole widget.
-  final ValueNotifier<avp.VideoPlayerController?> controller = ValueNotifier(null);
+  final ValueNotifier<vh.VideoPlayerController?> controller = ValueNotifier(null);
 
   /// 0 = fit, 1 = cover, 2 = stretch (same encoding as [setBoxFitMode]).
   final ValueNotifier<int> boxFitMode = ValueNotifier(0);
@@ -50,9 +56,10 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   /// Extra zoom on top of [boxFitMode].
   final ValueNotifier<double> videoZoom = ValueNotifier(1.0);
 
-  /// Whether text captions should be drawn. AVPlay keeps decoding the
-  /// selected text track; "off" just hides it.
-  final ValueNotifier<bool> captionsVisible = ValueNotifier(true);
+  /// Whether text captions should be drawn. The player keeps decoding the
+  /// selected text track; "off" just hides it. Hidden until a subtitle track
+  /// is selected.
+  final ValueNotifier<bool> captionsVisible = ValueNotifier(false);
 
   int _sourceId = 0;
   int _openGeneration = 0;
@@ -62,7 +69,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   bool _completedSent = false;
   double _volume = 100.0;
   double _rate = 1.0;
-  List<avp.Track> _nativeTracks = const [];
+  List<vh.Track> _nativeTracks = const [];
 
   @override
   PlayerState get state => _state;
@@ -83,7 +90,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   bool get audioPassthroughActive => false;
 
   @override
-  String get playerType => 'avplay';
+  String get playerType => 'tizen';
 
   @override
   bool get supportsSecondarySubtitles => false;
@@ -141,12 +148,19 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     if (media.start != null) _add(playheadJumpController, media.start);
 
     if (externalSubtitles != null && externalSubtitles.isNotEmpty) {
-      _log(PlayerLogLevel.info, 'External subtitle sidecars are not supported by AVPlay; ignoring '
-          '${externalSubtitles.length}');
+      _log(
+        PlayerLogLevel.info,
+        'External subtitle sidecars are not supported on Tizen; ignoring '
+        '${externalSubtitles.length}',
+      );
     }
 
     final uri = media.uri;
-    final c = avp.VideoPlayerController.network(
+    appLogger.i(
+      'TizenPlayer: open ${_describe(uri)} start=${media.start} offset=$timelineOffset play=$play '
+      'headers=${media.headers?.keys.toList()}',
+    );
+    final c = vh.VideoPlayerController.network(
       uri,
       httpHeaders: media.headers ?? const <String, String>{},
       formatHint: _formatHintFor(uri),
@@ -158,7 +172,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
       await c.initialize();
     } catch (e, st) {
       if (generation != _openGeneration || _disposed) return;
-      appLogger.e('AVPlay: failed to open media', error: e, stackTrace: st);
+      appLogger.e('TizenPlayer: failed to open media', error: e, stackTrace: st);
       _failSource(sourceId, 'Failed to open media: $e');
       return;
     }
@@ -168,6 +182,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     }
 
     final nativeDuration = c.value.duration.end;
+    appLogger.i('TizenPlayer: initialised duration=$nativeDuration size=${c.value.size}');
     _update(_state.copyWith(duration: timelineDuration ?? nativeDuration + timelineOffset, buffering: false));
     _add(durationController, _state.duration);
     _add(seekableController, _state.seekable);
@@ -196,14 +211,14 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     }
   }
 
-  avpi.VideoFormat? _formatHintFor(String uri) {
+  vhi.VideoFormat? _formatHintFor(String uri) {
     final path = Uri.tryParse(uri)?.path.toLowerCase() ?? '';
-    if (path.endsWith('.m3u8')) return avpi.VideoFormat.hls;
-    if (path.endsWith('.mpd')) return avpi.VideoFormat.dash;
+    if (path.endsWith('.m3u8')) return vhi.VideoFormat.hls;
+    if (path.endsWith('.mpd')) return vhi.VideoFormat.dash;
     return null;
   }
 
-  void _onControllerValue(avp.VideoPlayerController c, int generation, int sourceId) {
+  void _onControllerValue(vh.VideoPlayerController c, int generation, int sourceId) {
     if (_disposed || generation != _openGeneration || controller.value != c) return;
     final v = c.value;
 
@@ -250,6 +265,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
 
   void _markFirstFrame(int sourceId) {
     if (_firstFrameSent) return;
+    appLogger.i('TizenPlayer: first frame for source $sourceId at $_position');
     _firstFrameSent = true;
     _update(_state.copyWith(hasRenderedFrame: true, buffering: false));
     _add(playbackRestartController, null);
@@ -257,6 +273,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   }
 
   void _failSource(int sourceId, String message) {
+    appLogger.e('TizenPlayer: source $sourceId failed: $message');
     _log(PlayerLogLevel.error, message);
     _add(errorController, PlayerError(message));
     _add(fileLoadFailedController, null);
@@ -265,38 +282,30 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     _add(playingController, false);
   }
 
-  Future<void> _refreshTracks(avp.VideoPlayerController c) async {
+  Future<void> _refreshTracks(vh.VideoPlayerController c) async {
     try {
-      final audio = await c.audioTracks ?? const <avp.AudioTrack>[];
-      final text = await c.textTracks ?? const <avp.TextTrack>[];
+      final audio = await c.audioTracks ?? const <vh.AudioTrack>[];
+      final text = await c.textTracks ?? const <vh.TextTrack>[];
       _nativeTracks = [...audio, ...text];
+      appLogger.i(
+        'TizenPlayer: tracks audio=${audio.map((t) => '${t.trackId}:${t.language}:${t.channel}ch').toList()} '
+        'text=${text.map((t) => '${t.trackId}:${t.language}').toList()}',
+      );
       final tracks = Tracks(
         audio: [
           for (final t in audio)
             AudioTrack(
               id: '${t.trackId}',
               language: _nullIfEmpty(t.language),
-              codec: _codecFromMime(t.mimetype),
               channels: t.channel > 0 ? t.channel : null,
               bitrate: t.bitrate > 0 ? t.bitrate : null,
             ),
         ],
-        subtitle: [
-          for (final t in text)
-            SubtitleTrack(id: '${t.trackId}', language: _nullIfEmpty(t.language), codec: _codecFromMime(t.mimetype)),
-        ],
+        subtitle: [for (final t in text) SubtitleTrack(id: '${t.trackId}', language: _nullIfEmpty(t.language))],
       );
-      final active = await c.getActiveTrackInfo();
-      AudioTrack? activeAudio;
-      SubtitleTrack? activeSub;
-      for (final t in active) {
-        if (t.trackType == avp.TrackType.audio) {
-          activeAudio = tracks.audio.where((a) => a.id == '${t.trackId}').firstOrNull;
-        } else if (t.trackType == avp.TrackType.text) {
-          activeSub = tracks.subtitle.where((s) => s.id == '${t.trackId}').firstOrNull;
-        }
-      }
-      final selection = TrackSelection(audio: activeAudio, subtitle: activeSub ?? SubtitleTrack.off);
+      // The native player starts on the first audio track and draws no
+      // captions until one is selected.
+      final selection = TrackSelection(audio: tracks.audio.firstOrNull, subtitle: SubtitleTrack.off);
       _update(_state.copyWith(tracks: tracks, track: selection));
       _add(tracksController, tracks);
       _add(trackController, selection);
@@ -305,13 +314,14 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     }
   }
 
-  static String? _nullIfEmpty(String s) => s.trim().isEmpty ? null : s.trim();
-
-  static String? _codecFromMime(String mime) {
-    if (mime.isEmpty) return null;
-    final slash = mime.lastIndexOf('/');
-    return (slash >= 0 ? mime.substring(slash + 1) : mime).toLowerCase();
+  /// Scheme, host and path only: never the query, which carries tokens.
+  static String _describe(String uri) {
+    final u = Uri.tryParse(uri);
+    if (u == null) return '<unparseable uri>';
+    return '${u.scheme}://${u.host}${u.hasPort ? ':${u.port}' : ''}${u.path}';
   }
+
+  static String? _nullIfEmpty(String s) => s.trim().isEmpty ? null : s.trim();
 
   Future<void> _releaseController() async {
     final old = controller.value;
@@ -381,7 +391,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   Future<void> selectAudioTrack(AudioTrack track) async {
     final c = controller.value;
     if (c == null || track.id == 'auto' || track.id == 'no') return;
-    final native = _nativeTracks.where((t) => t.trackType == avp.TrackType.audio && '${t.trackId}' == track.id);
+    final native = _nativeTracks.where((t) => t.trackType == vh.TrackType.audio && '${t.trackId}' == track.id);
     if (native.isEmpty) return;
     final ok = await c.setTrackSelection(native.first);
     if (ok) {
@@ -397,7 +407,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     if (track.id == 'no') {
       captionsVisible.value = false;
     } else if (c != null && track.id != 'auto') {
-      final native = _nativeTracks.where((t) => t.trackType == avp.TrackType.text && '${t.trackId}' == track.id);
+      final native = _nativeTracks.where((t) => t.trackType == vh.TrackType.text && '${t.trackId}' == track.id);
       if (native.isNotEmpty) await c.setTrackSelection(native.first);
       captionsVisible.value = true;
     }
@@ -456,7 +466,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
       case 'mute':
         return _volume == 0 ? 'yes' : 'no';
       case 'hwdec-current':
-        return 'avplay';
+        return 'tizen';
       default:
         return null;
     }
@@ -487,7 +497,11 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   Future<void> setAudioNormalization(bool enabled) async {}
 
   @override
-  Future<void> setAudioChannelLimit(AudioChannelLimit limit, {required int centerBoostDb, required bool normalize}) async {}
+  Future<void> setAudioChannelLimit(
+    AudioChannelLimit limit, {
+    required int centerBoostDb,
+    required bool normalize,
+  }) async {}
 
   @override
   Future<bool> setVisible(bool visible, {bool restoreOnWindowVisible = false}) async => true;
@@ -543,8 +557,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
       'bufferedPercent': v.buffered,
     };
     for (final t in _nativeTracks) {
-      if (t is avp.AudioTrack && _state.track.audio?.id == '${t.trackId}') {
-        stats['audioCodec'] = t.mimetype;
+      if (t is vh.AudioTrack && _state.track.audio?.id == '${t.trackId}') {
         stats['audioChannels'] = t.channel;
       }
     }
@@ -582,6 +595,6 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   }
 
   void _log(PlayerLogLevel level, String text) {
-    _add(logController, PlayerLog(level: level, prefix: 'avplay', text: text));
+    _add(logController, PlayerLog(level: level, prefix: 'tizen', text: text));
   }
 }
