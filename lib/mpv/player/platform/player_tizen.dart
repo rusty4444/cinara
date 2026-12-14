@@ -69,6 +69,8 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   bool _completedSent = false;
   double _volume = 100.0;
   double _rate = 1.0;
+  Duration _lastNativePosition = Duration.zero;
+  bool _lastNativeBuffering = false;
   List<vh.Track> _nativeTracks = const [];
 
   @override
@@ -143,6 +145,9 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
         hasRenderedFrame: false,
       ),
     );
+    _lastNativePosition = Duration.zero;
+    _lastNativeBuffering = false;
+    _add(bufferingController, true);
     _add(fileStartedController, null);
     _add(sourceStartedController, PlayerSourceStarted(sourceId));
     if (media.start != null) _add(playheadJumpController, media.start);
@@ -184,6 +189,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     final nativeDuration = c.value.duration.end;
     appLogger.i('TizenPlayer: initialised duration=$nativeDuration size=${c.value.size}');
     _update(_state.copyWith(duration: timelineDuration ?? nativeDuration + timelineOffset, buffering: false));
+    _add(bufferingController, false);
     _add(durationController, _state.duration);
     _add(seekableController, _state.seekable);
 
@@ -228,15 +234,30 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     }
     if (!v.isInitialized) return;
 
+    // Diff against the state before this event: _markFirstFrame below also
+    // updates _state, and diffing against that hid the buffering=false edge,
+    // leaving the screen's spinner up until the next seek.
+    final prev = _state;
     final position = v.position + _timelineOffset;
+    // The native player raises bufferingStart at <=5% but only clears it on an
+    // exact 100% report, which a direct-play HTTP stream may never send, so the
+    // flag can stay set while the picture plays. Treat an advancing playhead
+    // as proof that playback is not stalled.
+    final advancing = v.isPlaying && v.position > _lastNativePosition;
+    _lastNativePosition = v.position;
+    final buffering = v.isBuffering && !advancing;
+    if (v.isBuffering != _lastNativeBuffering) {
+      _lastNativeBuffering = v.isBuffering;
+      appLogger.i('TizenPlayer: native buffering=${v.isBuffering} buffered=${v.buffered}% position=${v.position}');
+    }
     var next = _state.copyWith(
       playing: v.isPlaying,
-      buffering: v.isBuffering,
+      buffering: buffering,
       position: position,
       buffer: Duration(milliseconds: (v.duration.end.inMilliseconds * v.buffered / 100).round()) + _timelineOffset,
     );
 
-    if (v.isPlaying && !_firstFrameSent && !v.isBuffering) {
+    if (v.isPlaying && !_firstFrameSent && !buffering) {
       _markFirstFrame(sourceId);
       next = next.copyWith(hasRenderedFrame: true);
     }
@@ -249,10 +270,10 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
       next = next.copyWith(completed: false);
     }
 
-    final changedPlaying = next.playing != _state.playing;
-    final changedBuffering = next.buffering != _state.buffering;
-    final changedCompleted = next.completed != _state.completed;
-    final changedPosition = next.position != _state.position;
+    final changedPlaying = next.playing != prev.playing;
+    final changedBuffering = next.buffering != prev.buffering;
+    final changedCompleted = next.completed != prev.completed;
+    final changedPosition = next.position != prev.position;
     _position = position;
     _update(next);
 

@@ -77,6 +77,12 @@ class _ScaledVideo extends StatelessWidget {
 class _Captions extends StatelessWidget {
   const _Captions({required this.player, required this.controller});
 
+  static Duration _cueEnd(vh.Caption caption) {
+    if (caption.end > caption.start) return caption.end;
+    final ms = (1500 + 70 * caption.text.trim().length).clamp(1500, 7000);
+    return caption.start + Duration(milliseconds: ms);
+  }
+
   final PlayerTizen player;
   final vh.VideoPlayerController controller;
 
@@ -88,7 +94,11 @@ class _Captions extends StatelessWidget {
         if (!player.captionsVisible.value) return const SizedBox.shrink();
         final v = controller.value;
         final caption = v.caption;
-        if (caption.text.trim().isEmpty || v.position > caption.end) return const SizedBox.shrink();
+        // The plugin drops the native cue duration (caption.end == start), so
+        // hold each cue for a reading-time estimate; the next cue replaces it.
+        if (caption.text.trim().isEmpty || v.position < caption.start || v.position > _cueEnd(caption)) {
+          return const SizedBox.shrink();
+        }
         final text = caption.text.trim();
         if (text.isEmpty) return const SizedBox.shrink();
         final height = MediaQuery.sizeOf(context).height;
