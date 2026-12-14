@@ -41,7 +41,7 @@ jobs:
 
       - name: Analyze Tizen-specific code
         run: |
-          .flutter-tizen/flutter/bin/dart analyze --no-fatal-infos \
+          .flutter-tizen/flutter/bin/dart analyze \
             lib/mpv lib/utils/tizen_build.dart lib/utils/platform_detector.dart \
             lib/services/media_controls_manager.dart lib/services/gamepad_service.dart
 
