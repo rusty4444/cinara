@@ -86,6 +86,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$companionRemote$en companionRemote = Translations$companionRemote$en.internal(_root);
 	late final Translations$videoSettings$en videoSettings = Translations$videoSettings$en.internal(_root);
 	late final Translations$performanceOverlay$en performanceOverlay = Translations$performanceOverlay$en.internal(_root);
+	late final Translations$playerRecovery$en playerRecovery = Translations$playerRecovery$en.internal(_root);
 	late final Translations$externalPlayer$en externalPlayer = Translations$externalPlayer$en.internal(_root);
 	late final Translations$metadataEdit$en metadataEdit = Translations$metadataEdit$en.internal(_root);
 	late final Translations$matchScreen$en matchScreen = Translations$matchScreen$en.internal(_root);
@@ -5570,6 +5571,81 @@ class Translations$performanceOverlay$en {
 	String dvRpuFailed({required Object converted, required Object failures}) => '${converted} (${failures} failed)';
 }
 
+// Path: playerRecovery
+class Translations$playerRecovery$en {
+	Translations$playerRecovery$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'This device can't decode the video in this file (${codec}).'
+	String unsupportedVideoCodec({required Object codec}) => 'This device can\'t decode the video in this file (${codec}).';
+
+	/// en: 'This device can't decode the audio in this file (${codec}).'
+	String unsupportedAudioCodec({required Object codec}) => 'This device can\'t decode the audio in this file (${codec}).';
+
+	/// en: 'This device can't open this file's ${container} container.'
+	String unsupportedContainer({required Object container}) => 'This device can\'t open this file\'s ${container} container.';
+
+	/// en: 'This file can't be played on this device.'
+	String get unsupportedFile => 'This file can\'t be played on this device.';
+
+	/// en: 'This file can't be played on this device (${format}).'
+	String unsupportedFileWithFormat({required Object format}) => 'This file can\'t be played on this device (${format}).';
+
+	/// en: 'Try transcoding'
+	String get tryTranscoding => 'Try transcoding';
+
+	/// en: 'Lost connection to the server. Retrying…'
+	String get connectionLost => 'Lost connection to the server. Retrying…';
+
+	/// en: 'Lost connection to the server. Retrying… (attempt ${attempt})'
+	String connectionLostAttempt({required Object attempt}) => 'Lost connection to the server. Retrying… (attempt ${attempt})';
+
+	/// en: 'Couldn't reconnect to the server.'
+	String get reconnectFailed => 'Couldn\'t reconnect to the server.';
+
+	/// en: 'Retry now'
+	String get retryNow => 'Retry now';
+
+	/// en: 'Fast-forward ${speed}×'
+	String scanForward({required Object speed}) => 'Fast-forward ${speed}×';
+
+	/// en: 'Rewind ${speed}×'
+	String scanBackward({required Object speed}) => 'Rewind ${speed}×';
+
+	/// en: 'OK to play from here · Back to cancel'
+	String get scanHint => 'OK to play from here · Back to cancel';
+
+	/// en: 'Remote and recovery'
+	String get settingsGroupTitle => 'Remote and recovery';
+
+	/// en: 'Offer transcoding when a file won't play'
+	String get offerTranscodeOnFailure => 'Offer transcoding when a file won\'t play';
+
+	/// en: 'Show a Try transcoding button when this device can't decode or open a file'
+	String get offerTranscodeOnFailureDescription => 'Show a Try transcoding button when this device can\'t decode or open a file';
+
+	/// en: 'Reconnect automatically after a dropped stream'
+	String get reconnectAfterDrop => 'Reconnect automatically after a dropped stream';
+
+	/// en: 'Keep retrying with increasing delays and resume where you were when the server answers'
+	String get reconnectAfterDropDescription => 'Keep retrying with increasing delays and resume where you were when the server answers';
+
+	/// en: 'Stop the Up Next countdown on any button press'
+	String get upNextCancelOnInput => 'Stop the Up Next countdown on any button press';
+
+	/// en: 'Any key, tap or menu cancels auto-play for that episode; the Play Next button stays'
+	String get upNextCancelOnInputDescription => 'Any key, tap or menu cancels auto-play for that episode; the Play Next button stays';
+
+	/// en: 'Hold to fast-forward and rewind'
+	String get holdToScan => 'Hold to fast-forward and rewind';
+
+	/// en: 'On TV, press left or right to skip; hold or use FF/RW to scan at 2×, 3× or 4×, then press OK to play from there'
+	String get holdToScanDescription => 'On TV, press left or right to skip; hold or use FF/RW to scan at 2×, 3× or 4×, then press OK to play from there';
+}
+
 // Path: externalPlayer
 class Translations$externalPlayer$en {
 	Translations$externalPlayer$en.internal(this._root);
@@ -10486,6 +10562,28 @@ extension on Translations {
 			'performanceOverlay.decoderHardware' => 'Hardware',
 			'performanceOverlay.tunnelingActive' => 'Active',
 			'performanceOverlay.dvRpuFailed' => ({required Object converted, required Object failures}) => '${converted} (${failures} failed)',
+			'playerRecovery.unsupportedVideoCodec' => ({required Object codec}) => 'This device can\'t decode the video in this file (${codec}).',
+			'playerRecovery.unsupportedAudioCodec' => ({required Object codec}) => 'This device can\'t decode the audio in this file (${codec}).',
+			'playerRecovery.unsupportedContainer' => ({required Object container}) => 'This device can\'t open this file\'s ${container} container.',
+			'playerRecovery.unsupportedFile' => 'This file can\'t be played on this device.',
+			'playerRecovery.unsupportedFileWithFormat' => ({required Object format}) => 'This file can\'t be played on this device (${format}).',
+			'playerRecovery.tryTranscoding' => 'Try transcoding',
+			'playerRecovery.connectionLost' => 'Lost connection to the server. Retrying…',
+			'playerRecovery.connectionLostAttempt' => ({required Object attempt}) => 'Lost connection to the server. Retrying… (attempt ${attempt})',
+			'playerRecovery.reconnectFailed' => 'Couldn\'t reconnect to the server.',
+			'playerRecovery.retryNow' => 'Retry now',
+			'playerRecovery.scanForward' => ({required Object speed}) => 'Fast-forward ${speed}×',
+			'playerRecovery.scanBackward' => ({required Object speed}) => 'Rewind ${speed}×',
+			'playerRecovery.scanHint' => 'OK to play from here · Back to cancel',
+			'playerRecovery.settingsGroupTitle' => 'Remote and recovery',
+			'playerRecovery.offerTranscodeOnFailure' => 'Offer transcoding when a file won\'t play',
+			'playerRecovery.offerTranscodeOnFailureDescription' => 'Show a Try transcoding button when this device can\'t decode or open a file',
+			'playerRecovery.reconnectAfterDrop' => 'Reconnect automatically after a dropped stream',
+			'playerRecovery.reconnectAfterDropDescription' => 'Keep retrying with increasing delays and resume where you were when the server answers',
+			'playerRecovery.upNextCancelOnInput' => 'Stop the Up Next countdown on any button press',
+			'playerRecovery.upNextCancelOnInputDescription' => 'Any key, tap or menu cancels auto-play for that episode; the Play Next button stays',
+			'playerRecovery.holdToScan' => 'Hold to fast-forward and rewind',
+			'playerRecovery.holdToScanDescription' => 'On TV, press left or right to skip; hold or use FF/RW to scan at 2×, 3× or 4×, then press OK to play from there',
 			'externalPlayer.title' => 'External Player',
 			'externalPlayer.useExternalPlayer' => 'Use External Player',
 			'externalPlayer.useExternalPlayerDescription' => 'Open videos in another app',

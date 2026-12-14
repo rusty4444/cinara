@@ -245,6 +245,9 @@ extension _PlexVideoControlsKeyEventMethods on _PlexVideoControlsState {
   }
 
   KeyEventResult _handleControlsKeyEvent(KeyEvent event, bool isMobile) {
+    // TV remote scan (hold/FF/RW, Down for chapters/info) gets first refusal.
+    final tvScanResult = _handleTvScanKey(event, chromeHidden: !_showControls);
+    if (tvScanResult != null) return tvScanResult;
     final navigationKey = classifyPlayerNavigationKey(event, isAppleTV: PlatformDetector.isAppleTV());
     final navigationResult = _handleLocalPlayerNavigationKeyEvent(event, navigationKey, isMobile);
     if (navigationResult != KeyEventResult.ignored) {

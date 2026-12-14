@@ -215,9 +215,26 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
       _episode.autoPlayCountdown.value = nextCountdown;
       if (nextCountdown <= 0) {
         timer.cancel();
+        _upNextInputCanceller.disarm();
         _playNext();
       }
     });
+    if (SettingsService.instanceOrNull?.read(SettingsService.upNextCancelOnInput) ?? false) {
+      _upNextInputCanceller.arm();
+    }
+  }
+
+  /// Any key, tap or menu while the countdown runs: stop it and cancel
+  /// auto-play for this item. The prompt and its Play Next button stay; the
+  /// countdown of -1 shows Play Next without a number and keeps the lifecycle
+  /// restore from restarting it.
+  void _stopUpNextCountdownFromInput() {
+    if (!mounted || _shuttingDown) return;
+    final timer = _episode.autoPlayTimer;
+    if (timer == null || !timer.isActive) return;
+    appLogger.i('UpNext: countdown cancelled by input at ${_episode.autoPlayCountdown.value}s');
+    timer.cancel();
+    _episode.autoPlayCountdown.value = -1;
   }
 
   /// Whether the Play Next prompt is out of the viewer's sight: the resume
@@ -350,6 +367,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
   void _cancelAutoPlay() {
     if (_shuttingDown) return;
     _episode.autoPlayTimer?.cancel();
+    _upNextInputCanceller.disarm();
     _unfocusPlayNextPrompt();
     _progressTracker?.resumeAfterStoppedReport();
     // Keep the latch set while playback is still parked at EOF, so duplicate

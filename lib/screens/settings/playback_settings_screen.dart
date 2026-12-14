@@ -20,6 +20,7 @@ import '../../widgets/settings_page.dart';
 import '../../widgets/settings_section.dart';
 import 'external_player_screen.dart';
 import 'mpv_config_screen.dart';
+import 'player_remote_recovery_settings_group.dart';
 import 'settings_utils.dart';
 import 'subtitle_styling_screen.dart';
 
@@ -146,6 +147,7 @@ class PlaybackSettingsScreen extends StatelessWidget {
             _seekAndTimingGroup(),
             _autoPlayAndSkipGroup(),
             _behaviorGroup(context, isMobile),
+            const PlayerRemoteRecoverySettingsGroup(),
             if (isMobile) _gesturesGroup(),
             _rememberPlayerChangesGroup(),
             _cinemaExtrasGroup(),

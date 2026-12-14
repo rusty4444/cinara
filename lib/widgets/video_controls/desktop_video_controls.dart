@@ -90,6 +90,10 @@ class DesktopVideoControls extends StatefulWidget {
   final LiveSeekBy? onLiveSeekBy;
   final VoidCallback? onJumpToLive;
 
+  /// TV remote scan hook (`TvScanController`): consulted first on the seek
+  /// bar; true means the scan owns the key.
+  final bool Function(KeyEvent event)? onTvScanKey;
+
   /// Whether to use dpad navigation for content strip (TV or keyboard nav mode)
   final bool useDpadNavigation;
 
@@ -151,6 +155,7 @@ class DesktopVideoControls extends StatefulWidget {
     this.onLiveSeek,
     this.onLiveSeekBy,
     this.onJumpToLive,
+    this.onTvScanKey,
     required this.useDpadNavigation,
     this.serverId,
     this.showQueueTab = false,
@@ -363,6 +368,10 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     }
   }
 
+  /// Open the chapter/queue strip (the TV remote's Down with the chrome
+  /// hidden). A no-op when there is nothing to show.
+  void openContentStrip() => _showContentStrip();
+
   /// Dismiss content strip and restore focus (called by parent on BACK key)
   void dismissContentStrip() {
     if (!_contentStripVisible) return;
@@ -566,6 +575,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
 
   /// Handle key events for timeline navigation
   KeyEventResult _handleTimelineKeyEvent(FocusNode _, KeyEvent event) {
+    if (widget.onTvScanKey?.call(event) ?? false) return KeyEventResult.handled;
     final key = event.logicalKey;
     final mediaSeekDirection = _isTvPreviewMode ? classifyMediaSeekKey(key) : null;
     final isLeftOrRight = key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight;

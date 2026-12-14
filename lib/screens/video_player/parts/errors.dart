@@ -60,6 +60,14 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
       case PlaybackFailureAction.liveInterrupted:
         showGlobalErrorSnackBar(t.messages.liveStreamInterrupted);
       case PlaybackFailureAction.fatal:
+        // On-demand only: a dropped stream reconnects instead of failing out,
+        // and a decode/open failure names its reason and may offer a
+        // transcode (see parts/playback_recovery.dart).
+        String? recoveryHeadline;
+        if (!widget.isLive &&
+            _handleRecoverablePlaybackError(err, headlineOut: (headline) => recoveryHeadline = headline)) {
+          return;
+        }
         _latchFatalPlaybackError(action, cause: err.cause);
         // A failed core start carries only diagnostic text; _lastLogError is
         // raw mpv/ffmpeg output, so neither is fit to show bare — use the
@@ -75,6 +83,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
           PlayerError.audioOutputFailed => t.messages.audioOutputFailed,
           _ => t.messages.playbackFailedDetail(error: _redactPlayerError(lastLogError ?? err.message)),
         };
+        final headline = recoveryHeadline;
         // Live TV has no in-place reload to retry through: its own start
         // flow leaves the route on failure, so a dead live session does too.
         if (widget.isLive) {
@@ -82,7 +91,10 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
           unawaited(_handleBackButton());
           return;
         }
-        _presentPlaybackFailure(message);
+        _presentPlaybackFailure(
+          headline == null ? message : '$headline\n\n$message',
+          tryTranscode: _recovery.tryTranscode,
+        );
     }
   }
 
@@ -134,7 +146,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
   /// the view has built (see [_initializationErrorFocusNode]). The backend's
   /// end-file verdict always lands; a thrown open only fills an empty view,
   /// since the verdict that preceded it is the more specific of the two.
-  void _presentPlaybackFailure(String message) {
+  void _presentPlaybackFailure(String message, {VoidCallback? retry, String? retryLabel, VoidCallback? tryTranscode}) {
     if (!mounted || _shuttingDown) return;
     _firstFrame.forceUiReadyOnFailure();
     // Nothing plays behind the view, so it must not hold the screen awake
@@ -143,7 +155,9 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     unawaited(_wakelockController.setEnabled(false));
     _setPlayerState(() {
       _playbackFailureMessage = message;
-      _playbackFailureRetry = _retryFailedPlayback;
+      _playbackFailureRetry = retry ?? _retryFailedPlayback;
+      _recovery.retryLabel = retryLabel;
+      _recovery.tryTranscode = tryTranscode;
     });
     _focusFailureActionAfterBuild();
   }
@@ -153,6 +167,7 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     _setPlayerState(() {
       _playbackFailureMessage = null;
       _playbackFailureRetry = null;
+      _recovery.clearFailureActions();
     });
   }
 

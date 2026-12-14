@@ -56,6 +56,10 @@ void main() {
       final settings = await SettingsService.getInstance();
       await settings.write(SettingsService.seekTimeSmall, 10);
       await settings.write(SettingsService.rewindOnResume, 5);
+      // These cases cover the classic badged skip; the remote-style scan that
+      // replaces held arrows and FF/RW on TV is covered in
+      // video_controls_tv_scan_test.dart.
+      await settings.write(SettingsService.tvHoldToScan, false);
 
       // Android TV: PlatformDetector.isTV() drives both the directional-seek
       // branch and the videoPlayerNavigationEnabled default.
