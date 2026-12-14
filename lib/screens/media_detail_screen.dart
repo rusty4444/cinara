@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import '../widgets/watchlist_badge.dart';
 import '../media/ids.dart';
 
 import 'package:flutter/material.dart';
@@ -4267,7 +4268,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   /// badges before the fields that identify the item (#1893). Stream quality
   /// labels stay off the hero line: they describe the file, not the title,
   /// and remain on the rail cards and in the details sheet (#2217).
-  List<MetadataLinePart> _tvDetailMetadataParts(MediaItem metadata) {
+  List<MetadataLinePart> _tvDetailMetadataParts(MediaItem metadata, {bool watchlisted = false}) {
     final focusedEpisode = _tvDetailFocusedEpisode.value;
     final lineMetadata = focusedEpisode ?? metadata;
     final parts = <MetadataLinePart>[];
@@ -4279,6 +4280,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     } else if (lineMetadata.year != null) {
       parts.add(MetadataLineText(lineMetadata.year.toString(), dropPriority: 0));
     }
+    // The marker belongs to the title (movie/show), so it shows after the
+    // year line even while an episode is focused.
+    if (watchlisted) parts.add(const MetadataLineBadge(kWatchlistBadgeIcon, kWatchlistBadgeColor, dropPriority: 0));
     if (lineMetadata.contentRating != null) {
       parts.add(MetadataLineText(formatContentRating(lineMetadata.contentRating!), dropPriority: 2));
     }
@@ -4329,6 +4333,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       add(switch (part) {
         MetadataLineText(:final text) || MetadataLineIconText(:final text) => text,
         MetadataLineRatings(:final ratings) => ratingsSemanticLabel(ratings),
+        MetadataLineBadge() => t.explore.rows.watchlist,
       });
     }
     if (genres.isNotEmpty) add(genres.join(', '));
@@ -4417,15 +4422,18 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       fontWeight: .w700,
       letterSpacing: 0.1,
     );
-    final parts = _tvDetailMetadataParts(metadata);
-    if (parts.isEmpty) return const SizedBox.shrink();
-
-    return FittedMetadataLine(
-      textStyle: textStyle,
-      parts: parts,
-      ratingIconSize: textStyle.fontSize,
-      ratingSpacing: 4 * scale,
-      ratingEntrySpacing: 12 * scale,
+    return WatchlistAwareBuilder(
+      builder: (context, showBadgeFor) {
+        final parts = _tvDetailMetadataParts(metadata, watchlisted: showBadgeFor(metadata));
+        if (parts.isEmpty) return const SizedBox.shrink();
+        return FittedMetadataLine(
+          textStyle: textStyle,
+          parts: parts,
+          ratingIconSize: textStyle.fontSize,
+          ratingSpacing: 4 * scale,
+          ratingEntrySpacing: 12 * scale,
+        );
+      },
     );
   }
 

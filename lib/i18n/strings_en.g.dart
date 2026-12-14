@@ -1431,6 +1431,12 @@ class Translations$settings$en {
 	/// en: 'Add a sidebar shortcut to your Plex Discover or tracker watchlist'
 	String get showWatchlistInSidebarDescription => 'Add a sidebar shortcut to your Plex Discover or tracker watchlist';
 
+	/// en: 'Mark Watchlist Titles'
+	String get showWatchlistBadge => 'Mark Watchlist Titles';
+
+	/// en: 'Show a bright bookmark next to the year of movies and shows on your watchlist'
+	String get showWatchlistBadgeDescription => 'Show a bright bookmark next to the year of movies and shows on your watchlist';
+
 	/// en: 'Show Libraries Directly'
 	String get showLibrariesInline => 'Show Libraries Directly';
 
@@ -8706,6 +8712,8 @@ extension on Translations {
 			'settings.showExploreTabDescription' => 'Display the Explore tab with content from Plex Discover and connected trackers',
 			'settings.showWatchlistInSidebar' => 'Show Watchlist in Sidebar',
 			'settings.showWatchlistInSidebarDescription' => 'Add a sidebar shortcut to your Plex Discover or tracker watchlist',
+			'settings.showWatchlistBadge' => 'Mark Watchlist Titles',
+			'settings.showWatchlistBadgeDescription' => 'Show a bright bookmark next to the year of movies and shows on your watchlist',
 			'settings.showLibrariesInline' => 'Show Libraries Directly',
 			'settings.showLibrariesInlineDescription' => 'List each library in the sidebar instead of under a Libraries heading',
 			'settings.liveTvDefaultFavorites' => 'Default to Favorite Channels',
@@ -8744,10 +8752,10 @@ extension on Translations {
 			'settings.scopeAspectRatio' => 'Aspect Ratio',
 			'settings.scopeZoom' => 'Zoom',
 			'settings.scopeSyncOffsets' => 'Audio & Subtitle Sync',
-			'settings.playerScopeOff' => 'Don\'t save',
-			'settings.playerScopeGlobal' => 'Everywhere',
 			_ => null,
 		} ?? switch (path) {
+			'settings.playerScopeOff' => 'Don\'t save',
+			'settings.playerScopeGlobal' => 'Everywhere',
 			'settings.playerScopeLibrary' => 'Per library',
 			'settings.playerScopeTitle' => 'Per show or movie',
 			'settings.exportDialogTitle' => 'Export Plezy settings',
@@ -9258,10 +9266,10 @@ extension on Translations {
 			'profiles.noConnections' => 'No connections',
 			'profiles.plexHomeAccount' => 'Plex Home account',
 			'profiles.plexAccountChip' => ({required Object account}) => 'Plex account: ${account}',
-			'profiles.plexAccountUserChip' => ({required Object user, required Object account}) => '${user} via ${account}',
-			'profiles.connectionDefault' => 'Default',
 			_ => null,
 		} ?? switch (path) {
+			'profiles.plexAccountUserChip' => ({required Object user, required Object account}) => '${user} via ${account}',
+			'profiles.connectionDefault' => 'Default',
 			'profiles.connectionAs' => ({required Object displayName}) => 'as ${displayName}',
 			'profiles.makeDefault' => 'Make default',
 			'profiles.removeConnection' => 'Remove',
@@ -9772,10 +9780,10 @@ extension on Translations {
 			'liveTv.recordEpisode' => 'Record Episode',
 			'liveTv.recordSeries' => 'Record Series',
 			'liveTv.recordOptions' => 'Record Options',
-			'liveTv.saveTo' => 'Save to',
-			'liveTv.recordings' => 'Recordings',
 			_ => null,
 		} ?? switch (path) {
+			'liveTv.saveTo' => 'Save to',
+			'liveTv.recordings' => 'Recordings',
 			'liveTv.scheduledRecordings' => 'Scheduled',
 			'liveTv.recordingRules' => 'Recording Rules',
 			'liveTv.noScheduledRecordings' => 'Nothing scheduled to record',
@@ -10286,10 +10294,10 @@ extension on Translations {
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV Source',
 			'performanceOverlay.dvPath' => 'DV Path',
-			'performanceOverlay.dvRouteDecoder' => 'Dolby Vision decoder',
-			'performanceOverlay.dvRouteDecoderP81' => 'Dolby Vision decoder (P7→8.1)',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.dvRouteDecoder' => 'Dolby Vision decoder',
+			'performanceOverlay.dvRouteDecoderP81' => 'Dolby Vision decoder (P7→8.1)',
 			'performanceOverlay.dvRouteBaseLayer' => 'Base layer',
 			'performanceOverlay.dvRouteBaseLayerHdr10' => 'HDR10 base layer',
 			'performanceOverlay.dvRouteBaseLayerHlg' => 'HLG base layer',

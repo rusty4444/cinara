@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'watchlist_badge.dart';
 
 import 'package:flutter/material.dart';
 
@@ -205,7 +206,9 @@ class TvSpotlightBackground extends StatelessWidget {
       children: [
         _buildLogoOrTitle(context, media, title, width),
         SizedBox(height: _sectionGap(scale)),
-        _buildMetadataLine(context, media),
+        WatchlistAwareBuilder(
+          builder: (context, showBadgeFor) => _buildMetadataLine(context, media, watchlisted: showBadgeFor(media)),
+        ),
         if (summary != null && summary.isNotEmpty) ...[
           SizedBox(height: _sectionGap(scale)),
           Text(
@@ -308,7 +311,7 @@ class TvSpotlightBackground extends StatelessWidget {
     );
   }
 
-  Widget _buildMetadataLine(BuildContext context, MediaItem media) {
+  Widget _buildMetadataLine(BuildContext context, MediaItem media, {bool watchlisted = false}) {
     final scale = _scale(context);
     final colorScheme = Theme.of(context).colorScheme;
     final episodeLabel = formatSeasonEpisodeLabel(media.parentIndex, media.index);
@@ -342,6 +345,7 @@ class TvSpotlightBackground extends StatelessWidget {
     } else if (media.year != null) {
       parts.add(MetadataLineText(media.year.toString(), dropPriority: 0));
     }
+    if (watchlisted) parts.add(const MetadataLineBadge(kWatchlistBadgeIcon, kWatchlistBadgeColor, dropPriority: 0));
 
     final line = parts.isEmpty
         ? null

@@ -897,6 +897,7 @@ class SettingsService extends BaseSharedPreferencesService {
 
   /// Sidebar Watchlist shortcut (opens the active catalog source's watchlist).
   static const showWatchlistInSidebar = BoolPref('show_watchlist_in_sidebar', defaultValue: true);
+  static const showWatchlistBadge = BoolPref('show_watchlist_badge', defaultValue: true);
 
   /// List each library directly in the sidebar instead of under a
   /// collapsible Libraries header.
@@ -1568,6 +1569,7 @@ class SettingsService extends BaseSharedPreferencesService {
     alwaysKeepSidebarOpen,
     librariesSectionExpanded,
     showWatchlistInSidebar,
+    showWatchlistBadge,
     showLibrariesInline,
     showUnwatchedCount,
     showWatchedIndicators,

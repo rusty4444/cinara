@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
+import 'watchlist_badge.dart';
 import '../media/ids.dart';
 
 import 'package:flutter/material.dart';
@@ -999,7 +1000,13 @@ class _MediaCardList extends StatelessWidget {
                       const SizedBox(height: 4),
                     ] else if (subtitle != null) ...[
                       ExcludeSemantics(
-                        child: Text(subtitle, maxLines: 1, overflow: .ellipsis, style: _subtitleStyle(context)),
+                        child: item is MediaItem
+                            ? WatchlistAwareCaption(
+                                item: item as MediaItem,
+                                text: subtitle,
+                                style: _subtitleStyle(context),
+                              )
+                            : Text(subtitle, maxLines: 1, overflow: .ellipsis, style: _subtitleStyle(context)),
                       ),
                       const SizedBox(height: 4),
                     ],
