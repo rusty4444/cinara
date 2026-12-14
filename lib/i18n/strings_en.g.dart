@@ -5521,6 +5521,9 @@ class Translations$metadataEdit$en {
 	/// en: 'Edit...'
 	String get editMetadata => 'Edit...';
 
+	/// en: 'Refresh Metadata'
+	String get refreshMetadata => 'Refresh Metadata';
+
 	/// en: 'Edit Metadata'
 	String get screenTitle => 'Edit Metadata';
 
@@ -10344,6 +10347,7 @@ extension on Translations {
 			'externalPlayer.appNotInstalled' => ({required Object name}) => '${name} is not installed',
 			'externalPlayer.playInExternalPlayer' => 'Play in External Player',
 			'metadataEdit.editMetadata' => 'Edit...',
+			'metadataEdit.refreshMetadata' => 'Refresh Metadata',
 			'metadataEdit.screenTitle' => 'Edit Metadata',
 			'metadataEdit.basicInfo' => 'Basic Info',
 			'metadataEdit.artwork' => 'Artwork',

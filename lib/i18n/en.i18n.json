@@ -2318,6 +2318,7 @@
   },
   "metadataEdit": {
     "editMetadata": "Edit...",
+    "refreshMetadata": "Refresh Metadata",
     "screenTitle": "Edit Metadata",
     "basicInfo": "Basic Info",
     "artwork": "Artwork",

@@ -3388,7 +3388,7 @@ void main() {
       if (music != null) child = ChangeNotifierProvider<MusicPlaybackService>.value(value: music, child: child);
       await tester.pumpWidget(
         TranslationProvider(
-          child: MaterialApp(theme: monoTheme(dark: true), home: child),
+          child: MaterialApp(theme: monoTheme(MonoPalette.dark), home: child),
         ),
       );
       await tester.pump();
