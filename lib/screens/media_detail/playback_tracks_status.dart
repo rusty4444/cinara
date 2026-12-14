@@ -207,6 +207,7 @@ extension _MediaDetailPlaybackTracksStatus on _MediaDetailScreenState {
         '${t.videoControls.tracksButton}: ${[for (final part in parts) switch (part) {
             MetadataLineText(:final text) => text,
             MetadataLineIconText(:final text, :final detail) => detail == null ? text : '$text${MetadataLineIconText.detailSeparator}$detail',
+            MetadataLineBadge() => '',
             MetadataLineRatings() => '',
           }].join(', ')}';
 

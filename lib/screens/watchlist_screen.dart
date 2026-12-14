@@ -41,6 +41,7 @@ import '../utils/provider_extensions.dart';
 import '../widgets/hub_section.dart';
 import '../widgets/tv_browse_rail.dart';
 import '../widgets/tv_spotlight_scaffold.dart';
+import '../widgets/watchlist_badge.dart';
 import 'libraries/state_messages.dart';
 
 /// One shelf of the watchlist screen.
@@ -759,7 +760,9 @@ class WatchlistScreenState extends State<WatchlistScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => WatchlistBadgeScope(enabled: false, child: Builder(builder: _buildBody));
+
+  Widget _buildBody(BuildContext context) {
     if (_tab == WatchlistTab.watchlist && PlatformDetector.isTV()) return _buildTvWatchlist();
     return Scaffold(
       body: Column(

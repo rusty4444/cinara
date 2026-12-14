@@ -45,6 +45,18 @@ class MetadataLineIconText extends MetadataLinePart {
 
 /// The attributed-score slot. Every score shares this one slot so the bullet
 /// separators don't multiply with the number of sources.
+/// A coloured glyph glued to the preceding part (no bullet before it), e.g.
+/// the watchlist marker after the year.
+class MetadataLineBadge extends MetadataLinePart {
+  const MetadataLineBadge(this.icon, this.color, {required super.dropPriority});
+
+  final IconData icon;
+  final Color color;
+
+  /// Gap between the preceding part and the badge (replaces the bullet).
+  static const double gap = 5;
+}
+
 class MetadataLineRatings extends MetadataLinePart {
   const MetadataLineRatings(this.ratings, {required super.dropPriority});
 
@@ -116,6 +128,7 @@ class FittedMetadataLine extends StatelessWidget {
           for (final part in parts)
             switch (part) {
               MetadataLineText(:final text) => <double>[textWidth(text)],
+              MetadataLineBadge() => <double>[iconSize * 1.15],
               MetadataLineIconText(:final text, :final detail) => <double>[
                 iconSize + iconTextGap + textWidth(text),
                 if (detail != null) textWidth('${MetadataLineIconText.detailSeparator}$detail'),
@@ -163,6 +176,12 @@ class FittedMetadataLine extends StatelessWidget {
             keptParts++;
           }
           if (keptParts > 1) total += separatorWidth * (keptParts - 1);
+          // A badge is glued to its neighbour by a small gap, not a bullet.
+          for (var index = 1; index < parts.length; index++) {
+            if (keptUnits[index] > 0 && parts[index] is MetadataLineBadge) {
+              total += MetadataLineBadge.gap - separatorWidth;
+            }
+          }
           return total;
         }
 
@@ -182,9 +201,16 @@ class FittedMetadataLine extends StatelessWidget {
         for (var index = 0; index < parts.length; index++) {
           final kept = keptUnits[index];
           if (kept == 0) continue;
-          if (children.isNotEmpty) children.add(Text(separator, maxLines: 1, style: textStyle));
+          if (children.isNotEmpty) {
+            children.add(
+              parts[index] is MetadataLineBadge
+                  ? const SizedBox(width: MetadataLineBadge.gap)
+                  : Text(separator, maxLines: 1, style: textStyle),
+            );
+          }
           children.add(switch (parts[index]) {
             MetadataLineText(:final text) => Text(text, maxLines: 1, style: textStyle),
+            MetadataLineBadge(:final icon, :final color) => AppIcon(icon, size: iconSize * 1.15, fill: 1, color: color),
             MetadataLineIconText(:final icon, :final text, :final detail) => Row(
               mainAxisSize: MainAxisSize.min,
               children: [

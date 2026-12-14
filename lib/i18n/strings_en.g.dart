@@ -1485,6 +1485,12 @@ class Translations$settings$en {
 	/// en: 'Add a sidebar shortcut to your Plex Discover or tracker watchlist'
 	String get showWatchlistInSidebarDescription => 'Add a sidebar shortcut to your Plex Discover or tracker watchlist';
 
+	/// en: 'Mark Watchlist Titles'
+	String get showWatchlistBadge => 'Mark Watchlist Titles';
+
+	/// en: 'Show a bright bookmark next to the year of movies and shows on your watchlist'
+	String get showWatchlistBadgeDescription => 'Show a bright bookmark next to the year of movies and shows on your watchlist';
+
 	/// en: 'Show Libraries Directly'
 	String get showLibrariesInline => 'Show Libraries Directly';
 
@@ -8835,6 +8841,8 @@ extension on Translations {
 			'settings.showExploreTabDescription' => 'Display the Explore tab with content from Plex Discover and connected trackers',
 			'settings.showWatchlistInSidebar' => 'Show Watchlist in Sidebar',
 			'settings.showWatchlistInSidebarDescription' => 'Add a sidebar shortcut to your Plex Discover or tracker watchlist',
+			'settings.showWatchlistBadge' => 'Mark Watchlist Titles',
+			'settings.showWatchlistBadgeDescription' => 'Show a bright bookmark next to the year of movies and shows on your watchlist',
 			'settings.showLibrariesInline' => 'Show Libraries Directly',
 			'settings.showLibrariesInlineDescription' => 'List each library in the sidebar instead of under a Libraries heading',
 			'settings.liveTvDefaultFavorites' => 'Default to Favorite Channels',
@@ -8855,10 +8863,10 @@ extension on Translations {
 			'settings.display' => 'Display',
 			'settings.libraryAndCards' => 'Library & Cards',
 			'settings.homeScreen' => 'Home Screen',
-			'settings.navigation' => 'Navigation',
-			'settings.window' => 'Window',
 			_ => null,
 		} ?? switch (path) {
+			'settings.navigation' => 'Navigation',
+			'settings.window' => 'Window',
 			'settings.liveTv' => 'Live TV',
 			'settings.player' => 'Player',
 			'settings.videoAndDisplay' => 'Video & Display',
@@ -9369,10 +9377,10 @@ extension on Translations {
 			'profiles.active' => 'Active',
 			'profiles.manage' => 'Manage',
 			'profiles.delete' => 'Delete',
-			'profiles.signOut' => 'Sign out',
-			'profiles.signOutPlexTitle' => 'Sign out of Plex?',
 			_ => null,
 		} ?? switch (path) {
+			'profiles.signOut' => 'Sign out',
+			'profiles.signOutPlexTitle' => 'Sign out of Plex?',
 			'profiles.signOutPlexMessage' => ({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime.',
 			'profiles.signOutPlexDeleteDownloads' => 'Also delete downloads',
 			'profiles.signOutPlexDeleteDownloadsDescription' => 'Otherwise they stay on this device and come back when you sign back in to this account.',
@@ -9883,10 +9891,10 @@ extension on Translations {
 			'liveTv.unknownChannel' => 'Unknown channel',
 			'liveTv.live' => 'LIVE',
 			'liveTv.premiereBadge' => 'NEW',
-			'liveTv.categoryMovie' => 'Movie',
-			'liveTv.categorySports' => 'Sport',
 			_ => null,
 		} ?? switch (path) {
+			'liveTv.categoryMovie' => 'Movie',
+			'liveTv.categorySports' => 'Sport',
 			'liveTv.categoryNews' => 'News',
 			'liveTv.categoryKids' => 'Kids',
 			'liveTv.categoryLegend' => 'Programme categories',
@@ -10397,10 +10405,10 @@ extension on Translations {
 			'companionRemote.errors.failedToConnectAnyAddress' => 'Failed to connect to any address',
 			'companionRemote.errors.connectionLostAfterAttempts' => ({required Object attempts}) => 'Connection lost after ${attempts} attempts',
 			'companionRemote.errors.connectionLost' => 'Connection lost',
-			'companionRemote.closedBeforeAuth' => 'The connection closed before authentication',
-			'videoSettings.playbackSpeed' => 'Playback Speed',
 			_ => null,
 		} ?? switch (path) {
+			'companionRemote.closedBeforeAuth' => 'The connection closed before authentication',
+			'videoSettings.playbackSpeed' => 'Playback Speed',
 			'videoSettings.normalSpeed' => 'Normal',
 			'videoSettings.sleepTimerActive' => ({required Object duration}) => 'Active (${duration})',
 			'videoSettings.zoom' => 'Zoom',
