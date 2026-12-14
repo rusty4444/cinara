@@ -134,6 +134,7 @@ class _Plezy3DetailViewState extends State<Plezy3DetailView> {
             ),
           ),
           FocusTraversalGroup(
+            policy: Plezy3Focusable.traversalPolicy(),
             child: ListView(
               controller: _scrollController,
               padding: const EdgeInsets.fromLTRB(inset, 0, inset, 64),

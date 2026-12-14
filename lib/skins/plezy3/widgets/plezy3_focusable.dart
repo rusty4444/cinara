@@ -56,6 +56,38 @@ class Plezy3Focusable extends StatefulWidget {
   final VoidCallback? onDownEdge;
   final String? semanticLabel;
 
+  /// Focus nodes whose [Plezy3Focusable] glides itself into view.
+  static final Expando<bool> _selfScrolling = Expando<bool>('plezy3SelfScrolling');
+
+  /// Traversal callback for the skin's scrolling groups: a control that
+  /// scrolls itself into view on focus ([scrollAlignment]) only takes focus,
+  /// so arrow moves glide once instead of the default traversal snapping the
+  /// list (a zero-length ensureVisible) and the control then gliding from
+  /// there. Other nodes keep the default behaviour.
+  static void requestFocusCallback(
+    FocusNode node, {
+    ScrollPositionAlignmentPolicy? alignmentPolicy,
+    double? alignment,
+    Duration? duration,
+    Curve? curve,
+  }) {
+    if (_selfScrolling[node] == true) {
+      node.requestFocus();
+      return;
+    }
+    FocusTraversalPolicy.defaultTraversalRequestFocusCallback(
+      node,
+      alignmentPolicy: alignmentPolicy,
+      alignment: alignment,
+      duration: duration,
+      curve: curve,
+    );
+  }
+
+  /// Reading-order traversal using [requestFocusCallback].
+  static FocusTraversalPolicy traversalPolicy() =>
+      ReadingOrderTraversalPolicy(requestFocusCallback: requestFocusCallback);
+
   @override
   State<Plezy3Focusable> createState() => _Plezy3FocusableState();
 }
@@ -113,6 +145,7 @@ class _Plezy3FocusableState extends State<Plezy3Focusable> {
 
   @override
   Widget build(BuildContext context) {
+    Plezy3Focusable._selfScrolling[_node] = widget.scrollAlignment != null ? true : null;
     return Semantics(
       button: widget.onSelect != null,
       label: widget.semanticLabel,
