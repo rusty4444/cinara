@@ -129,6 +129,33 @@ class PlexCatalogSource with CatalogWatchlistMachinery implements CatalogSource,
     return resolved;
   }
 
+  /// Raw Discover extras (trailers, clips) for [item]; empty without a Plex key.
+  Future<List<Map<String, dynamic>>> fetchExtras(CatalogItem item) async {
+    final ratingKey = item.ids.plex;
+    if (ratingKey == null || ratingKey.isEmpty) return const [];
+    return _client.getExtras(ratingKey);
+  }
+
+  /// [item]'s main trailer from Discover extras: its stream URL (Plex's
+  /// trailer partner serves HLS H.264) and 16:9 still, or null when none.
+  Future<({String url, String? thumb})?> fetchTrailer(CatalogItem item) async {
+    final extras = await fetchExtras(item);
+    final trailers = extras.where((e) => e['subtype'] == 'trailer' || e['extraType']?.toString() == '1');
+    for (final extra in [...trailers, ...extras]) {
+      final media = flexibleMapList(extra['Media']);
+      // Highest resolution first when an extra carries several encodes.
+      media.sort((a, b) => (flexibleInt(b['height']) ?? 0).compareTo(flexibleInt(a['height']) ?? 0));
+      for (final m in media) {
+        final url = m['url'];
+        if (url is String && url.startsWith('http')) {
+          final thumb = extra['thumb'];
+          return (url: url, thumb: thumb is String && thumb.startsWith('http') ? thumb : null);
+        }
+      }
+    }
+    return null;
+  }
+
   @override
   Future<CatalogDetail> fetchDetail(CatalogItem item, {int castLimit = 20, int relatedLimit = 20}) async {
     final ratingKey = item.ids.plex;

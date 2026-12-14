@@ -316,6 +316,17 @@ class PlexDiscoverClient {
     ];
   }
 
+  /// Trailers and other clips for a Discover item.
+  Future<List<Map<String, dynamic>>> getExtras(String ratingKey) async {
+    final data = await _request(
+      'GET',
+      '/library/metadata/${Uri.encodeComponent(ratingKey)}/extras',
+      allowNotFound: true,
+    );
+    if (data == null) return const [];
+    return flexibleMapList(_mediaContainer(data)['Metadata']);
+  }
+
   Future<void> setWatchlisted(String ratingKey, {required bool add}) async {
     await _request(
       'PUT',

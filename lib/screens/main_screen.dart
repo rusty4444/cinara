@@ -71,6 +71,7 @@ import '../focus/dpad_navigator.dart';
 import '../focus/key_event_utils.dart';
 import 'discover_screen.dart';
 import 'explore_screen.dart';
+import 'watchlist_screen.dart';
 import 'libraries/library_quick_picker_sheet.dart';
 import 'libraries/libraries_screen.dart';
 import 'livetv/live_tv_screen.dart';
@@ -437,9 +438,11 @@ class _MainScreenState extends State<MainScreen>
   MultiServerProvider? _multiServerProvider;
   CatalogSourcesProvider? _catalogSourcesProvider;
   ValueListenable<bool>? _showExploreTabListenable;
+  ValueListenable<bool>? _showWatchlistListenable;
   RouteObserver<PageRoute<dynamic>>? _profileRouteObserver;
   bool _lastHasLiveTv = false;
   bool _lastHasExplore = false;
+  bool _lastHasWatchlist = false;
 
   /// Whether a reconnection attempt is in progress
   bool _isReconnecting = false;
@@ -561,14 +564,19 @@ class _MainScreenState extends State<MainScreen>
       _lastHasLiveTv = false;
     }
     try {
-      _lastHasExplore = context.read<CatalogSourcesProvider>().hasAnySource && _showExploreTabSetting;
+      final hasSource = context.read<CatalogSourcesProvider>().hasAnySource;
+      _lastHasExplore = hasSource && _showExploreTabSetting;
+      _lastHasWatchlist = hasSource && _showWatchlistSetting;
     } catch (_) {
       _lastHasExplore = false;
+      _lastHasWatchlist = false;
     }
     // Re-evaluate Explore tab visibility when the appearance toggle flips
     // mid-session; the catalog-sources listener covers source changes.
     _showExploreTabListenable = SettingsService.instanceOrNull?.listenable(SettingsService.showExploreTab);
     _showExploreTabListenable?.addListener(_handleCatalogSourcesChanged);
+    _showWatchlistListenable = SettingsService.instanceOrNull?.listenable(SettingsService.showWatchlistInSidebar);
+    _showWatchlistListenable?.addListener(_handleCatalogSourcesChanged);
     _currentTab = _defaultTabForMode(_isOffline);
     _lastOnlineTabId = _isOffline ? null : NavigationTabId.discover;
     _autoSwitchedToDownloads = _isOffline && _currentTab == NavigationTabId.downloads;
@@ -1070,6 +1078,7 @@ class _MainScreenState extends State<MainScreen>
     _multiServerProvider?.removeListener(_handleLiveTvChanged);
     _catalogSourcesProvider?.removeListener(_handleCatalogSourcesChanged);
     _showExploreTabListenable?.removeListener(_handleCatalogSourcesChanged);
+    _showWatchlistListenable?.removeListener(_handleCatalogSourcesChanged);
     if (_bindingSettleListener != null) {
       _activeProfileForListener?.removeListener(_bindingSettleListener!);
     }
@@ -1251,6 +1260,7 @@ class _MainScreenState extends State<MainScreen>
     return switch (tab) {
       NavigationTabId.discover => DiscoverScreen(key: _screenKeys[tab]),
       NavigationTabId.explore => ExploreScreen(key: _screenKeys[tab]),
+      NavigationTabId.watchlist => WatchlistScreen(key: _screenKeys[tab]),
       NavigationTabId.libraries => LibrariesScreen(
         key: _screenKeys[tab],
         onLibraryOrderChanged: _onLibraryOrderChanged,
@@ -1275,6 +1285,7 @@ class _MainScreenState extends State<MainScreen>
     isOffline: isOffline,
     hasLiveTv: _hasLiveTv,
     hasExplore: _lastHasExplore,
+    hasWatchlist: _lastHasWatchlist,
     preferredStartup: SettingsService.instanceOrNull?.read(SettingsService.startupSection),
   );
 
@@ -1357,11 +1368,16 @@ class _MainScreenState extends State<MainScreen>
   }
 
   bool get _showExploreTabSetting => SettingsService.instanceOrNull?.read(SettingsService.showExploreTab) ?? true;
+  bool get _showWatchlistSetting =>
+      SettingsService.instanceOrNull?.read(SettingsService.showWatchlistInSidebar) ?? true;
 
   void _handleCatalogSourcesChanged() {
-    final hasExplore = (_catalogSourcesProvider?.hasAnySource ?? false) && _showExploreTabSetting;
-    if (hasExplore == _lastHasExplore) return;
+    final hasSource = _catalogSourcesProvider?.hasAnySource ?? false;
+    final hasExplore = hasSource && _showExploreTabSetting;
+    final hasWatchlist = hasSource && _showWatchlistSetting;
+    if (hasExplore == _lastHasExplore && hasWatchlist == _lastHasWatchlist) return;
     _lastHasExplore = hasExplore;
+    _lastHasWatchlist = hasWatchlist;
 
     _handleTabAvailabilityChanged();
     _applyPendingStartupTab();
@@ -1952,7 +1968,12 @@ class _MainScreenState extends State<MainScreen>
   bool get _hasLiveTv => _lastHasLiveTv;
 
   List<NavigationTab> _getVisibleTabs(bool isOffline) {
-    return NavigationTab.getVisibleTabs(isOffline: isOffline, hasLiveTv: _hasLiveTv, hasExplore: _lastHasExplore);
+    return NavigationTab.getVisibleTabs(
+      isOffline: isOffline,
+      hasLiveTv: _hasLiveTv,
+      hasExplore: _lastHasExplore,
+      hasWatchlist: _lastHasWatchlist,
+    );
   }
 
   List<NavigationTab> _getBottomNavigationTabs(BuildContext context) {

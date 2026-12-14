@@ -879,6 +879,13 @@ class SettingsService extends BaseSharedPreferencesService {
   /// Sidebar Libraries section expansion. Persisted so a collapsed section
   /// stays collapsed across launches instead of springing back open (#1896).
   static const librariesSectionExpanded = BoolPref('libraries_section_expanded', defaultValue: true);
+
+  /// Sidebar Watchlist shortcut (opens the active catalog source's watchlist).
+  static const showWatchlistInSidebar = BoolPref('show_watchlist_in_sidebar', defaultValue: true);
+
+  /// List each library directly in the sidebar instead of under a
+  /// collapsible Libraries header.
+  static const showLibrariesInline = BoolPref('show_libraries_inline');
   static const showUnwatchedCount = BoolPref('show_unwatched_count', defaultValue: true);
 
   /// The corner checkmark on watched posters/thumbnails (#1998). Progress bars
@@ -1541,6 +1548,8 @@ class SettingsService extends BaseSharedPreferencesService {
     showExploreTab,
     alwaysKeepSidebarOpen,
     librariesSectionExpanded,
+    showWatchlistInSidebar,
+    showLibrariesInline,
     showUnwatchedCount,
     showWatchedIndicators,
     showEpisodeNumberOnCards,

@@ -475,6 +475,10 @@
     "startupSection": "Startup Section",
     "showExploreTab": "Show Explore Tab",
     "showExploreTabDescription": "Display the Explore tab with content from Plex Discover and connected trackers",
+    "showWatchlistInSidebar": "Show Watchlist in Sidebar",
+    "showWatchlistInSidebarDescription": "Add a sidebar shortcut to your Plex Discover or tracker watchlist",
+    "showLibrariesInline": "Show Libraries Directly",
+    "showLibrariesInlineDescription": "List each library in the sidebar instead of under a Libraries heading",
     "liveTvDefaultFavorites": "Default to Favorite Channels",
     "liveTvDefaultFavoritesDescription": "Show only favorite channels when opening Live TV",
     "general": "General",
@@ -2569,5 +2573,13 @@
     "openAsProfile": "Open as ${name}",
     "copy": "Copy",
     "copied": "Link copied"
+  },
+  "watchlist": {
+    "recentMovies": "Recently Added Movies",
+    "recentShows": "Recently Added TV Shows",
+    "recentlyReleased": "Recently Released",
+    "comingSoon": "Coming Soon",
+    "empty": "Your watchlist is empty",
+    "trailers": "Movie Trailers"
   }
 }

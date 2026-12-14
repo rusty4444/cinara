@@ -547,6 +547,72 @@ void main() {
     expect(selectedTab, NavigationTabId.search);
   });
 
+  testWidgets('inline libraries drop the Libraries header and sit directly in D-pad order', (tester) async {
+    await SettingsService.getInstance();
+    await SettingsService.instance.write(SettingsService.showLibrariesInline, true);
+    // Inline wins over a collapsed section pref.
+    await SettingsService.instance.write(SettingsService.librariesSectionExpanded, false);
+    addTearDown(() async {
+      await SettingsService.instance.write(SettingsService.showLibrariesInline, false);
+      await SettingsService.instance.write(SettingsService.librariesSectionExpanded, true);
+    });
+
+    final movies = _library(id: '1', title: 'Movies', serverId: ServerId('server-a'), serverName: 'Server A');
+
+    final librariesProvider = LibrariesProvider();
+    await librariesProvider.updateLibraryOrder([movies]);
+    addTearDown(librariesProvider.dispose);
+
+    final hiddenLibrariesProvider = HiddenLibrariesProvider();
+    await hiddenLibrariesProvider.ensureInitialized();
+    addTearDown(hiddenLibrariesProvider.dispose);
+
+    final manager = MultiServerManager();
+    final multiServerProvider = testMultiServerProvider(manager);
+    addTearDown(multiServerProvider.dispose);
+
+    final sideNavKey = GlobalKey<SideNavigationRailState>();
+    String? selectedLibrary;
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<LibrariesProvider>.value(value: librariesProvider),
+            ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hiddenLibrariesProvider),
+            ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
+          ],
+          child: MaterialApp(
+            theme: ThemeData(extensions: const [testMonoTokens]),
+            home: Scaffold(
+              body: SideNavigationRail(
+                key: sideNavKey,
+                selectedTab: NavigationTabId.discover,
+                isSidebarFocused: true,
+                alwaysExpanded: true,
+                onDestinationSelected: (_) {},
+                onLibrarySelected: (key) => selectedLibrary = key,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Libraries'), findsNothing);
+    expect(find.text('Movies'), findsOneWidget);
+
+    sideNavKey.currentState!.focusActiveItem();
+    await tester.pumpAndSettle();
+
+    // Home -> Movies (no header in between).
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    await _press(tester, LogicalKeyboardKey.enter);
+
+    expect(selectedLibrary, movies.globalKey);
+  });
+
   testWidgets('collapsed rail with expanded Libraries skips focus-excluded library rows', (tester) async {
     // The library rows render under ExcludeFocus while the rail is collapsed
     // even though the Libraries section pref is expanded; targeting one used

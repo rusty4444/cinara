@@ -95,6 +95,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$services$en services = Translations$services$en.internal(_root);
 	late final Translations$addServer$en addServer = Translations$addServer$en.internal(_root);
 	late final Translations$deepLinks$en deepLinks = Translations$deepLinks$en.internal(_root);
+	late final Translations$watchlist$en watchlist = Translations$watchlist$en.internal(_root);
 }
 
 // Path: app
@@ -1372,6 +1373,18 @@ class Translations$settings$en {
 
 	/// en: 'Display the Explore tab with content from Plex Discover and connected trackers'
 	String get showExploreTabDescription => 'Display the Explore tab with content from Plex Discover and connected trackers';
+
+	/// en: 'Show Watchlist in Sidebar'
+	String get showWatchlistInSidebar => 'Show Watchlist in Sidebar';
+
+	/// en: 'Add a sidebar shortcut to your Plex Discover or tracker watchlist'
+	String get showWatchlistInSidebarDescription => 'Add a sidebar shortcut to your Plex Discover or tracker watchlist';
+
+	/// en: 'Show Libraries Directly'
+	String get showLibrariesInline => 'Show Libraries Directly';
+
+	/// en: 'List each library in the sidebar instead of under a Libraries heading'
+	String get showLibrariesInlineDescription => 'List each library in the sidebar instead of under a Libraries heading';
 
 	/// en: 'Default to Favorite Channels'
 	String get liveTvDefaultFavorites => 'Default to Favorite Channels';
@@ -6176,6 +6189,33 @@ class Translations$deepLinks$en {
 	String get copied => 'Link copied';
 }
 
+// Path: watchlist
+class Translations$watchlist$en {
+	Translations$watchlist$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Recently Added Movies'
+	String get recentMovies => 'Recently Added Movies';
+
+	/// en: 'Recently Added TV Shows'
+	String get recentShows => 'Recently Added TV Shows';
+
+	/// en: 'Recently Released'
+	String get recentlyReleased => 'Recently Released';
+
+	/// en: 'Coming Soon'
+	String get comingSoon => 'Coming Soon';
+
+	/// en: 'Your watchlist is empty'
+	String get empty => 'Your watchlist is empty';
+
+	/// en: 'Movie Trailers'
+	String get trailers => 'Movie Trailers';
+}
+
 // Path: appIcon.names
 class Translations$appIcon$names$en {
 	Translations$appIcon$names$en.internal(this._root);
@@ -8575,6 +8615,10 @@ extension on Translations {
 			'settings.startupSection' => 'Startup Section',
 			'settings.showExploreTab' => 'Show Explore Tab',
 			'settings.showExploreTabDescription' => 'Display the Explore tab with content from Plex Discover and connected trackers',
+			'settings.showWatchlistInSidebar' => 'Show Watchlist in Sidebar',
+			'settings.showWatchlistInSidebarDescription' => 'Add a sidebar shortcut to your Plex Discover or tracker watchlist',
+			'settings.showLibrariesInline' => 'Show Libraries Directly',
+			'settings.showLibrariesInlineDescription' => 'List each library in the sidebar instead of under a Libraries heading',
 			'settings.liveTvDefaultFavorites' => 'Default to Favorite Channels',
 			'settings.liveTvDefaultFavoritesDescription' => 'Show only favorite channels when opening Live TV',
 			'settings.general' => 'General',
@@ -8630,12 +8674,12 @@ extension on Translations {
 			'themeEditor.colors' => 'Colors',
 			'themeEditor.preview' => 'Preview',
 			'themeEditor.slots.bg' => 'Background',
+			_ => null,
+		} ?? switch (path) {
 			'themeEditor.slots.surface' => 'Surface',
 			'themeEditor.slots.outline' => 'Outline',
 			'themeEditor.slots.text' => 'Text',
 			'themeEditor.slots.textMuted' => 'Secondary text',
-			_ => null,
-		} ?? switch (path) {
 			'themeEditor.slots.accent' => 'Accent',
 			'themeEditor.opacity' => 'Opacity',
 			'themeEditor.hexHint' => '#RRGGBB or #AARRGGBB',
@@ -9144,12 +9188,12 @@ extension on Translations {
 			'profiles.sourceProfileMissingParentAccount' => 'Source profile is missing its parent account.',
 			'profiles.failedToLoadHomeUsers' => 'Could not load your Plex Home users. Check your connection and try again.',
 			'profiles.failedToVerifyPin' => 'Failed to verify PIN.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.newProfile' => 'New profile',
 			'profiles.profileNameHint' => 'e.g. Guests, Kids, Family Room',
 			'profiles.pinProtectionOptional' => 'PIN protection (optional)',
 			'profiles.pinExplain' => '4-digit PIN required to switch profiles.',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.continueButton' => 'Continue',
 			'profiles.pinsDontMatch' => 'PINs don\'t match',
 			'profiles.tokenIdentityMismatch' => 'The Plex profile token resolved to an unexpected server',
@@ -9658,12 +9702,12 @@ extension on Translations {
 			'liveTv.recordingsCount' => ({required Object count}) => '${count} scheduled',
 			'liveTv.editRule' => 'Edit rule',
 			'liveTv.editRuleAction' => 'Edit',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordingRuleUpdated' => 'Recording rule updated',
 			'liveTv.guideReloadRequested' => 'Guide refresh requested',
 			'liveTv.guideReloadFailed' => 'Couldn\'t refresh the guide',
 			'liveTv.rulesProcessRequested' => 'Rule re-evaluation requested',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.rulesProcessFailed' => 'Couldn\'t re-evaluate recording rules',
 			'liveTv.recordShow' => 'Record show',
 			'liveTv.recordSettings.startEarly' => 'Start early (seconds)',
@@ -10172,12 +10216,12 @@ extension on Translations {
 			'performanceOverlay.minLuma' => 'Min Luma',
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheUsed' => 'Cache Used',
 			'performanceOverlay.cacheLimit' => 'Cache Limit',
 			'performanceOverlay.speed' => 'Speed',
 			'performanceOverlay.player' => 'Player',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.playMethod' => 'Play Method',
 			'performanceOverlay.memory' => 'Memory',
 			'performanceOverlay.uiFps' => 'UI FPS',
@@ -10460,6 +10504,12 @@ extension on Translations {
 			'deepLinks.openAsProfile' => ({required Object name}) => 'Open as ${name}',
 			'deepLinks.copy' => 'Copy',
 			'deepLinks.copied' => 'Link copied',
+			'watchlist.recentMovies' => 'Recently Added Movies',
+			'watchlist.recentShows' => 'Recently Added TV Shows',
+			'watchlist.recentlyReleased' => 'Recently Released',
+			'watchlist.comingSoon' => 'Coming Soon',
+			'watchlist.empty' => 'Your watchlist is empty',
+			'watchlist.trailers' => 'Movie Trailers',
 			_ => null,
 		};
 	}

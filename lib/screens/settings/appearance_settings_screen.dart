@@ -142,6 +142,20 @@ class AppearanceSettingsScreen extends StatelessWidget {
                 title: t.settings.showExploreTab,
                 subtitle: t.settings.showExploreTabDescription,
               ),
+            if (hasExplore && PlatformDetector.shouldUseSideNavigation(context))
+              SettingSwitchTile(
+                pref: SettingsService.showWatchlistInSidebar,
+                icon: Symbols.bookmark_rounded,
+                title: t.settings.showWatchlistInSidebar,
+                subtitle: t.settings.showWatchlistInSidebarDescription,
+              ),
+            if (PlatformDetector.shouldUseSideNavigation(context))
+              SettingSwitchTile(
+                pref: SettingsService.showLibrariesInline,
+                icon: Symbols.video_library_rounded,
+                title: t.settings.showLibrariesInline,
+                subtitle: t.settings.showLibrariesInlineDescription,
+              ),
             if (PlatformDetector.shouldUseSideNavigation(context))
               SettingSwitchTile(
                 pref: SettingsService.alwaysKeepSidebarOpen,

@@ -432,7 +432,12 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   /// Libraries section expansion, held in settings rather than widget state so
   /// it survives relaunch, remount and layout switches (#1896). The rail's
   /// [ListenableBuilder] below listens to the pref, so the toggle just writes.
-  bool get _librariesExpanded => SettingsService.instance.read(SettingsService.librariesSectionExpanded);
+  bool get _librariesExpanded =>
+      _librariesInline || SettingsService.instance.read(SettingsService.librariesSectionExpanded);
+
+  /// Libraries listed directly in the rail: no Libraries header, rows always
+  /// shown (as icons while the rail is collapsed) and always focusable.
+  bool get _librariesInline => SettingsService.instance.read(SettingsService.showLibrariesInline);
 
   bool _isHovered = false;
   bool _isTouchExpanded = false;
@@ -469,6 +474,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
 
   static const _kHome = 'home';
   static const _kExplore = 'explore';
+  static const _kWatchlist = 'watchlist';
   static const _kNowPlaying = 'nowPlaying';
   static const _kLibraries = 'libraries';
   static const _kSearch = 'search';
@@ -627,6 +633,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
         return _kHome;
       case NavigationTabId.explore:
         return _kExplore;
+      case NavigationTabId.watchlist:
+        return _kWatchlist;
       case NavigationTabId.libraries:
         final libKey = widget.selectedLibraryKey;
         if (libKey != null && _librariesExpanded) {
@@ -637,7 +645,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
             if (_mountedFocusNodeFor(hiddenKey) != null) return hiddenKey;
           }
         }
-        return _kLibraries;
+        return _librariesInline ? null : _kLibraries;
       case NavigationTabId.search:
         return _kSearch;
       case NavigationTabId.downloads:
@@ -678,12 +686,14 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     required bool hasLiveTv,
     required bool hasNowPlaying,
     required bool hasExplore,
+    required bool hasWatchlist,
   }) {
     return {
       _kHome,
       if (hasNowPlaying) _kNowPlaying,
-      _kLibraries,
+      if (!_librariesInline) _kLibraries,
       if (hasExplore) _kExplore,
+      if (hasWatchlist) _kWatchlist,
       _kSearch,
       if (_showDownloads) _kDownloads,
       _kSettings,
@@ -759,6 +769,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     required bool hasLiveTv,
     required bool hasNowPlaying,
     required bool hasExplore,
+    required bool hasWatchlist,
     required bool isCollapsed,
   }) {
     return [
@@ -766,11 +777,12 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       if (!widget.isOfflineMode) ...[
         _kHome,
         if (hasNowPlaying) _kNowPlaying,
-        _kLibraries,
+        if (!_librariesInline) _kLibraries,
         // Library rows render inside ExcludeFocus(excluding: !_librariesExpanded
         // || isCollapsed); keep the D-pad order in lockstep with that render
         // condition so a collapsed rail never targets a focus-excluded row.
-        if (_librariesExpanded && !isCollapsed) ...[
+        // Inline libraries are never excluded.
+        if (_librariesInline || (_librariesExpanded && !isCollapsed)) ...[
           ..._focusKeysForLibraryRows(visibleRows),
           if (hasHiddenLibraries) ...[
             _kHiddenLibraries,
@@ -778,6 +790,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           ],
         ],
         if (hasLiveTv) 'liveTv',
+        if (hasWatchlist) _kWatchlist,
         if (hasExplore) _kExplore,
         _kSearch,
       ],
@@ -901,9 +914,14 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
         SettingsService.instance.listenable(SettingsService.groupLibrariesByServer),
         SettingsService.instance.listenable(SettingsService.showExploreTab),
         SettingsService.instance.listenable(SettingsService.librariesSectionExpanded),
+        SettingsService.instance.listenable(SettingsService.showWatchlistInSidebar),
+        SettingsService.instance.listenable(SettingsService.showLibrariesInline),
       ]),
       builder: (context, _) {
         final hasExplore = hasExploreSource && SettingsService.instance.read(SettingsService.showExploreTab);
+        // Independent of the Explore tab toggle: the watchlist works while
+        // the tab is hidden (catalog sources stay connected).
+        final hasWatchlist = hasExploreSource && SettingsService.instance.read(SettingsService.showWatchlistInSidebar);
         // Server grouping: only when multi-server AND the user-facing toggle is on.
         final groupByServerSetting = SettingsService.instance.read(SettingsService.groupLibrariesByServer);
         final showServerHeaders = serverIds.length > 1 && groupByServerSetting;
@@ -928,6 +946,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
             hasLiveTv: hasLiveTv,
             hasNowPlaying: nowPlayingTrack != null,
             hasExplore: hasExplore,
+            hasWatchlist: hasWatchlist,
           ),
         );
         final focusOrder = _buildFocusOrder(
@@ -937,6 +956,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           hasLiveTv: hasLiveTv,
           hasNowPlaying: nowPlayingTrack != null,
           hasExplore: hasExplore,
+          hasWatchlist: hasWatchlist,
           isCollapsed: isCollapsed,
         );
         _debugAssertUniqueFocusOrder(focusOrder);
@@ -1050,6 +1070,18 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                                           isSelected: widget.selectedTab == NavigationTabId.liveTv,
                                           onTap: () => widget.onDestinationSelected(NavigationTabId.liveTv),
                                           focusNode: _focusTracker.get('liveTv'),
+                                          isCollapsed: isCollapsed,
+                                        ),
+                                        const SizedBox(height: _itemGap),
+                                      ],
+                                      if (hasWatchlist) ...[
+                                        _buildNavItem(
+                                          icon: Symbols.bookmark_rounded,
+                                          selectedIcon: Symbols.bookmark_rounded,
+                                          label: Translations.of(context).explore.rows.watchlist,
+                                          isSelected: widget.selectedTab == NavigationTabId.watchlist,
+                                          onTap: () => widget.onDestinationSelected(NavigationTabId.watchlist),
+                                          focusNode: _focusTracker.get(_kWatchlist),
                                           isCollapsed: isCollapsed,
                                         ),
                                         const SizedBox(height: _itemGap),
@@ -1281,6 +1313,21 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       );
     }
 
+    if (_librariesInline) {
+      if (isLoading || allEmpty) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: .start,
+        mainAxisSize: .min,
+        children: [
+          if (visibleRows.isNotEmpty) _buildLibraryGroupedColumn(visibleRows, t, isCollapsed: isCollapsed),
+          if (hiddenLibraryCount > 0 && !isCollapsed) ...[
+            _buildHiddenLibrariesHeader(hiddenLibraryCount, t),
+            if (_hiddenLibrariesExpanded) _buildLibraryGroupedColumn(hiddenRows, t),
+          ],
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: .start,
       children: [
@@ -1371,22 +1418,19 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     return nameCounts.entries.where((e) => e.value > 1).map((e) => e.key).toSet();
   }
 
-  Widget _buildLibraryGroupedColumn(List<_LibraryNavRow> rows, dynamic t) {
+  Widget _buildLibraryGroupedColumn(List<_LibraryNavRow> rows, dynamic t, {bool isCollapsed = false}) {
     return Column(
       crossAxisAlignment: .start,
       children: rows.map((row) {
         return switch (row) {
-          _LibraryServerHeaderRow(:final section, :final serverId, :final serverName) => _buildServerHeader(
-            section,
-            ServerId(serverId),
-            serverName,
-            t,
-          ),
+          _LibraryServerHeaderRow(:final section, :final serverId, :final serverName) =>
+            isCollapsed ? const SizedBox.shrink() : _buildServerHeader(section, ServerId(serverId), serverName, t),
           _LibraryItemRow(:final section, :final library, :final showServerName) => _buildLibraryItem(
             section,
             library,
             t,
             showServerName: showServerName,
+            isCollapsed: isCollapsed,
           ),
         };
       }).toList(),
@@ -1504,7 +1548,13 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     );
   }
 
-  Widget _buildLibraryItem(_LibraryNavSection section, MediaLibrary library, dynamic t, {bool showServerName = false}) {
+  Widget _buildLibraryItem(
+    _LibraryNavSection section,
+    MediaLibrary library,
+    dynamic t, {
+    bool showServerName = false,
+    bool isCollapsed = false,
+  }) {
     final isSelected =
         widget.selectedTab == NavigationTabId.libraries && widget.selectedLibraryKey == library.globalKey;
     final focusKey = _libraryItemFocusKey(section, library);
@@ -1534,6 +1584,9 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
             ),
         ],
       ),
+      // Inline libraries keep an icon-only pill in the collapsed rail.
+      collapsedLabel: _librariesInline ? library.title : null,
+      isCollapsed: isCollapsed,
       isSelected: isSelected,
       onTap: () => widget.onLibrarySelected(library.globalKey),
       focusNode: focusNode,
