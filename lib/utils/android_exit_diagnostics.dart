@@ -24,6 +24,19 @@ enum AndroidStartupPhase {
   final String id;
 }
 
+/// Cold-start timing marks after [AndroidStartupPhase.mainScreen]. Logged on
+/// the same clock as the startup phases (one `Startup phase:` line each) so
+/// time-to-Home can be read off a TV's log, but never persisted or sent as
+/// breadcrumbs: the Android exit vocabulary stays fixed.
+enum StartupTimingMark {
+  homeFirstContent('home_first_content'),
+  homeHubsReady('home_hubs_ready');
+
+  const StartupTimingMark(this.id);
+
+  final String id;
+}
+
 enum AndroidUiState {
   mainScreen('main_screen'),
   player('player');
@@ -122,6 +135,18 @@ abstract final class AndroidExitDiagnostics {
       if (Platform.isAndroid) {
         unawaited(_persistStartupPhase(phase.id));
       }
+    } catch (_) {
+      // Startup diagnostics must never affect the startup path.
+    }
+  }
+
+  /// Log one [StartupTimingMark] on the startup clock. Log-only.
+  static void logStartupTiming(StartupTimingMark mark) {
+    try {
+      final measuredMs = _startupWatch.elapsedMilliseconds;
+      final elapsedMs = measuredMs < _lastElapsedMs ? _lastElapsedMs : measuredMs;
+      _lastElapsedMs = elapsedMs;
+      appLogger.i('Startup phase: phase=${mark.id} elapsedMs=$elapsedMs');
     } catch (_) {
       // Startup diagnostics must never affect the startup path.
     }

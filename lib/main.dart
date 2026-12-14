@@ -43,6 +43,7 @@ import 'services/macos_window_service.dart';
 import 'services/native_window_service.dart';
 import 'services/fullscreen_state_manager.dart';
 import 'services/settings_service.dart';
+import 'services/startup_network_gate.dart';
 import 'services/agent_control_service.dart';
 import 'widgets/agent_control_scope.dart';
 import 'widgets/settings_builder.dart';
@@ -2352,6 +2353,9 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
       // network the initial bind stays PIN-free: plex.tv cannot verify a PIN,
       // and the capped wait below would navigate out from under the dialog.
       AndroidExitDiagnostics.markStartupPhase(AndroidStartupPhase.bindingStarted);
+      // Cold start only (arm is once per process): hold background endpoint
+      // optimization until Home has drawn its first content.
+      StartupNetworkGate.instance.arm();
       binder.start(allowInitialPinPrompt: hasNetwork);
 
       if (linkSwitches) {

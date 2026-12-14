@@ -820,6 +820,7 @@ class PlexClient
     Duration timeout = const Duration(seconds: 5),
     String? clientIdentifier,
     bool followRedirects = true,
+    AbortController? abort,
   }) async {
     // Memoized after the first call — resolve outside the latency window.
     final identity = await DeviceIdentityService.resolve();
@@ -836,7 +837,7 @@ class PlexClient
         headers['X-Plex-Device-Name'] = sanitizeHeaderValue(identity.deviceName) ?? 'Plezy';
       }
 
-      final response = await client.get('/', headers: headers, timeout: timeout);
+      final response = await client.get('/', headers: headers, timeout: timeout, abort: abort);
 
       stopwatch.stop();
       final success = response.statusCode == 200;
@@ -896,7 +897,7 @@ class PlexClient
 
       // If any attempt fails, return failed result immediately
       if (!result.success) {
-        return ConnectionTestResult(success: false, latencyMs: result.latencyMs);
+        return ConnectionTestResult(success: false, latencyMs: result.latencyMs, error: result.error);
       }
 
       results.add(result);

@@ -12,7 +12,9 @@ import '../mixins/disposable_change_notifier_mixin.dart';
 import '../mixins/event_aware.dart';
 import '../services/settings_service.dart';
 import '../services/data_aggregation_service.dart';
+import '../services/startup_network_gate.dart';
 import '../services/system_shelf_service.dart';
+import '../utils/android_exit_diagnostics.dart';
 import '../utils/app_logger.dart';
 import '../utils/coalesced_load_coordinator.dart';
 import '../utils/deletion_notifier.dart';
@@ -170,6 +172,16 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   final Duration libraryEventCooldown;
 
   static bool _neverBlocked() => false;
+
+  /// Cold-start timing marks (`Startup phase: phase=home_...`), logged once
+  /// per process so the owner can measure time-to-Home on a TV.
+  static final Set<StartupTimingMark> _startupMarksLogged = {};
+
+  static void _markStartupOnce(StartupTimingMark mark) {
+    if (!_startupMarksLogged.add(mark)) return;
+    AndroidExitDiagnostics.logStartupTiming(mark);
+  }
+
   StreamSubscription<LibraryChangeEvent>? _libraryEventSubscription;
   StreamSubscription<String>? _shelfPublicationSubscription;
   late final RefreshPacer _libraryEventPacer;
@@ -426,6 +438,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     var onDeckFetchCompleted = false;
     var hubFetchCompleted = false;
     var replacedOnDeck = false;
+    var fetchStarted = false;
 
     // Shared tail of every settled hub pass: classify the outcome, bump the
     // load generation when a replaced on-deck committed, and mark the pass as
@@ -478,6 +491,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       // every preparatory await: a patch recorded later has a higher sequence
       // and must survive this pass's observations.
       observation = _beginObservation();
+      fetchStarted = true;
       final onDeckFuture = aggregation.getOnDeckFromAllServers(
         limit: _continueWatchingProbeLimit,
         hiddenLibraryKeys: _hiddenLibraries.hiddenLibraryKeys,
@@ -531,6 +545,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
         );
         systemShelfPassToken = List<MediaItem>.unmodifiable(_onDeck);
         safeNotifyListeners();
+        _markStartupOnce(StartupTimingMark.homeFirstContent);
       }
 
       final fetchedHubs = await hubsFuture;
@@ -578,6 +593,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       _libraryEventPacer.notePass();
       settlePassOutcome();
       safeNotifyListeners();
+      _markStartupOnce(StartupTimingMark.homeHubsReady);
     } catch (e) {
       if (isDisposed) return;
       outcome = isProfileBinding() ? DiscoverRefreshOutcome.cancelled : DiscoverRefreshOutcome.failed;
@@ -630,6 +646,9 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       _hubsState = DiscoverLoadState.loaded;
       safeNotifyListeners();
     } finally {
+      // Home's first real pass is over (content, empty or failed): background
+      // endpoint optimization may now use the network.
+      if (fetchStarted) StartupNetworkGate.instance.open('home_first_load');
       _lastOutcome = outcome;
       if (passClearedExceptionBoundary && _commitRevision == expectedCommitRevision && !isDisposed) {
         _recordObservations(observation, pendingObservations, observedServerIds);

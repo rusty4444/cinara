@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
+import 'settings_service.dart';
+import 'startup_network_gate.dart';
 import 'storage_service.dart';
 import 'plex_client.dart';
 import '../exceptions/media_server_exceptions.dart';
@@ -342,6 +344,38 @@ class PlexAuthService {
 
 /// Classification of an endpoint URL by the server's published connection type.
 enum PlexNetworkClass { local, remote, relay, unknown }
+
+@visibleForTesting
+bool? debugPreferSecureLocalConnectionsOverride;
+
+/// The "Prefer secure local connections" setting: upgrade a working LAN HTTP
+/// endpoint to its HTTPS (`plex.direct`) alias and prefer HTTPS when picking
+/// among LAN endpoints. Before settings load this keeps the legacy behaviour
+/// (on).
+bool preferSecureLocalConnectionsEnabled() {
+  final override = debugPreferSecureLocalConnectionsOverride;
+  if (override != null) return override;
+  return SettingsService.instanceOrNull?.read(SettingsService.preferSecureLocalConnections) ?? true;
+}
+
+int _networkClassRank(PlexConnection connection) => switch (connection.networkClass) {
+  PlexNetworkClass.local => 0,
+  PlexNetworkClass.remote => 1,
+  PlexNetworkClass.relay => 2,
+  PlexNetworkClass.unknown => 1,
+};
+
+/// Whether the background latency sweep should measure [candidate] given the
+/// phase-1 winner [first]. The selector picks local > remote > relay, then
+/// IPv4 > IPv6, so a candidate in a worse class (or an IPv6 sibling of an
+/// IPv4 winner in the same class) can never be chosen and is not probed.
+@visibleForTesting
+bool canOutrankForSweep(PlexConnection candidate, PlexConnection first) {
+  final candidateRank = _networkClassRank(candidate);
+  final firstRank = _networkClassRank(first);
+  if (candidateRank != firstRank) return candidateRank < firstRank;
+  return !(candidate.isIPv6 && !first.isIPv6);
+}
 
 /// Helper class to track connection candidates during testing
 class _ConnectionCandidate {
@@ -723,6 +757,10 @@ class PlexServer {
     }
 
     PlexConnection? firstConnection;
+    // Aborted once phase 1 has a winner: the losing probes (dozens on a
+    // server that publishes many interfaces) otherwise keep sockets open for
+    // the full race timeout while Home makes its first requests.
+    final raceAbort = AbortController();
     await for (final selection in raceEndpointCandidates<_ConnectionCandidate, ConnectionTestResult>(
       label: 'Plex server connection',
       candidates: candidates,
@@ -741,13 +779,22 @@ class PlexServer {
         accessToken,
         timeout: timeout,
         clientIdentifier: clientIdentifier,
+        abort: raceAbort,
       ),
+      // Same budget as the race: a candidate slower than that is never the
+      // better endpoint, and the old 5 s default held the sweep (and the
+      // sockets it opened) for 5 s after a cold start.
       measure: (candidate) => PlexClient.testConnectionWithAverageLatency(
         candidate.url,
         accessToken,
         attempts: 2,
+        timeout: MediaServerTimeouts.connectionRace,
         clientIdentifier: clientIdentifier,
       ),
+      onFirstDecided: raceAbort.abort,
+      // Background work: never compete with a cold start's first Home load.
+      beforeSweep: StartupNetworkGate.instance.whenOpen,
+      shouldMeasure: (candidate, first) => canOutrankForSweep(candidate.connection, first.connection),
       isSuccess: (result) => result.success,
       selectBestCandidate: _selectBestCandidateWithLatency,
       onFirstSuccess: (_, result) {
@@ -768,6 +815,10 @@ class PlexServer {
           error: {'uri': firstConnection.uri},
         );
 
+        // The upgrade is background work: on a cold start it waits until
+        // Home has shown content, so the live client is never switched to an
+        // untried endpoint while Home's first requests are in flight.
+        await StartupNetworkGate.instance.whenOpen();
         final upgradedFirstCandidate = await _upgradeCandidateToHttpsIfPossible(
           firstCandidate,
           clientIdentifier: clientIdentifier,
@@ -963,6 +1014,10 @@ class PlexServer {
     if (currentUrl.startsWith('https://')) {
       return null;
     }
+    if (candidate.connection.networkClass == PlexNetworkClass.local && !preferSecureLocalConnectionsEnabled()) {
+      appLogger.d('Skipping HTTPS upgrade for local endpoint: secure local connections not preferred');
+      return null;
+    }
 
     late final String httpsUrl;
     bool resultingIsPlexDirect = candidate.isPlexDirectUri;
@@ -1011,9 +1066,13 @@ class PlexServer {
 
     appLogger.d('Attempting HTTPS upgrade for candidate endpoint', error: {'from': currentUrl, 'to': httpsUrl});
 
-    final result = await PlexClient.testConnectionWithLatency(
+    // Two consecutive authenticated requests must succeed before the live
+    // client may switch: on a TV a plex.direct endpoint answered one probe
+    // and then stalled every Home request until the sweep switched back.
+    final result = await PlexClient.testConnectionWithAverageLatency(
       httpsUrl,
       accessToken,
+      attempts: 2,
       timeout: MediaServerTimeouts.connectionRace,
       clientIdentifier: clientIdentifier,
     );
@@ -1059,6 +1118,8 @@ class PlexServer {
     List<MapEntry<_ConnectionCandidate, ConnectionTestResult>> entries,
   ) {
     if (entries.isEmpty) return null;
+    final preferHttps =
+        entries.first.key.connection.networkClass != PlexNetworkClass.local || preferSecureLocalConnectionsEnabled();
 
     // Sort by address family first (IPv6 is unusable by some native stacks,
     // see PlexConnection.isIPv6), then protocol (HTTPS enables H2
@@ -1070,11 +1131,14 @@ class PlexServer {
       if (!aIsIPv6 && bIsIPv6) return -1;
       if (aIsIPv6 && !bIsIPv6) return 1;
 
-      // Prefer HTTPS over HTTP
+      // Prefer HTTPS over HTTP (on the LAN only when the user prefers secure
+      // local connections; otherwise latency decides)
       final aIsHttps = a.key.isHttps;
       final bIsHttps = b.key.isHttps;
-      if (aIsHttps && !bIsHttps) return -1;
-      if (!aIsHttps && bIsHttps) return 1;
+      if (preferHttps) {
+        if (aIsHttps && !bIsHttps) return -1;
+        if (!aIsHttps && bIsHttps) return 1;
+      }
 
       // Within same protocol, sort by latency
       final latencyCompare = a.value.latencyMs.compareTo(b.value.latencyMs);

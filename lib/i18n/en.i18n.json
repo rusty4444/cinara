@@ -581,7 +581,9 @@
     "recentlyAddedNewestFirst": "Recently Added Newest First",
     "recentlyAddedNewestFirstDescription": "Open View All for Recently Added rows sorted by date added, newest first",
     "keepKnownPlexServers": "Keep Known Plex Servers",
-    "keepKnownPlexServersDescription": "When plex.tv can't be reached, keep using your known servers and their last connections"
+    "keepKnownPlexServersDescription": "When plex.tv can't be reached, keep using your known servers and their last connections",
+    "preferSecureLocalConnections": "Prefer Secure Local Connections",
+    "preferSecureLocalConnectionsDescription": "Switch to HTTPS (plex.direct) for servers on your home network. Turn off if Home is slow to load or stalls"
   },
   "themeEditor": {
     "builtIn": "Built-in",

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'app_logger.dart';
 import 'media_server_timeouts.dart';
 
@@ -43,6 +45,15 @@ class EndpointRaceSelection<C, R> {
 /// also gets no head start; it competes as an ordinary participant. Omitting
 /// [tierOf] keeps the plain first-success race.
 ///
+/// Phase 2 is background work and is kept gentle: it first awaits
+/// [beforeSweep] (Plex passes the startup network gate so a cold start's Home
+/// requests never compete with it; callers that await the whole stream to
+/// connect, like Jellyfin, must not), measures only candidates [shouldMeasure] accepts (those that could
+/// still be selected over the phase-1 winner), and runs at most
+/// [measureConcurrency] measurements at once. [onFirstDecided] runs as soon as
+/// phase 1 has a winner so the caller can abort the losing probes instead of
+/// leaving them to run to their timeout.
+///
 /// Diagnostic events intentionally omit candidate URLs. Backends register
 /// endpoints separately for unavoidable network-layer diagnostics.
 Stream<EndpointRaceSelection<C, R>> raceEndpointCandidates<C, R>({
@@ -59,6 +70,10 @@ Stream<EndpointRaceSelection<C, R>> raceEndpointCandidates<C, R>({
   required bool Function(R result) isSuccess,
   required C? Function(Map<C, R> successfulResults) selectBestCandidate,
   void Function(C candidate, R result)? onFirstSuccess,
+  void Function()? onFirstDecided,
+  Future<void> Function()? beforeSweep,
+  bool Function(C candidate, C first)? shouldMeasure,
+  int measureConcurrency = defaultEndpointMeasureConcurrency,
   Duration preferredTimeout = MediaServerTimeouts.preferredEndpointProbe,
   Duration preferredHeadStart = MediaServerTimeouts.preferredEndpointHeadStart,
   Duration raceTimeout = MediaServerTimeouts.connectionRace,
@@ -158,6 +173,7 @@ Stream<EndpointRaceSelection<C, R>> raceEndpointCandidates<C, R>({
   final resolvedFirstCandidate = firstCandidate;
   final resolvedFirstResult = firstResult;
   if (resolvedFirstCandidate == null || resolvedFirstResult == null) return;
+  onFirstDecided?.call();
 
   yield EndpointRaceSelection<C, R>(
     phase: EndpointRacePhase.first,
@@ -167,15 +183,25 @@ Stream<EndpointRaceSelection<C, R>> raceEndpointCandidates<C, R>({
     successfulResults: {resolvedFirstCandidate: resolvedFirstResult},
   );
 
-  final successfulResults = <C, R>{};
-  await Future.wait(
-    candidates.map((candidate) async {
-      final result = await measure(candidate);
-      if (isSuccess(result)) {
-        successfulResults[candidate] = result;
-      }
-    }),
+  if (beforeSweep != null) await beforeSweep();
+
+  final toMeasure = selectEndpointsToMeasure(
+    candidates,
+    first: resolvedFirstCandidate,
+    urlOf: urlOf,
+    shouldMeasure: shouldMeasure,
   );
+  appLogger.d(
+    'Starting latency sweep for $label endpoints',
+    error: {'measured': toMeasure.length, 'candidateCount': candidates.length, 'concurrency': measureConcurrency},
+  );
+  final successfulResults = <C, R>{};
+  await runWithConcurrencyLimit<C>(toMeasure, measureConcurrency, (candidate) async {
+    final result = await measure(candidate);
+    if (isSuccess(result)) {
+      successfulResults[candidate] = result;
+    }
+  });
 
   if (successfulResults.isEmpty) {
     appLogger.w('$label latency sweep found no additional working endpoints');
@@ -198,6 +224,48 @@ Stream<EndpointRaceSelection<C, R>> raceEndpointCandidates<C, R>({
     result: bestResult,
     successfulResults: Map.unmodifiable(successfulResults),
   );
+}
+
+/// Default cap on concurrent phase-2 measurements. A TV's network stack
+/// stalled every request (Home's included) while ~46 probes were in flight.
+const defaultEndpointMeasureConcurrency = 4;
+
+/// Candidates the latency sweep measures: the phase-1 [first] winner plus
+/// every candidate [shouldMeasure] accepts, each URL once.
+@visibleForTesting
+List<C> selectEndpointsToMeasure<C>(
+  List<C> candidates, {
+  required C first,
+  required String Function(C candidate) urlOf,
+  bool Function(C candidate, C first)? shouldMeasure,
+}) {
+  final seen = <String>{};
+  final selected = <C>[];
+  void add(C candidate) {
+    if (seen.add(urlOf(candidate))) selected.add(candidate);
+  }
+
+  add(first);
+  for (final candidate in candidates) {
+    if (shouldMeasure == null || shouldMeasure(candidate, first)) add(candidate);
+  }
+  return selected;
+}
+
+/// Runs [task] over [items] with at most [limit] in flight at once.
+@visibleForTesting
+Future<void> runWithConcurrencyLimit<T>(List<T> items, int limit, Future<void> Function(T item) task) async {
+  if (items.isEmpty) return;
+  var next = 0;
+  Future<void> worker() async {
+    while (next < items.length) {
+      final item = items[next++];
+      await task(item);
+    }
+  }
+
+  final workers = limit < 1 ? 1 : (limit > items.length ? items.length : limit);
+  await Future.wait([for (var i = 0; i < workers; i++) worker()]);
 }
 
 C? _candidateForUrl<C>(List<C> candidates, String Function(C candidate) urlOf, String url) {
@@ -276,6 +344,9 @@ Future<({C candidate, R result})?> _raceFirstSuccess<C, R>({
             pendingByTier[tier] = pendingByTier[tier]! - 1;
 
             if (!isSuccess(result)) {
+              // Losers that resolve after the winner (often aborted by the
+              // caller's onFirstDecided) say nothing new.
+              if (completer.isCompleted) return;
               final failureFields = failureLogFields?.call(candidate, result);
               appLogger.w(
                 '$label endpoint candidate failed',
