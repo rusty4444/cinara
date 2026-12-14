@@ -20,6 +20,7 @@ import 'package:plezy/utils/deletion_notifier.dart';
 import 'package:plezy/utils/library_content_notifier.dart';
 
 import '../../test_helpers/backend_client_fixtures.dart';
+import '../../test_helpers/prefs.dart';
 
 class _RequestGate {
   final started = Completer<void>();
@@ -192,6 +193,10 @@ void main() {
   late StreamSubscription<DeletionEvent> deletionSubscription;
 
   setUp(() {
+    // refreshTokensForProfile reads the persisted per-server manual Plex
+    // address (#3236) from StorageService, so the preference backend must be
+    // faked. No test binding: these tests use real local WebSockets.
+    resetSharedPreferencesForTest(ensureBinding: false);
     db = AppDatabase.forTesting(NativeDatabase.memory());
     PlexApiCache.initialize(db);
     manager = MultiServerManager(connectivityChanges: () => const Stream.empty());

@@ -9,7 +9,12 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 
 /// Reset shared-prefs platform mocks AND the cached singleton instances.
 /// Call from `setUp` so each test starts with a clean slate.
-void resetSharedPreferencesForTest({Map<String, Object> initialAsync = const {}}) {
+///
+/// Pass `ensureBinding: false` from plain `test` suites that talk to real
+/// local sockets: the test binding installs `HttpOverrides` that answer every
+/// `HttpClient` request (including WebSocket upgrades) with HTTP 400. The
+/// in-memory preference fakes do not need the binding.
+void resetSharedPreferencesForTest({Map<String, Object> initialAsync = const {}, bool ensureBinding = true}) {
   final previousLegacyPlatform = SharedPreferencesStorePlatform.instance;
   final previousAsyncPlatform = SharedPreferencesAsyncPlatform.instance;
   addTearDown(() {
@@ -20,7 +25,7 @@ void resetSharedPreferencesForTest({Map<String, Object> initialAsync = const {}}
     BaseSharedPreferencesService.resetForTesting();
     PrefsRecovery.debugSetSupportedPlatformOverride(null);
   });
-  TestWidgetsFlutterBinding.ensureInitialized();
+  if (ensureBinding) TestWidgetsFlutterBinding.ensureInitialized();
   // The desktop store preflight (`PrefsRecovery.assertStoreReadable`) reads
   // the real on-disk store through path_provider. These fixtures replace the
   // preference backends with in-memory fakes, so there is no real store to

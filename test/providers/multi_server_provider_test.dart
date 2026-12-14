@@ -15,6 +15,7 @@ import 'package:plezy/services/plex_client.dart';
 import 'package:plezy/utils/active_client_scope.dart';
 
 import '../test_helpers/backend_client_fixtures.dart';
+import '../test_helpers/prefs.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,9 @@ void main() {
   late DataAggregationService aggregation;
 
   setUp(() {
+    // refreshTokensForProfile reads the persisted per-server manual Plex
+    // address (#3236) from StorageService, so the preference backend must be faked.
+    resetSharedPreferencesForTest();
     manager = MultiServerManager(connectivityChanges: () => const Stream.empty());
     aggregation = DataAggregationService(manager);
   });
