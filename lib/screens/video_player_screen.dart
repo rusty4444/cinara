@@ -121,6 +121,7 @@ import 'video_player/tv_background_suspend_state.dart';
 import 'video_player/visual_effects_controller.dart';
 import 'video_player/widgets/player_prompt_overlays.dart';
 import '../widgets/overlay_sheet.dart';
+import '../widgets/screensaver_overlay.dart';
 import '../widgets/video_controls/player_chrome_controller.dart';
 import '../widgets/video_controls/video_controls.dart';
 import '../widgets/video_controls/widgets/player_toast_indicator.dart';
@@ -1278,6 +1279,8 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   bool _hasFatalPlaybackError = false;
 
   final ValueNotifier<bool> _isExiting = ValueNotifier<bool>(false);
+  final IdleScreensaverController _screensaver = IdleScreensaverController(label: 'player');
+  ValueListenable<ScreensaverTimeout>? _screensaverTimeoutListenable;
   final PlayerChromeController _chromeController = PlayerChromeController(
     initiallyVisible: playerChromeStartsVisible(isTv: PlatformDetector.isTV()),
   );
@@ -1317,6 +1320,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     );
     setState(() => _isPlayerInitialized = true);
     _firstFrame.markReady();
+    _syncScreensaverEligibility();
   }
 
   @visibleForTesting
@@ -1500,6 +1504,8 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     // Ensures a single stable focus target across loading → initialized phases.
     _screenFocusNode = playerSurfaceFocusNode('VideoPlayerScreen');
     _screenFocusNode.addListener(_onScreenFocusChanged);
+    _screensaverTimeoutListenable = SettingsService.instanceOrNull?.listenable(SettingsService.screensaverTimeout);
+    _screensaverTimeoutListenable?.addListener(_syncScreensaverEligibility);
     HardwareKeyboard.instance.addHandler(_primeInitializationNavigationFocus);
 
     appLogger.d('VideoPlayerScreen initialized for: ${_currentMetadata.title}');
@@ -1613,6 +1619,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     super.didChangeDependencies();
     final route = ModalRoute.of(context);
     _videoPlayerRoute = route is VideoPlayerRoute ? route : null;
+    _syncScreensaverEligibility();
 
     // Update video filter when dependencies change (orientation, screen size, etc.)
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2552,7 +2559,9 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     _initializationErrorFocusNode.dispose();
 
     _screenFocusNode.removeListener(_onScreenFocusChanged);
+    _screensaverTimeoutListenable?.removeListener(_syncScreensaverEligibility);
     HardwareKeyboard.instance.removeHandler(_primeInitializationNavigationFocus);
+    _screensaver.dispose();
     _screenFocusNode.dispose();
 
     _mediaControlsManager?.clear();
@@ -2654,6 +2663,27 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
         }
       });
     }
+  }
+
+  void _syncScreensaverEligibility() {
+    if (!mounted) return;
+    final currentPlayer = player;
+    final timeout = SettingsService.instanceOrNull?.read(SettingsService.screensaverTimeout).duration;
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+    final lifecycleState = WidgetsBinding.instance.lifecycleState;
+    final appActive = lifecycleState == null || lifecycleState == AppLifecycleState.resumed;
+    final inPip = PipService().isPipActive.value;
+    final pausedOrCompleted = currentPlayer != null && (!currentPlayer.state.playing || currentPlayer.state.completed);
+    final eligible =
+        !_shuttingDown &&
+        !_isExiting.value &&
+        _isPlayerInitialized &&
+        pausedOrCompleted &&
+        !_isBuffering.value &&
+        !inPip &&
+        isCurrentRoute &&
+        appActive;
+    _screensaver.updateEligibility(eligible: eligible, timeout: timeout);
   }
 
   /// Loading and initialization-error phases can receive a Back key-down
@@ -2986,6 +3016,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     // No await until producers and all source-operation gates are closed.
     // Shared by accepted route exit and app shutdown, not resumable suspension.
     _isExiting.value = true;
+    _syncScreensaverEligibility();
     _playbackIntentShouldPlay = false;
     // While the receipt can still tell this session apart from a replaced
     // one: the generation bump below would read as a replacement.
@@ -3158,6 +3189,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
         // so it doesn't fight timeline scrubbing.
         canPop: false,
         onSystemBack: () {
+          if (_screensaver.consumeSystemBack()) return;
           if (BackKeyCoordinator.consumeIfHandled()) return;
           BackKeyCoordinator.markHandled();
           _handleScreenPlayerNavigation(PlayerNavigationKey.back);

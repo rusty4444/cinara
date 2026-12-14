@@ -37,6 +37,14 @@ class TvSpotlightBackground extends StatelessWidget {
   /// Optional caller-owned fact appended to the existing metadata line.
   final Widget? metadataTrailing;
 
+  /// Optional video (Watchlist trailer preview) played behind the scrims and
+  /// description in place of the backdrop artwork.
+  final Widget? previewVideo;
+
+  /// Whether [previewVideo] has drawn its first frame; the artwork stays up
+  /// until then and fades out after.
+  final bool previewReady;
+
   const TvSpotlightBackground({
     super.key,
     required this.item,
@@ -50,6 +58,8 @@ class TvSpotlightBackground extends StatelessWidget {
     this.localArtworkPathResolver,
     this.allowNetwork = true,
     this.metadataTrailing,
+    this.previewVideo,
+    this.previewReady = false,
   });
 
   double _scale(BuildContext context) => TvLayoutConstants.scaleOf(context);
@@ -85,11 +95,30 @@ class TvSpotlightBackground extends StatelessWidget {
           height: size.height,
           fallbackColor: media == null ? bgColor : Theme.of(context).colorScheme.surfaceContainerHighest,
         );
+        final preview = previewVideo;
+        final fadeDuration = DevicePerformance.reducedDuration(const Duration(milliseconds: 400));
         return Stack(
           fit: StackFit.expand,
           children: [
-            RepaintBoundary(
-              child: cornerBackdrop ? _buildCornerBackdrop(backdropSize, backdrop) : blurArtwork(backdrop),
+            // Keyed so starting a preview does not rebuild the artwork (and
+            // reload its image) underneath.
+            if (preview != null) KeyedSubtree(key: const ValueKey('spotlight-preview'), child: preview),
+            if (preview != null)
+              IgnorePointer(
+                key: const ValueKey('spotlight-preview-cover'),
+                child: AnimatedOpacity(
+                  opacity: previewReady ? 0 : 1,
+                  duration: fadeDuration,
+                  child: ColoredBox(color: bgColor),
+                ),
+              ),
+            AnimatedOpacity(
+              key: const ValueKey('spotlight-artwork'),
+              opacity: preview != null && previewReady ? 0 : 1,
+              duration: fadeDuration,
+              child: RepaintBoundary(
+                child: cornerBackdrop ? _buildCornerBackdrop(backdropSize, backdrop) : blurArtwork(backdrop),
+              ),
             ),
             _buildHorizontalScrim(bgColor),
             RasterizedGradient(

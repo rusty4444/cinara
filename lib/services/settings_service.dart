@@ -235,6 +235,20 @@ extension DeinterlaceModeMpvValue on DeinterlaceMode {
   };
 }
 
+/// Idle duration before the OLED protection screensaver dims the screen.
+enum ScreensaverTimeout {
+  off(0),
+  twoMinutes(2),
+  fiveMinutes(5),
+  tenMinutes(10);
+
+  const ScreensaverTimeout(this.minutes);
+
+  final int minutes;
+
+  Duration? get duration => minutes > 0 ? Duration(minutes: minutes) : null;
+}
+
 const String _bufferSizeMigratedKey = 'buffer_size_migrated_to_auto';
 const String _legacyBufferSizeKey = 'buffer_size';
 const String _legacyDemuxerModeKey = 'demuxer_mode';
@@ -819,6 +833,10 @@ class SettingsService extends BaseSharedPreferencesService {
   static const resumeMusicOnLaunch = BoolPref('resume_music_on_launch', defaultValue: true);
   static const autoPlayNextEpisode = BoolPref('auto_play_next_episode', defaultValue: true);
 
+  /// Whether to show the Play Next prompt at the end of an episode (#2537).
+  /// When false, playback stops and exits at the end instead of prompting.
+  static const showPlayNextPrompt = BoolPref('show_play_next_prompt', defaultValue: true);
+
   /// Shuffled video queues start every episode at 0:00 instead of resuming
   /// from the server-side view offset (#2303). Off preserves resume behavior.
   static const shuffleStartsFromBeginning = BoolPref('shuffle_starts_from_beginning');
@@ -1031,6 +1049,23 @@ class SettingsService extends BaseSharedPreferencesService {
   static const startInFullscreen = BoolPref('start_in_fullscreen');
   static const exitFullscreenOnPlayerClose = BoolPref('exit_fullscreen_on_player_close');
   static const showOsdOnPause = BoolPref('show_osd_on_pause');
+
+  /// Minutes paused in the video player (and idle on browse screens when
+  /// [browseScreensaver] is enabled) before fading to the OLED screensaver.
+  static const screensaverTimeout = EnumPref<ScreensaverTimeout>(
+    'screensaver_timeout',
+    values: ScreensaverTimeout.values,
+    defaultValue: ScreensaverTimeout.fiveMinutes,
+  );
+
+  /// Also fade to the dimmed screensaver when sitting idle on a browse screen.
+  static const browseScreensaver = BoolPref('browse_screensaver');
+
+  /// Opt-in Watchlist trailer preview in the spotlight backdrop on focus.
+  static const watchlistTrailerPreview = BoolPref('watchlist_trailer_preview');
+
+  /// Whether Watchlist trailer previews play muted.
+  static const watchlistTrailerPreviewMuted = BoolPref('watchlist_trailer_preview_muted', defaultValue: true);
 
   static const playbackBufferTier = EnumPref<PlaybackBufferTier>(
     'playback_buffer_tier',
@@ -1552,6 +1587,7 @@ class SettingsService extends BaseSharedPreferencesService {
     musicVolume,
     resumeMusicOnLaunch,
     autoPlayNextEpisode,
+    showPlayNextPrompt,
     playNextCountdown,
     shuffleStartsFromBeginning,
     gestureBrightnessSwipe,
@@ -1609,6 +1645,10 @@ class SettingsService extends BaseSharedPreferencesService {
     gridSpacing,
     automotiveUiScale,
     tvCornerSpotlightBackdrop,
+    screensaverTimeout,
+    browseScreensaver,
+    watchlistTrailerPreview,
+    watchlistTrailerPreviewMuted,
     episodePosterMode,
     continueWatchingAction,
     episodeAction,

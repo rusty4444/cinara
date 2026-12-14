@@ -30,6 +30,7 @@ import '../utils/video_player_navigation.dart';
 import '../mixins/mounted_set_state_mixin.dart';
 import '../mixins/refreshable.dart';
 import '../widgets/overlay_sheet.dart';
+import '../widgets/screensaver_overlay.dart';
 import '../mixins/tab_visibility_aware.dart';
 import '../navigation/navigation_tabs.dart';
 import '../navigation/profile_navigation_scope.dart';
@@ -52,6 +53,7 @@ import '../widgets/tv_virtual_keyboard.dart';
 import '../services/api_cache.dart';
 import '../services/multi_server_manager.dart';
 import '../services/offline_watch_sync_service.dart';
+import '../services/playback_coordinator.dart';
 import '../services/settings_service.dart';
 import '../providers/offline_mode_provider.dart';
 import '../services/companion_remote/companion_remote_host_controller.dart';
@@ -439,6 +441,13 @@ class _MainScreenState extends State<MainScreen>
   CatalogSourcesProvider? _catalogSourcesProvider;
   ValueListenable<bool>? _showExploreTabListenable;
   ValueListenable<bool>? _showWatchlistListenable;
+  ValueListenable<bool>? _browseScreensaverListenable;
+  ValueListenable<ScreensaverTimeout>? _screensaverTimeoutListenable;
+  final IdleScreensaverController _screensaver = IdleScreensaverController(label: 'browse');
+  List<String> _screensaverArtPaths = const [];
+  MediaServerClient? _screensaverClient;
+  bool _loadingScreensaverArt = false;
+  bool _isRouteCovered = false;
   RouteObserver<PageRoute<dynamic>>? _profileRouteObserver;
   bool _lastHasLiveTv = false;
   bool _lastHasExplore = false;
@@ -577,6 +586,12 @@ class _MainScreenState extends State<MainScreen>
     _showExploreTabListenable?.addListener(_handleCatalogSourcesChanged);
     _showWatchlistListenable = SettingsService.instanceOrNull?.listenable(SettingsService.showWatchlistInSidebar);
     _showWatchlistListenable?.addListener(_handleCatalogSourcesChanged);
+    _browseScreensaverListenable = SettingsService.instanceOrNull?.listenable(SettingsService.browseScreensaver);
+    _browseScreensaverListenable?.addListener(_syncScreensaverEligibility);
+    _screensaverTimeoutListenable = SettingsService.instanceOrNull?.listenable(SettingsService.screensaverTimeout);
+    _screensaverTimeoutListenable?.addListener(_syncScreensaverEligibility);
+    PlaybackCoordinator.instance.videoSessionActive.addListener(_syncScreensaverEligibility);
+    _screensaver.active.addListener(_onBrowseScreensaverActiveChanged);
     _currentTab = _defaultTabForMode(_isOffline);
     _lastOnlineTabId = _isOffline ? null : NavigationTabId.discover;
     _autoSwitchedToDownloads = _isOffline && _currentTab == NavigationTabId.downloads;
@@ -1005,6 +1020,7 @@ class _MainScreenState extends State<MainScreen>
         scopedRouteObserver.subscribe(this, route);
       }
     }
+    _syncScreensaverEligibility();
   }
 
   void _setupCompanionRemote() {
@@ -1079,6 +1095,11 @@ class _MainScreenState extends State<MainScreen>
     _catalogSourcesProvider?.removeListener(_handleCatalogSourcesChanged);
     _showExploreTabListenable?.removeListener(_handleCatalogSourcesChanged);
     _showWatchlistListenable?.removeListener(_handleCatalogSourcesChanged);
+    _browseScreensaverListenable?.removeListener(_syncScreensaverEligibility);
+    _screensaverTimeoutListenable?.removeListener(_syncScreensaverEligibility);
+    PlaybackCoordinator.instance.videoSessionActive.removeListener(_syncScreensaverEligibility);
+    _screensaver.active.removeListener(_onBrowseScreensaverActiveChanged);
+    _screensaver.dispose();
     if (_bindingSettleListener != null) {
       _activeProfileForListener?.removeListener(_bindingSettleListener!);
     }
@@ -1184,6 +1205,56 @@ class _MainScreenState extends State<MainScreen>
     }
     if (showProfileSelection) _showProfileSelectionOnResume();
     if (refreshStaleContent) _refreshContentAfterStaleResume();
+    _syncScreensaverEligibility();
+  }
+
+  void _syncScreensaverEligibility() {
+    if (!mounted) return;
+    final svc = SettingsService.instanceOrNull;
+    final enabled = svc?.read(SettingsService.browseScreensaver) ?? false;
+    final timeout = svc?.read(SettingsService.screensaverTimeout).duration;
+    final lifecycleState = WidgetsBinding.instance.lifecycleState;
+    final appActive = lifecycleState == null || lifecycleState == AppLifecycleState.resumed;
+    final isCurrentRoute = !_isRouteCovered && (ModalRoute.of(context)?.isCurrent ?? true);
+    final hasVideo = PlaybackCoordinator.instance.hasVideoSession;
+    _screensaver.updateEligibility(
+      eligible: enabled && timeout != null && appActive && isCurrentRoute && !hasVideo,
+      timeout: timeout,
+    );
+  }
+
+  void _onBrowseScreensaverActiveChanged() {
+    if (!_screensaver.active.value || _isOffline || _screensaverArtPaths.isNotEmpty || _loadingScreensaverArt) {
+      return;
+    }
+    unawaited(_loadScreensaverArt());
+  }
+
+  Future<void> _loadScreensaverArt() async {
+    _loadingScreensaverArt = true;
+    try {
+      final manager = context.read<MultiServerProvider>().serverManager;
+      final client = manager.onlineClients.values.firstOrNull;
+      if (client == null) return;
+      final hubs = await client.fetchGlobalHubs(limit: 10, includePlaybackHubs: false);
+      if (!mounted) return;
+      // One backdrop per title makes the slideshow; posters only as a fallback.
+      final paths = <String>{
+        for (final hub in hubs)
+          for (final item in hub.items) ?screensaverArtPathsForItem(item).firstOrNull,
+      }.take(15).toList();
+      appLogger.i('Screensaver(browse): library slideshow with ${paths.length} images');
+      if (paths.isNotEmpty) {
+        setState(() {
+          _screensaverClient = client;
+          _screensaverArtPaths = paths;
+        });
+      }
+    } catch (e) {
+      appLogger.d('Screensaver(browse): failed to load library art: $e');
+    } finally {
+      _loadingScreensaverArt = false;
+    }
   }
 
   /// Refetch the content tabs after the app resumes from a long backgrounding.
@@ -1732,6 +1803,8 @@ class _MainScreenState extends State<MainScreen>
 
   @override
   void didPushNext() {
+    _isRouteCovered = true;
+    _syncScreensaverEligibility();
     _setTvosMenuPassthrough(false);
     // A pushed detail route covers the bottom bar — drop the mini-player to
     // the true (safe-area) bottom while it's hidden.
@@ -1744,6 +1817,8 @@ class _MainScreenState extends State<MainScreen>
 
   @override
   void didPopNext() {
+    _isRouteCovered = false;
+    _syncScreensaverEligibility();
     // Suppress stray back key events from the pop that just returned us here
     _suppressBackAfterPop = true;
     // Auto-clear after 2 frames in case no back event arrives
@@ -2100,7 +2175,15 @@ class _MainScreenState extends State<MainScreen>
     // covers this route without unmounting it. Every focus self-heal below
     // (offline sidebar refocus, library reload, tab claims) is dropped while
     // covered, and focus returns to where it was when the cover pops (#2915).
-    return CoveredRouteFocusBoundary(child: _buildContent(context, useSideNav));
+    return CoveredRouteFocusBoundary(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _buildContent(context, useSideNav),
+          ScreensaverOverlay(controller: _screensaver, artPaths: _screensaverArtPaths, client: _screensaverClient),
+        ],
+      ),
+    );
   }
 
   Widget _buildContent(BuildContext context, bool useSideNav) {
@@ -2251,6 +2334,7 @@ class _MainScreenState extends State<MainScreen>
       // (go to home tab, then press-back-twice to exit).
       canPop: false,
       onSystemBack: () {
+        if (_screensaver.consumeSystemBack()) return;
         if (BackKeyCoordinator.consumeIfHandled()) return;
         _handleMainBack();
       },

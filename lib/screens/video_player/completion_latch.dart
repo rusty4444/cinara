@@ -18,6 +18,30 @@ enum EofSignalClass { genuine, spurious, unknown }
 /// End-of-media action after considering queue adjacency discovery.
 enum CompletionNavigationAction { presentNext, retryAdjacent, exit }
 
+/// What the player does at the end of an item that has a next item.
+enum PlayNextEndAction { autoplay, showPrompt, exit }
+
+/// End-of-item decision when a next item exists.
+///
+/// Auto-play with nothing to count down (a zero countdown, Skip Credits to
+/// the end, or PiP) goes straight on, as before. With the Play Next prompt
+/// hidden (#2537) there is never a prompt: auto-play still starts the next
+/// item (straight away, since there is no countdown to show), and without
+/// auto-play the player stops and returns.
+PlayNextEndAction resolvePlayNextEndAction({
+  required bool showPlayNextPrompt,
+  required bool autoPlayEnabled,
+  required bool skipAutoPlayCountdown,
+  required int countdownSeconds,
+  required bool isPipActive,
+}) {
+  if (autoPlayEnabled && (skipAutoPlayCountdown || countdownSeconds == 0 || isPipActive)) {
+    return PlayNextEndAction.autoplay;
+  }
+  if (!showPlayNextPrompt) return autoPlayEnabled ? PlayNextEndAction.autoplay : PlayNextEndAction.exit;
+  return PlayNextEndAction.showPrompt;
+}
+
 CompletionNavigationAction completionNavigationAction({
   required bool hasNext,
   required QueueNavigationStatus adjacentStatus,

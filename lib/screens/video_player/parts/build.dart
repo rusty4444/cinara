@@ -382,6 +382,13 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
               ),
               // Watch Together overlays (isolated from video surface repaints)
               const VideoPlayerWatchTogetherOverlays(),
+              // Dimmed OLED screensaver after N minutes paused (#401)
+              ScreensaverOverlay(
+                controller: _screensaver,
+                artPaths: screensaverArtPathsForItem(_currentMetadata),
+                client: context.tryGetMediaClientForServer(serverIdOrNull(_currentMetadata.serverId)),
+                title: _currentMetadata.displayTitle,
+              ),
               // Black overlay during exit (no spinner - just covers transparency)
               VideoPlayerExitOverlay(isExiting: _isExiting),
             ],
