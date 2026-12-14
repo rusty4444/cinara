@@ -112,6 +112,12 @@ jobs:
           SAMSUNG_DISTRIBUTOR_PASSWORD: ${{ secrets.SAMSUNG_DISTRIBUTOR_PASSWORD }}
         run: |
           export PATH="$PATH:$HOME/tizen-studio/tools/ide/bin"
+          # The SDK cache restores ~/tizen-studio only; the installer is what
+          # creates the data directory's security profile store.
+          mkdir -p "$HOME/tizen-studio-data/profile"
+          [ -f "$HOME/tizen-studio-data/profile/profiles.xml" ] || \
+            printf '%s\n' '<?xml version="1.0" encoding="UTF-8" standalone="no"?>' \
+              '<profiles active="" version="3.1"/>' > "$HOME/tizen-studio-data/profile/profiles.xml"
           if [ -n "$SAMSUNG_AUTHOR_P12" ] && [ -n "$SAMSUNG_DISTRIBUTOR_P12" ]; then
             # Samsung TV certificate (author + distributor bound to the TV DUID):
             # the resulting TPK installs on a retail TV in Developer Mode.
