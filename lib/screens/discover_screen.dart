@@ -46,6 +46,10 @@ import '../widgets/settings_builder.dart';
 import '../widgets/fitting_title_text.dart';
 import '../widgets/tv_browse_rail.dart';
 import '../widgets/tv_spotlight_scaffold.dart';
+import '../skins/interface_style.dart';
+import '../skins/plezy3/plezy3_home_view.dart';
+import '../providers/libraries_provider.dart';
+import '../providers/hidden_libraries_provider.dart';
 import '../mixins/refreshable.dart';
 import '../mixins/tab_visibility_aware.dart';
 import '../i18n/strings.g.dart';
@@ -269,6 +273,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   }
 
   void _focusTvBrowseRailWhenReady({bool immediate = false, bool initial = false}) {
+    if (_plezy3HomeActive) {
+      _focusPlezy3HomeWhenReady();
+      return;
+    }
     if (!PlatformDetector.isTV()) return;
     if (!_isTabVisible || !(ModalRoute.of(context)?.isCurrent ?? false)) {
       _pendingTvBrowseRailFocus = false;
@@ -636,6 +644,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
   @override
   void focusActiveTabIfReady() {
+    if (_plezy3HomeActive) {
+      _focusPlezy3HomeWhenReady();
+      return;
+    }
     if (PlatformDetector.isTV()) {
       _focusTvBrowseRailWhenReady();
       return;
@@ -994,6 +1006,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   }
 
   Widget _buildContent(BuildContext context) {
+    if (_usesPlezy3Home(context)) return _buildPlezy3Home(context);
     final svc = SettingsService.instance;
     final showHeroSection = svc.read(SettingsService.showHeroSection);
 
@@ -1219,6 +1232,75 @@ class _DiscoverScreenState extends State<DiscoverScreen>
           if (_switchingProfile) const ProfileSwitchingOverlay(),
         ],
       ),
+    );
+  }
+
+  // ---- Plezy 3 skin (lib/skins/plezy3) ------------------------------------
+
+  final _plezy3HomeKey = GlobalKey<Plezy3HomeViewState>();
+
+  /// A focus claim that found no card yet (first load still running); the
+  /// build that brings content replays it.
+  bool _plezy3FocusPending = false;
+
+  bool _usesPlezy3Home(BuildContext context) =>
+      InterfaceStyle.of(context).isPlezy3 && PlatformDetector.shouldUseSideNavigation(context);
+
+  /// Non-reactive twin of [_usesPlezy3Home] for focus callbacks.
+  bool get _plezy3HomeActive =>
+      mounted && InterfaceStyle.current.isPlezy3 && PlatformDetector.shouldUseSideNavigation(context);
+
+  /// Focus the skin's first card once it is laid out, unless the tab is
+  /// hidden or covered by another route.
+  void _focusPlezy3HomeWhenReady() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_isTabVisible || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      final focused = _plezy3HomeKey.currentState?.focusInitial() ?? false;
+      _plezy3FocusPending = !focused;
+      appLogger.i('Plezy3 skin: home initial focus ${focused ? 'claimed' : 'deferred (no content yet)'}');
+    });
+  }
+
+  Widget _buildPlezy3Home(BuildContext context) {
+    final hiddenKeys = context.watch<HiddenLibrariesProvider>().hiddenLibraryKeys;
+    final libraries = context
+        .watch<LibrariesProvider>()
+        .libraries
+        .where((library) => !hiddenKeys.contains(library.globalKey))
+        .toList();
+    final selectLibrary = MainScreenFocusScope.of(context, listen: false)?.selectLibrary;
+    if (_plezy3FocusPending && (_onDeck.isNotEmpty || _hubs.isNotEmpty || _errorMessage != null)) {
+      _plezy3FocusPending = false;
+      _focusPlezy3HomeWhenReady();
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Plezy3HomeView(
+          key: _plezy3HomeKey,
+          continueWatching: _onDeck,
+          hubs: _hubs,
+          isLoading: _isLoading || _areHubsLoading,
+          errorMessage: _errorMessage,
+          emptyMessage: t.discover.noContentAvailable,
+          onRetry: _errorMessage == null ? null : manualRefresh,
+          onLeftEdge: _navigateToSidebar,
+          shortcuts: [
+            Plezy3HomeShortcut(
+              label: t.watchTogether.title,
+              icon: Symbols.group_rounded,
+              onSelect: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WatchTogetherScreen())),
+            ),
+            if (selectLibrary != null)
+              ...Plezy3HomeShortcut.forLibraries(libraries, (library) => selectLibrary(library.globalKey)),
+            Plezy3HomeShortcut(label: t.common.refresh, icon: Symbols.refresh_rounded, onSelect: manualRefresh),
+          ],
+          onOpenItem: (item, {required fromContinueWatching}) => unawaited(
+            navigateToMediaItem(context, item, playDirectly: fromContinueWatching, onRefresh: _discover.updateItem),
+          ),
+        ),
+        if (_switchingProfile) const ProfileSwitchingOverlay(),
+      ],
     );
   }
 

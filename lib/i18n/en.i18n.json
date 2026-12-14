@@ -190,6 +190,10 @@
     "supportDeveloperDescription": "Donate via Liberapay to fund development",
     "language": "Language",
     "theme": "Theme",
+    "interfaceStyle": "Interface Style",
+    "interfaceStyleDescription": "Classic, or the Plezy 3 look with its own dark theme. Applies straight away.",
+    "interfaceStyleClassic": "Classic",
+    "interfaceStylePlezy3": "Plezy 3",
     "appearance": "Appearance",
     "detailPage": "Detail Page",
     "themeSongsEnabled": "Play Theme Songs",
@@ -2197,6 +2201,17 @@
     "shaderImportFailed": "Failed to import shader",
     "deleteShader": "Delete Shader",
     "deleteShaderConfirm": "Delete \"${name}\"?"
+  },
+  "plezy3": {
+    "episodeCode": "S${season} E${episode}",
+    "episodeSubtitle": "${code} · ${title}",
+    "episodeNumberTitle": "${number}. ${title}",
+    "remainingOfTotal": "-${remaining} · ${total}",
+    "more": "More",
+    "profile": "Profile",
+    "view": "View",
+    "noEpisodes": "No episodes",
+    "minutes": "${count} min"
   },
   "companionRemote": {
     "title": "Companion Remote",

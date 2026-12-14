@@ -83,6 +83,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$watchTogether$en watchTogether = Translations$watchTogether$en.internal(_root);
 	late final Translations$downloads$en downloads = Translations$downloads$en.internal(_root);
 	late final Translations$shaders$en shaders = Translations$shaders$en.internal(_root);
+	late final Translations$plezy3$en plezy3 = Translations$plezy3$en.internal(_root);
 	late final Translations$companionRemote$en companionRemote = Translations$companionRemote$en.internal(_root);
 	late final Translations$videoSettings$en videoSettings = Translations$videoSettings$en.internal(_root);
 	late final Translations$performanceOverlay$en performanceOverlay = Translations$performanceOverlay$en.internal(_root);
@@ -519,6 +520,18 @@ class Translations$settings$en {
 
 	/// en: 'Theme'
 	String get theme => 'Theme';
+
+	/// en: 'Interface Style'
+	String get interfaceStyle => 'Interface Style';
+
+	/// en: 'Classic, or the Plezy 3 look with its own dark theme. Applies straight away.'
+	String get interfaceStyleDescription => 'Classic, or the Plezy 3 look with its own dark theme. Applies straight away.';
+
+	/// en: 'Classic'
+	String get interfaceStyleClassic => 'Classic';
+
+	/// en: 'Plezy 3'
+	String get interfaceStylePlezy3 => 'Plezy 3';
 
 	/// en: 'Appearance'
 	String get appearance => 'Appearance';
@@ -5350,6 +5363,42 @@ class Translations$shaders$en {
 	String deleteShaderConfirm({required Object name}) => 'Delete "${name}"?';
 }
 
+// Path: plezy3
+class Translations$plezy3$en {
+	Translations$plezy3$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'S${season} E${episode}'
+	String episodeCode({required Object season, required Object episode}) => 'S${season} E${episode}';
+
+	/// en: '${code} · ${title}'
+	String episodeSubtitle({required Object code, required Object title}) => '${code} · ${title}';
+
+	/// en: '${number}. ${title}'
+	String episodeNumberTitle({required Object number, required Object title}) => '${number}. ${title}';
+
+	/// en: '-${remaining} · ${total}'
+	String remainingOfTotal({required Object remaining, required Object total}) => '-${remaining} · ${total}';
+
+	/// en: 'More'
+	String get more => 'More';
+
+	/// en: 'Profile'
+	String get profile => 'Profile';
+
+	/// en: 'View'
+	String get view => 'View';
+
+	/// en: 'No episodes'
+	String get noEpisodes => 'No episodes';
+
+	/// en: '${count} min'
+	String minutes({required Object count}) => '${count} min';
+}
+
 // Path: companionRemote
 class Translations$companionRemote$en {
 	Translations$companionRemote$en.internal(this._root);
@@ -8661,6 +8710,10 @@ extension on Translations {
 			'settings.supportDeveloperDescription' => 'Donate via Liberapay to fund development',
 			'settings.language' => 'Language',
 			'settings.theme' => 'Theme',
+			'settings.interfaceStyle' => 'Interface Style',
+			'settings.interfaceStyleDescription' => 'Classic, or the Plezy 3 look with its own dark theme. Applies straight away.',
+			'settings.interfaceStyleClassic' => 'Classic',
+			'settings.interfaceStylePlezy3' => 'Plezy 3',
 			'settings.appearance' => 'Appearance',
 			'settings.detailPage' => 'Detail Page',
 			'settings.themeSongsEnabled' => 'Play Theme Songs',
@@ -9001,12 +9054,12 @@ extension on Translations {
 			'settings.general' => 'General',
 			'settings.generalDescription' => 'Language, startup, and window behavior',
 			'settings.languageAndRegion' => 'Language & Region',
+			_ => null,
+		} ?? switch (path) {
 			'settings.startup' => 'Startup',
 			'settings.display' => 'Display',
 			'settings.libraryAndCards' => 'Library & Cards',
 			'settings.homeScreen' => 'Home Screen',
-			_ => null,
-		} ?? switch (path) {
 			'settings.navigation' => 'Navigation',
 			'settings.window' => 'Window',
 			'settings.liveTv' => 'Live TV',
@@ -9515,12 +9568,12 @@ extension on Translations {
 			'mpvConfig.presetName' => 'Preset Name',
 			'mpvConfig.presetNameHint' => 'Enter a name for this preset',
 			'mpvConfig.loadPreset' => 'Load',
+			_ => null,
+		} ?? switch (path) {
 			'mpvConfig.deletePreset' => 'Delete',
 			'mpvConfig.presetSaved' => 'Preset saved',
 			'mpvConfig.presetLoaded' => 'Preset loaded',
 			'mpvConfig.presetDeleted' => 'Preset deleted',
-			_ => null,
-		} ?? switch (path) {
 			'mpvConfig.confirmDeletePreset' => 'Are you sure you want to delete this preset?',
 			'mpvConfig.configPlaceholder' => 'gpu-api=vulkan\nhwdec=auto\n# comment',
 			'mpvConfig.lineHint' => 'option=value',
@@ -10029,12 +10082,12 @@ extension on Translations {
 			'explore.detail.recommendedByUsers' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Recommended by ${n} user', other: 'Recommended by ${n} users', ), 
 			'explore.detail.recommendedBy' => ({required Object who}) => 'Recommended by ${who}',
 			'explore.detail.favoritedBy' => ({required Object who}) => 'Favorited by ${who}',
+			_ => null,
+		} ?? switch (path) {
 			'explore.detail.unairedEpisodes' => ({required Object n}) => '${n} not aired yet',
 			'explore.detail.recommendedByPercent' => ({required Object percent}) => 'Recommended by ${percent} of viewers',
 			'explore.detail.relatedTitles' => 'Related titles',
 			'explore.detail.background' => 'Background',
-			_ => null,
-		} ?? switch (path) {
 			'explore.totalResults' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} result', other: '${n} results', ), 
 			'liveTv.title' => 'Live TV',
 			'liveTv.guide' => 'Guide',
@@ -10501,6 +10554,15 @@ extension on Translations {
 			'shaders.shaderImportFailed' => 'Failed to import shader',
 			'shaders.deleteShader' => 'Delete Shader',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Delete "${name}"?',
+			'plezy3.episodeCode' => ({required Object season, required Object episode}) => 'S${season} E${episode}',
+			'plezy3.episodeSubtitle' => ({required Object code, required Object title}) => '${code} · ${title}',
+			'plezy3.episodeNumberTitle' => ({required Object number, required Object title}) => '${number}. ${title}',
+			'plezy3.remainingOfTotal' => ({required Object remaining, required Object total}) => '-${remaining} · ${total}',
+			'plezy3.more' => 'More',
+			'plezy3.profile' => 'Profile',
+			'plezy3.view' => 'View',
+			'plezy3.noEpisodes' => 'No episodes',
+			'plezy3.minutes' => ({required Object count}) => '${count} min',
 			'companionRemote.title' => 'Companion Remote',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Connected to ${name}',
 			'companionRemote.unknownDevice' => 'Unknown Device',
@@ -10534,6 +10596,8 @@ extension on Translations {
 			'companionRemote.remote.disconnectConfirm' => 'Do you want to disconnect from the remote session?',
 			'companionRemote.remote.reconnecting' => 'Reconnecting...',
 			'companionRemote.remote.attemptOf' => ({required Object current}) => 'Attempt ${current} of 5',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.remote.retryNow' => 'Retry Now',
 			'companionRemote.remote.tabRemote' => 'Remote',
 			'companionRemote.remote.tabPlay' => 'Play',
@@ -10547,8 +10611,6 @@ extension on Translations {
 			'companionRemote.remote.tabSettings' => 'Settings',
 			'companionRemote.remote.previous' => 'Previous',
 			'companionRemote.remote.playPause' => 'Play/Pause',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.remote.next' => 'Next',
 			'companionRemote.remote.seekBack' => 'Seek Back',
 			'companionRemote.remote.stop' => 'Stop',

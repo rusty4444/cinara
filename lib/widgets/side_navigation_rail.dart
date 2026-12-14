@@ -22,6 +22,9 @@ import '../providers/libraries_provider.dart';
 import '../services/device_performance.dart';
 import '../services/music/music_playback_service.dart';
 import '../services/settings_service.dart';
+import '../skins/interface_style.dart';
+import '../skins/plezy3/plezy3_navigation_rail.dart';
+import '../skins/plezy3/plezy3_theme.dart';
 import '../utils/music_navigation.dart';
 import '../utils/content_utils.dart';
 import '../utils/platform_detector.dart';
@@ -464,7 +467,11 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   static Duration get expandDuration => DevicePerformance.reducedDuration(const Duration(milliseconds: 250));
   static const Curve expandCurve = Curves.easeInOutCubicEmphasized;
 
-  static double collapsedWidthForContext(BuildContext _) => PlatformDetector.isTV() ? tvCollapsedWidth : collapsedWidth;
+  static double collapsedWidthForContext(BuildContext context) => InterfaceStyle.of(context).isPlezy3
+      ? Plezy3Metrics.railCollapsedWidth
+      : PlatformDetector.isTV()
+      ? tvCollapsedWidth
+      : collapsedWidth;
 
   /// Edge padding around the item column; collapsed rails center their items
   /// (72px in the 80px desktop strip, 40px in the 48px TV strip).
@@ -873,6 +880,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
 
   @override
   Widget build(BuildContext context) {
+    if (InterfaceStyle.of(context).isPlezy3) return _buildPlezy3Rail(context);
     final t = tokens(context);
     final librariesProvider = context.watch<LibrariesProvider>();
     final hiddenLibrariesProvider = context.watch<HiddenLibrariesProvider>();
@@ -1152,6 +1160,94 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+
+  /// The Plezy 3 skin's rail (lib/skins/plezy3): icons only until focused or
+  /// hovered, libraries behind one entry (the library screen's top bar picks
+  /// among them) and Settings in the profile menu. Shares this state's focus
+  /// tracker so [focusActiveItem] and [focusHomeItem] keep working.
+  Widget _buildPlezy3Rail(BuildContext context) {
+    final strings = Translations.of(context);
+    final hiddenKeys = context.watch<HiddenLibrariesProvider>().hiddenLibraryKeys;
+    final visibleLibraries = context
+        .watch<LibrariesProvider>()
+        .libraries
+        .where((library) => !hiddenKeys.contains(library.globalKey))
+        .toList();
+    final hasLiveTv = context.watch<MultiServerProvider>().hasLiveTv;
+    final hasExploreSource = context.watch<CatalogSourcesProvider?>()?.hasAnySource ?? false;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        SettingsService.instance.listenable(SettingsService.showExploreTab),
+        SettingsService.instance.listenable(SettingsService.showWatchlistInSidebar),
+      ]),
+      builder: (context, _) {
+        final hasExplore = hasExploreSource && SettingsService.instance.read(SettingsService.showExploreTab);
+        final hasWatchlist = hasExploreSource && SettingsService.instance.read(SettingsService.showWatchlistInSidebar);
+        Plezy3RailDestination tab(String key, IconData icon, String label, NavigationTabId id) => Plezy3RailDestination(
+          id: key,
+          icon: icon,
+          label: label,
+          selected: widget.selectedTab == id,
+          onSelect: () => widget.onDestinationSelected(id),
+          focusNode: _focusTracker.get(key),
+        );
+        void openLibraries() {
+          final key =
+              visibleLibraries
+                  .where((library) => library.globalKey == widget.selectedLibraryKey)
+                  .firstOrNull
+                  ?.globalKey ??
+              visibleLibraries.firstOrNull?.globalKey;
+          if (key != null) {
+            widget.onLibrarySelected(key);
+          } else {
+            widget.onDestinationSelected(NavigationTabId.libraries);
+          }
+        }
+
+        final destinations = <Plezy3RailDestination>[
+          if (widget.isOfflineMode && widget.onReconnect != null)
+            Plezy3RailDestination(
+              id: _kReconnect,
+              icon: Symbols.wifi_rounded,
+              label: strings.common.reconnect,
+              selected: false,
+              onSelect: widget.onReconnect!,
+              focusNode: _focusTracker.get(_kReconnect),
+            ),
+          if (!widget.isOfflineMode) ...[
+            tab(_kHome, Symbols.home_rounded, strings.common.home, NavigationTabId.discover),
+            Plezy3RailDestination(
+              id: _kLibraries,
+              icon: Symbols.video_library_rounded,
+              label: strings.libraries.title,
+              selected: widget.selectedTab == NavigationTabId.libraries,
+              onSelect: openLibraries,
+              focusNode: _focusTracker.get(_kLibraries),
+            ),
+            if (hasLiveTv) tab('liveTv', Symbols.live_tv_rounded, strings.navigation.liveTv, NavigationTabId.liveTv),
+            if (hasWatchlist)
+              tab(_kWatchlist, Symbols.bookmark_rounded, strings.explore.rows.watchlist, NavigationTabId.watchlist),
+            if (hasExplore)
+              tab(_kExplore, Symbols.explore_rounded, strings.navigation.explore, NavigationTabId.explore),
+          ],
+          if (_showDownloads)
+            tab(_kDownloads, Symbols.download_rounded, strings.navigation.downloads, NavigationTabId.downloads),
+          if (!widget.isOfflineMode)
+            tab(_kSearch, Symbols.search_rounded, strings.common.search, NavigationTabId.search),
+        ];
+        return Plezy3NavigationRail(
+          destinations: destinations,
+          expanded: _shouldExpand,
+          expandedWidth: expandedWidth,
+          duration: expandDuration,
+          profileFocusNode: _focusTracker.get(_kSettings),
+          onOpenSettings: () => widget.onDestinationSelected(NavigationTabId.settings),
+          onNavigateRight: widget.onNavigateToContent,
         );
       },
     );

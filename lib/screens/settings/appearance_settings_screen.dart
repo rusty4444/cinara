@@ -10,6 +10,7 @@ import '../../providers/theme_provider.dart';
 import '../../services/settings_service.dart' hide ThemeMode;
 import '../../focus/focusable_slider.dart';
 import '../../services/device_performance.dart';
+import '../../skins/interface_style.dart';
 import '../../utils/platform_detector.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/focusable_list_tile.dart';
@@ -45,6 +46,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
           title: t.settings.display,
           children: [
             _themeSelector(),
+            _interfaceStyleSelector(),
             if (AppIconSetting.isShown(context)) const AppIconSetting(),
             if (PlatformDetector.isAutomotive()) _displayScaleSelector(),
             if (Platform.isAndroid) _visualEffectsSelector(context),
@@ -440,6 +442,26 @@ class AppearanceSettingsScreen extends StatelessWidget {
       },
     );
   }
+
+  // Classic or the Plezy 3 skin; InterfaceStyleScope swaps the skinned
+  // screens live and ThemeProvider repaints with the skin's own theme.
+  Widget _interfaceStyleSelector() => SettingSelectionTile<InterfaceStyle>(
+    pref: SettingsService.interfaceStyle,
+    icon: Symbols.style_rounded,
+    title: t.settings.interfaceStyle,
+    subtitleBuilder: (style) => switch (style) {
+      InterfaceStyle.classic => t.settings.interfaceStyleClassic,
+      InterfaceStyle.plezy3 => t.settings.interfaceStylePlezy3,
+    },
+    options: [
+      DialogOption(value: InterfaceStyle.classic, title: t.settings.interfaceStyleClassic),
+      DialogOption(
+        value: InterfaceStyle.plezy3,
+        title: t.settings.interfaceStylePlezy3,
+        subtitle: t.settings.interfaceStyleDescription,
+      ),
+    ],
+  );
 
   Widget _viewModeSelector() => SettingSegmentedTile<ViewMode>(
     pref: SettingsService.viewMode,
