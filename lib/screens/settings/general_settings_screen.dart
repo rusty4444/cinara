@@ -51,6 +51,12 @@ class GeneralSettingsScreen extends StatelessWidget {
                 title: t.settings.forceTvMode,
                 subtitle: t.settings.forceTvModeDescription,
               ),
+            SettingSwitchTile(
+              pref: SettingsService.keepKnownPlexServers,
+              icon: Symbols.cloud_off_rounded,
+              title: t.settings.keepKnownPlexServers,
+              subtitle: t.settings.keepKnownPlexServersDescription,
+            ),
           ],
         ),
 

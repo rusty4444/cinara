@@ -567,7 +567,17 @@
     "playerScopeTitle": "Per show or movie",
     "exportDialogTitle": "Export Plezy settings",
     "optimisticWatchActions": "Instant watch actions",
-    "optimisticWatchActionsDescription": "Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses"
+    "optimisticWatchActionsDescription": "Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses",
+    "tvBlurredRowsBackdrop": "Blurred Backdrop Behind Rows",
+    "tvBlurredRowsBackdropDescription": "Blur the spotlight artwork behind the rows on Home and in collections",
+    "tvCompactRows": "Compact TV Rows",
+    "tvCompactRowsDescription": "Use slightly smaller cards so one more fits in each row, and end long rows with View All",
+    "liveTvHeaderTimeControls": "Guide Time Controls in Header",
+    "liveTvHeaderTimeControlsDescription": "Show now, earlier, later and jump to time in the Live TV header",
+    "recentlyAddedNewestFirst": "Recently Added Newest First",
+    "recentlyAddedNewestFirstDescription": "Open View All for Recently Added rows sorted by date added, newest first",
+    "keepKnownPlexServers": "Keep Known Plex Servers",
+    "keepKnownPlexServersDescription": "When plex.tv can't be reached, keep using your known servers and their last connections"
   },
   "themeEditor": {
     "builtIn": "Built-in",
@@ -1308,7 +1318,8 @@
     "reasonNotFound": "the item is no longer on the server",
     "reasonServerError": "the server reported an error",
     "reasonCancelled": "the request was cancelled",
-    "reasonUnexpected": "an unexpected error occurred"
+    "reasonUnexpected": "an unexpected error occurred",
+    "needsSignIn": "Needs sign-in. This server no longer accepts your sign-in for ${context}."
   },
   "libraries": {
     "title": "Libraries",
@@ -1788,7 +1799,10 @@
     "failedToStartChannel": "Could not start the live channel",
     "failedToBuildStreamUrl": "Could not build the stream URL",
     "playbackStartFailed": "Couldn't start the channel: ${reason}",
-    "channelSwitchFailed": "Couldn't switch channel: ${reason}"
+    "channelSwitchFailed": "Couldn't switch channel: ${reason}",
+    "earlier": "Earlier",
+    "later": "Later",
+    "jumpToTime": "Jump to time"
   },
   "collections": {
     "title": "Collections",

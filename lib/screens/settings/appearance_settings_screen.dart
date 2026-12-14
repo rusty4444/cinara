@@ -106,6 +106,20 @@ class AppearanceSettingsScreen extends StatelessWidget {
               ),
             if (PlatformDetector.isTV())
               SettingSwitchTile(
+                pref: SettingsService.tvBlurredRowsBackdrop,
+                icon: Symbols.blur_on_rounded,
+                title: t.settings.tvBlurredRowsBackdrop,
+                subtitle: t.settings.tvBlurredRowsBackdropDescription,
+              ),
+            if (PlatformDetector.isTV())
+              SettingSwitchTile(
+                pref: SettingsService.tvCompactRows,
+                icon: Symbols.view_column_rounded,
+                title: t.settings.tvCompactRows,
+                subtitle: t.settings.tvCompactRowsDescription,
+              ),
+            if (PlatformDetector.isTV())
+              SettingSwitchTile(
                 pref: SettingsService.focusGlow,
                 icon: Symbols.lightbulb_rounded,
                 title: t.settings.focusGlow,
@@ -149,6 +163,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
               icon: Symbols.dns_rounded,
               title: t.settings.showServerNameOnHubs,
               subtitle: t.settings.showServerNameOnHubsDescription,
+            ),
+            SettingSwitchTile(
+              pref: SettingsService.recentlyAddedNewestFirst,
+              icon: Symbols.new_releases_rounded,
+              title: t.settings.recentlyAddedNewestFirst,
+              subtitle: t.settings.recentlyAddedNewestFirstDescription,
             ),
           ],
         ),
@@ -270,6 +290,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
               icon: Symbols.palette_rounded,
               title: t.settings.liveTvColourCodeGuide,
               subtitle: t.settings.liveTvColourCodeGuideDescription,
+            ),
+            SettingSwitchTile(
+              pref: SettingsService.liveTvHeaderTimeControls,
+              icon: Symbols.schedule_rounded,
+              title: t.settings.liveTvHeaderTimeControls,
+              subtitle: t.settings.liveTvHeaderTimeControlsDescription,
             ),
           ],
         ),

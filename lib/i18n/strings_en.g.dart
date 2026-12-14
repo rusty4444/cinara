@@ -1653,6 +1653,36 @@ class Translations$settings$en {
 
 	/// en: 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses'
 	String get optimisticWatchActionsDescription => 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses';
+
+	/// en: 'Blurred Backdrop Behind Rows'
+	String get tvBlurredRowsBackdrop => 'Blurred Backdrop Behind Rows';
+
+	/// en: 'Blur the spotlight artwork behind the rows on Home and in collections'
+	String get tvBlurredRowsBackdropDescription => 'Blur the spotlight artwork behind the rows on Home and in collections';
+
+	/// en: 'Compact TV Rows'
+	String get tvCompactRows => 'Compact TV Rows';
+
+	/// en: 'Use slightly smaller cards so one more fits in each row, and end long rows with View All'
+	String get tvCompactRowsDescription => 'Use slightly smaller cards so one more fits in each row, and end long rows with View All';
+
+	/// en: 'Guide Time Controls in Header'
+	String get liveTvHeaderTimeControls => 'Guide Time Controls in Header';
+
+	/// en: 'Show now, earlier, later and jump to time in the Live TV header'
+	String get liveTvHeaderTimeControlsDescription => 'Show now, earlier, later and jump to time in the Live TV header';
+
+	/// en: 'Recently Added Newest First'
+	String get recentlyAddedNewestFirst => 'Recently Added Newest First';
+
+	/// en: 'Open View All for Recently Added rows sorted by date added, newest first'
+	String get recentlyAddedNewestFirstDescription => 'Open View All for Recently Added rows sorted by date added, newest first';
+
+	/// en: 'Keep Known Plex Servers'
+	String get keepKnownPlexServers => 'Keep Known Plex Servers';
+
+	/// en: 'When plex.tv can't be reached, keep using your known servers and their last connections'
+	String get keepKnownPlexServersDescription => 'When plex.tv can\'t be reached, keep using your known servers and their last connections';
 }
 
 // Path: themeEditor
@@ -3616,6 +3646,9 @@ class Translations$errors$en {
 
 	/// en: 'an unexpected error occurred'
 	String get reasonUnexpected => 'an unexpected error occurred';
+
+	/// en: 'Needs sign-in. This server no longer accepts your sign-in for ${context}.'
+	String needsSignIn({required Object context}) => 'Needs sign-in. This server no longer accepts your sign-in for ${context}.';
 }
 
 // Path: libraries
@@ -4369,6 +4402,15 @@ class Translations$liveTv$en {
 
 	/// en: 'Couldn't switch channel: ${reason}'
 	String channelSwitchFailed({required Object reason}) => 'Couldn\'t switch channel: ${reason}';
+
+	/// en: 'Earlier'
+	String get earlier => 'Earlier';
+
+	/// en: 'Later'
+	String get later => 'Later';
+
+	/// en: 'Jump to time'
+	String get jumpToTime => 'Jump to time';
 }
 
 // Path: collections
@@ -8999,6 +9041,16 @@ extension on Translations {
 			'settings.exportDialogTitle' => 'Export Plezy settings',
 			'settings.optimisticWatchActions' => 'Instant watch actions',
 			'settings.optimisticWatchActionsDescription' => 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses',
+			'settings.tvBlurredRowsBackdrop' => 'Blurred Backdrop Behind Rows',
+			'settings.tvBlurredRowsBackdropDescription' => 'Blur the spotlight artwork behind the rows on Home and in collections',
+			'settings.tvCompactRows' => 'Compact TV Rows',
+			'settings.tvCompactRowsDescription' => 'Use slightly smaller cards so one more fits in each row, and end long rows with View All',
+			'settings.liveTvHeaderTimeControls' => 'Guide Time Controls in Header',
+			'settings.liveTvHeaderTimeControlsDescription' => 'Show now, earlier, later and jump to time in the Live TV header',
+			'settings.recentlyAddedNewestFirst' => 'Recently Added Newest First',
+			'settings.recentlyAddedNewestFirstDescription' => 'Open View All for Recently Added rows sorted by date added, newest first',
+			'settings.keepKnownPlexServers' => 'Keep Known Plex Servers',
+			'settings.keepKnownPlexServersDescription' => 'When plex.tv can\'t be reached, keep using your known servers and their last connections',
 			'themeEditor.builtIn' => 'Built-in',
 			'themeEditor.presets' => 'Presets',
 			'themeEditor.custom' => 'Custom',
@@ -9467,6 +9519,8 @@ extension on Translations {
 			'mpvConfig.presetSaved' => 'Preset saved',
 			'mpvConfig.presetLoaded' => 'Preset loaded',
 			'mpvConfig.presetDeleted' => 'Preset deleted',
+			_ => null,
+		} ?? switch (path) {
 			'mpvConfig.confirmDeletePreset' => 'Are you sure you want to delete this preset?',
 			'mpvConfig.configPlaceholder' => 'gpu-api=vulkan\nhwdec=auto\n# comment',
 			'mpvConfig.lineHint' => 'option=value',
@@ -9477,8 +9531,6 @@ extension on Translations {
 			'profiles.addPlezyProfile' => 'Add Plezy profile',
 			'profiles.switchingProfile' => 'Switching profile…',
 			'profiles.deleteThisProfileTitle' => 'Delete this profile?',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.deleteThisProfileMessage' => ({required Object displayName}) => 'Remove ${displayName}. Connections aren\'t affected.',
 			'profiles.active' => 'Active',
 			'profiles.manage' => 'Manage',
@@ -9666,6 +9718,7 @@ extension on Translations {
 			'errors.reasonServerError' => 'the server reported an error',
 			'errors.reasonCancelled' => 'the request was cancelled',
 			'errors.reasonUnexpected' => 'an unexpected error occurred',
+			'errors.needsSignIn' => ({required Object context}) => 'Needs sign-in. This server no longer accepts your sign-in for ${context}.',
 			'libraries.title' => 'Libraries',
 			'libraries.fallbackTitle' => 'Library',
 			'libraries.scanLibraryFiles' => 'Scan Library Files',
@@ -9980,6 +10033,8 @@ extension on Translations {
 			'explore.detail.recommendedByPercent' => ({required Object percent}) => 'Recommended by ${percent} of viewers',
 			'explore.detail.relatedTitles' => 'Related titles',
 			'explore.detail.background' => 'Background',
+			_ => null,
+		} ?? switch (path) {
 			'explore.totalResults' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} result', other: '${n} results', ), 
 			'liveTv.title' => 'Live TV',
 			'liveTv.guide' => 'Guide',
@@ -9991,8 +10046,6 @@ extension on Translations {
 			'liveTv.liveStreamFailed' => 'Live stream failed',
 			'liveTv.unknownProgram' => 'Unknown Program',
 			'liveTv.unknownHub' => 'Unknown',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.unknownError' => 'Unknown error',
 			'liveTv.channelNumber' => ({required Object number}) => 'Channel ${number}',
 			'liveTv.unknownChannel' => 'Unknown channel',
@@ -10081,6 +10134,9 @@ extension on Translations {
 			'liveTv.failedToBuildStreamUrl' => 'Could not build the stream URL',
 			'liveTv.playbackStartFailed' => ({required Object reason}) => 'Couldn\'t start the channel: ${reason}',
 			'liveTv.channelSwitchFailed' => ({required Object reason}) => 'Couldn\'t switch channel: ${reason}',
+			'liveTv.earlier' => 'Earlier',
+			'liveTv.later' => 'Later',
+			'liveTv.jumpToTime' => 'Jump to time',
 			'collections.title' => 'Collections',
 			'collections.collection' => 'Collection',
 			'collections.empty' => 'Collection is empty',
@@ -10491,6 +10547,8 @@ extension on Translations {
 			'companionRemote.remote.tabSettings' => 'Settings',
 			'companionRemote.remote.previous' => 'Previous',
 			'companionRemote.remote.playPause' => 'Play/Pause',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.remote.next' => 'Next',
 			'companionRemote.remote.seekBack' => 'Seek Back',
 			'companionRemote.remote.stop' => 'Stop',
@@ -10505,8 +10563,6 @@ extension on Translations {
 			'companionRemote.errors.noNetworkInterface' => 'No network interface found',
 			'companionRemote.errors.authenticationFailed' => 'Authentication failed',
 			'companionRemote.errors.serverStartFailed' => ({required Object error}) => 'Failed to start remote server: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.errors.commandFailed' => ({required Object error}) => 'Failed to send remote command: ${error}',
 			'companionRemote.errors.joinTimedOut' => 'Timed out joining session',
 			'companionRemote.errors.failedToConnectAnyAddress' => 'Failed to connect to any address',

@@ -11,6 +11,7 @@ import '../services/plex_client.dart';
 import '../services/data_aggregation_service.dart';
 import '../services/multi_server_manager.dart';
 import '../utils/app_logger.dart';
+import '../profiles/plex_known_servers.dart';
 
 /// Cached info about a DVR-enabled server
 class LiveTvServerInfo {
@@ -150,6 +151,7 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
   }
 
   MultiServerProvider(this._serverManager, this._aggregationService) {
+    SignInRejectionReporter.install(_recheckAfterSignInRejection);
     // Listen to server status changes
     _statusSubscription = _serverManager.statusStream.listen((_) {
       _promoteOnlineExpectedServers();
@@ -368,9 +370,14 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
     return error.isTransient || status != null && status >= 500;
   }
 
+  /// A browse request was refused with 401: the health probe marks the
+  /// server "Needs sign-in" (auth error), which raises the sign-in banner.
+  void _recheckAfterSignInRejection() => unawaited(checkServerHealth());
+
   @override
   void dispose() {
     ++_liveTvCheckGeneration;
+    SignInRejectionReporter.uninstall(_recheckAfterSignInRejection);
     _statusSubscription?.cancel();
     super.dispose();
   }

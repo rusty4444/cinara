@@ -30,6 +30,7 @@ import '../../widgets/focusable_tab_chip.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../libraries/state_messages.dart';
 import 'guide_search_sheet.dart';
+import 'guide_header_controls.dart';
 import 'live_tv_server_iteration.dart';
 import 'reorder_favorites_sheet.dart';
 import 'tabs/guide_tab.dart';
@@ -54,6 +55,11 @@ class _LiveTvScreenState extends State<LiveTvScreen>
   final _whatsOnTabFocusNode = FocusNode(debugLabel: 'tab_chip_whats_on');
   final _recordingsTabFocusNode = FocusNode(debugLabel: 'tab_chip_recordings');
   final _guideTabKey = GlobalKey<GuideTabState>();
+
+  /// Receives the guide's time controls for the header (side-navigation
+  /// layouts). Not disposed here: the guide withdraws its controls a frame
+  /// after it unmounts, which can land after this state is gone.
+  final _guideHeaderSlot = GuideHeaderControlsSlot();
   final _whatsOnTabKey = GlobalKey<WhatsOnTabState>();
   final _recordingsTabKey = GlobalKey<RecordingsTabState>();
 
@@ -785,6 +791,7 @@ class _LiveTvScreenState extends State<LiveTvScreen>
       appBar: AppBar(
         title: useSideNav ? TabChipStrip(children: _buildTabChipItems()) : Text(t.liveTv.title),
         actions: DesktopAppBarHelper.buildAdjustedActions([
+          if (useSideNav && _currentTab == LiveTvTab.guide) GuideHeaderControlsHost(slot: _guideHeaderSlot),
           FocusableActionBar(
             key: _actionBarKey,
             onNavigateLeft: () => getTabChipFocusNode(tabCount - 1).requestFocus(),
@@ -853,6 +860,7 @@ class _LiveTvScreenState extends State<LiveTvScreen>
                 onToggleFavorite: _toggleFavorite,
                 onNavigateUp: focusTabBar,
                 onBack: onTabBarBack,
+                headerControlsSlot: PlatformDetector.shouldUseSideNavigation(context) ? _guideHeaderSlot : null,
               ),
       LiveTvTab.whatsOn => WhatsOnTab(
         key: _whatsOnTabKey,

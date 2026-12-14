@@ -23,6 +23,7 @@ import '../../../providers/multi_server_provider.dart';
 import '../../../media/media_server_client.dart';
 import '../../../theme/mono_tokens.dart';
 import '../../../utils/app_logger.dart';
+import '../guide_header_controls.dart';
 import '../live_tv_actions_mixin.dart';
 import '../live_tv_refresh_mixin.dart';
 import '../live_tv_server_iteration.dart';
@@ -46,6 +47,10 @@ class GuideTab extends StatefulWidget {
   final VoidCallback? onNavigateUp;
   final VoidCallback? onBack;
 
+  /// When set (and the "Guide time controls in header" setting is on), the
+  /// time controls render in the Live TV header instead of above the grid.
+  final GuideHeaderControlsSlot? headerControlsSlot;
+
   const GuideTab({
     super.key,
     required this.channels,
@@ -53,6 +58,7 @@ class GuideTab extends StatefulWidget {
     this.onToggleFavorite,
     this.onNavigateUp,
     this.onBack,
+    this.headerControlsSlot,
   });
 
   @override
@@ -156,6 +162,15 @@ class GuideTabState extends State<GuideTab>
 
   final _selectLongPressController = DpadSelectLongPressController();
   final _dayPickerKey = GlobalKey();
+  // A separate key for the header copy, so the inline and header pickers can
+  // briefly coexist while the setting flips without a duplicate GlobalKey.
+  final _headerDayPickerKey = GlobalKey();
+
+  /// Bumped when the header copy of the time controls must redraw.
+  final ValueNotifier<int> _headerRevision = ValueNotifier(0);
+  GuideHeaderControls? _publishedHeaderControls;
+  DateTime? _headerWindowKey;
+  bool _buildingHeaderControls = false;
 
   // Stale-window catch-up state (#1297). The grid window is only auto
   // re-anchored when it was live-anchored and has drifted fully into the
@@ -166,14 +181,19 @@ class GuideTabState extends State<GuideTab>
   // Focus state
   final FocusNode _guideFocusNode = FocusNode(debugLabel: 'guide_tab');
   _GuideZone _focusZone = _GuideZone.timeNav;
-  int _timeNavIndex = 1; // 0=left arrow, 1=day picker, 2=right arrow
+  // Time controls, left to right: earlier, now, day/time picker, later.
+  static const _navEarlier = 0;
+  static const _navNow = 1;
+  static const _navJump = 2;
+  static const _navLater = 3;
+  int _timeNavIndex = _navJump;
   int _gridChannelIndex = 0;
   int _gridColumn = 0; // 0=channel, 1=program
   bool _hasFocus = false;
   final ValueNotifier<_GuideFocusSnapshot> _focusSnapshot = ValueNotifier((
     hasFocus: false,
     zone: _GuideZone.timeNav,
-    timeNavIndex: 1,
+    timeNavIndex: _navJump,
     channelIndex: 0,
     gridColumn: 0,
     program: null,
@@ -207,7 +227,7 @@ class GuideTabState extends State<GuideTab>
         _focusedProgram = null;
       } else {
         _focusZone = _GuideZone.timeNav;
-        _timeNavIndex = 1;
+        _timeNavIndex = _navJump;
       }
     });
   }
@@ -358,7 +378,25 @@ class GuideTabState extends State<GuideTab>
     _headerHorizontalController.dispose();
     _gridHorizontalController.dispose();
     _channelVerticalController.dispose();
-    _focusSnapshot.dispose();
+    // The header slot belongs to another subtree: withdraw the controls (and
+    // release their notifier) after this frame, never while the tree is locked.
+    final slot = widget.headerControlsSlot;
+    final published = _publishedHeaderControls;
+    final headerRevision = _headerRevision;
+    final focusSnapshot = _focusSnapshot;
+    if (published == null) {
+      headerRevision.dispose();
+      focusSnapshot.dispose();
+      super.dispose();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (slot != null && identical(slot.value, published)) slot.value = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        headerRevision.dispose();
+        focusSnapshot.dispose();
+      });
+    });
     super.dispose();
   }
 
@@ -865,7 +903,7 @@ class GuideTabState extends State<GuideTab>
         if (event is KeyUpEvent) {
           _updateFocus(() {
             _focusZone = _GuideZone.timeNav;
-            _timeNavIndex = 1;
+            _timeNavIndex = _navJump;
           });
         }
         return KeyEventResult.handled;
@@ -900,7 +938,7 @@ class GuideTabState extends State<GuideTab>
       return KeyEventResult.handled;
     }
     if (key.isRightKey) {
-      if (_timeNavIndex < 2) _updateFocus(() => _timeNavIndex++);
+      if (_timeNavIndex < _navLater) _updateFocus(() => _timeNavIndex++);
       return KeyEventResult.handled;
     }
     if (key.isDownKey) {
@@ -920,14 +958,16 @@ class GuideTabState extends State<GuideTab>
     }
     if (key.isSelectKey) {
       switch (_timeNavIndex) {
-        case 0:
+        case _navEarlier:
           _shiftTimeRange(-2);
-        case 1:
+        case _navNow:
+          _jumpToNow();
+        case _navJump:
           // The menu takes focus; suppress the in-flight SELECT key-up so the
           // press that opened it cannot also activate the first menu item.
           SelectKeyUpSuppressor.suppressSelectUntilKeyUp();
           _showDayPicker();
-        case 2:
+        case _navLater:
           _shiftTimeRange(2);
       }
       return KeyEventResult.handled;
@@ -945,7 +985,7 @@ class GuideTabState extends State<GuideTab>
       if (key.isUpKey && position <= 0) {
         _updateFocus(() {
           _focusZone = _GuideZone.timeNav;
-          _timeNavIndex = 1;
+          _timeNavIndex = _navJump;
         });
       } else if (key.isUpKey || (position != -1 && position < order.length - 1)) {
         _updateFocus(() {
@@ -1130,6 +1170,7 @@ class GuideTabState extends State<GuideTab>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    _syncHeaderControls();
 
     // Full-screen spinner only before the first window has loaded. In-session
     // window reloads keep the grid mounted (so the day/time pickers and the
@@ -1165,7 +1206,7 @@ class GuideTabState extends State<GuideTab>
     final rows = _guideRows;
     return Column(
       children: [
-        _buildTimeNavigation(theme),
+        if (!_usesHeaderControls) _buildTimeNavigation(theme),
         Expanded(
           child: ListenableBuilder(
             listenable: _gridHorizontalController,
@@ -1272,26 +1313,53 @@ class GuideTabState extends State<GuideTab>
     );
   }
 
+  /// One "now" line over every channel's programmes (drawn above the
+  /// grid, not per row), with a marker in the time header. Hidden when now
+  /// is outside the window or scrolled behind the channel column.
   Widget _buildNowIndicatorOverlay(ThemeData _) {
-    final now = DateTime.now();
-    if (now.isBefore(_gridStart) || now.isAfter(_gridEnd)) {
-      return const SizedBox.shrink();
-    }
-    final minutesSinceStart = now.difference(_gridStart).inMinutes.toDouble();
-    final nowOffset = (minutesSinceStart / _minutesPerSlot) * _slotWidth;
-    final scrollOffset = _gridHorizontalController.hasClients ? _gridHorizontalController.offset : 0.0;
-    final left = _channelColumnWidth + nowOffset - scrollOffset;
-
-    // Hide when scrolled behind the channel column
-    if (left < _channelColumnWidth) return const SizedBox.shrink();
+    final left = guideNowLineLeft(
+      now: DateTime.now(),
+      gridStart: _gridStart,
+      gridEnd: _gridEnd,
+      minutesPerSlot: _minutesPerSlot,
+      slotWidth: _slotWidth,
+      scrollOffset: _gridHorizontalController.hasClients ? _gridHorizontalController.offset : 0.0,
+      channelColumnWidth: _channelColumnWidth,
+    );
+    if (left == null) return const SizedBox.shrink();
 
     final gridHeight = _timeHeaderHeight + _guideContentHeight(_guideRows);
+    const markerSize = 8.0;
 
     return Positioned(
-      left: left,
+      key: const ValueKey('guide_now_line'),
+      left: left - (markerSize / 2),
       top: 0,
+      width: markerSize,
       height: gridHeight,
-      child: IgnorePointer(child: Container(width: 2, color: Colors.red)),
+      child: IgnorePointer(
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: (markerSize - 2) / 2,
+              width: 2,
+              child: const ColoredBox(color: Colors.red),
+            ),
+            const Positioned(
+              top: _timeHeaderHeight - markerSize,
+              child: SizedBox.square(
+                dimension: markerSize,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1317,7 +1385,8 @@ class GuideTabState extends State<GuideTab>
   ];
 
   Rect? _menuAnchorRect() {
-    final renderBox = _dayPickerKey.currentContext?.findRenderObject() as RenderBox?;
+    final anchorContext = _dayPickerKey.currentContext ?? _headerDayPickerKey.currentContext;
+    final renderBox = anchorContext?.findRenderObject() as RenderBox?;
     if (renderBox == null) return null;
 
     final buttonPos = renderBox.localToGlobal(Offset.zero);
@@ -1437,65 +1506,146 @@ class GuideTabState extends State<GuideTab>
   }
 
   Widget _buildTimeNavigation(ThemeData theme) {
-    final timeLabel = formatClockTime(_gridStart, is24Hour: MediaQuery.alwaysUse24HourFormatOf(context));
-    final dayLabel = _dayLabel(_gridStart);
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Row(
         children: [
-          _timeNavFocusWrap(
-            index: 0,
-            child: IconButton(
-              icon: const AppIcon(Symbols.chevron_left_rounded),
-              onPressed: () => _shiftTimeRange(-2),
-              iconSize: 20,
-              visualDensity: VisualDensity.compact,
-            ),
-          ),
+          _earlierButton(),
           Expanded(
             child: Row(
               mainAxisAlignment: .center,
-              children: [
-                _timeNavFocusWrap(
-                  index: 1,
-                  child: ClickableCursor(
-                    child: GestureDetector(
-                      key: _dayPickerKey,
-                      onTap: _showDayPicker,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: tokens(context).text.withValues(alpha: 0.08),
-                          borderRadius: const BorderRadius.all(Radius.circular(MonoTokens.radiusFull)),
-                        ),
-                        child: Row(
-                          mainAxisSize: .min,
-                          children: [
-                            Text(dayLabel, style: theme.textTheme.labelLarge),
-                            const SizedBox(width: 2),
-                            AppIcon(Symbols.arrow_drop_down_rounded, size: 18, color: theme.colorScheme.onSurface),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(timeLabel, style: theme.textTheme.labelLarge),
-              ],
+              children: [_nowButton(theme), const SizedBox(width: 8), _dayTimePicker(theme)],
             ),
           ),
-          _timeNavFocusWrap(
-            index: 2,
-            child: IconButton(
-              icon: const AppIcon(Symbols.chevron_right_rounded),
-              onPressed: () => _shiftTimeRange(2),
-              iconSize: 20,
-              visualDensity: VisualDensity.compact,
-            ),
-          ),
+          _laterButton(),
         ],
+      ),
+    );
+  }
+
+  /// The same controls, compact, for the Live TV header.
+  Widget _buildHeaderTimeControls(BuildContext context) {
+    if (!mounted) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    _buildingHeaderControls = true;
+    try {
+      return Row(
+        mainAxisSize: .min,
+        children: [
+          _earlierButton(),
+          _nowButton(theme),
+          const SizedBox(width: 6),
+          _dayTimePicker(theme),
+          _laterButton(),
+          const SizedBox(width: 8),
+        ],
+      );
+    } finally {
+      _buildingHeaderControls = false;
+    }
+  }
+
+  bool get _usesHeaderControls => guideUsesHeaderControls(
+    hasSlot: widget.headerControlsSlot != null,
+    settingEnabled: liveTvHeaderTimeControlsEnabled(),
+  );
+
+  /// Publishes (or withdraws) the header copy of the time controls after
+  /// this frame, and redraws it when the window moved. Post-frame because
+  /// the header is another subtree and must not be dirtied mid-build.
+  void _syncHeaderControls() {
+    final slot = widget.headerControlsSlot;
+    final wantHeader = _usesHeaderControls;
+    final windowKey = _gridStart;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (wantHeader && slot != null) {
+        if (_publishedHeaderControls == null || !identical(slot.value, _publishedHeaderControls)) {
+          _publishedHeaderControls = GuideHeaderControls(
+            listenable: _headerRevision,
+            builder: _buildHeaderTimeControls,
+          );
+          slot.value = _publishedHeaderControls;
+          appLogger.i('Live TV header: guide time controls moved into the screen header');
+        } else if (_headerWindowKey != windowKey) {
+          _headerRevision.value++;
+        }
+        _headerWindowKey = windowKey;
+      } else if (_publishedHeaderControls != null) {
+        if (slot != null && identical(slot.value, _publishedHeaderControls)) slot.value = null;
+        _publishedHeaderControls = null;
+        appLogger.i('Live TV header: guide time controls back above the grid');
+      }
+    });
+  }
+
+  Widget _earlierButton() => _timeNavFocusWrap(
+    index: _navEarlier,
+    child: IconButton(
+      icon: const AppIcon(Symbols.chevron_left_rounded),
+      tooltip: t.liveTv.earlier,
+      onPressed: () => _shiftTimeRange(-2),
+      iconSize: 20,
+      visualDensity: VisualDensity.compact,
+    ),
+  );
+
+  Widget _laterButton() => _timeNavFocusWrap(
+    index: _navLater,
+    child: IconButton(
+      icon: const AppIcon(Symbols.chevron_right_rounded),
+      tooltip: t.liveTv.later,
+      onPressed: () => _shiftTimeRange(2),
+      iconSize: 20,
+      visualDensity: VisualDensity.compact,
+    ),
+  );
+
+  Widget _timePill({required Widget child}) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: tokens(context).text.withValues(alpha: 0.08),
+      borderRadius: const BorderRadius.all(Radius.circular(MonoTokens.radiusFull)),
+    ),
+    child: child,
+  );
+
+  Widget _nowButton(ThemeData theme) => _timeNavFocusWrap(
+    index: _navNow,
+    child: ClickableCursor(
+      child: GestureDetector(
+        key: const ValueKey('guide_now_button'),
+        onTap: _jumpToNow,
+        child: _timePill(child: Text(t.liveTv.now, style: theme.textTheme.labelLarge)),
+      ),
+    ),
+  );
+
+  Widget _dayTimePicker(ThemeData theme) {
+    final timeLabel = formatClockTime(_gridStart, is24Hour: MediaQuery.alwaysUse24HourFormatOf(context));
+    final dayLabel = _dayLabel(_gridStart);
+    return _timeNavFocusWrap(
+      index: _navJump,
+      child: Tooltip(
+        message: t.liveTv.jumpToTime,
+        child: ClickableCursor(
+          child: GestureDetector(
+            key: _buildingHeaderControls ? _headerDayPickerKey : _dayPickerKey,
+            onTap: _showDayPicker,
+            child: _timePill(
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  Text(dayLabel, style: theme.textTheme.labelLarge),
+                  const SizedBox(width: 2),
+                  AppIcon(Symbols.arrow_drop_down_rounded, size: 18, color: theme.colorScheme.onSurface),
+                  const SizedBox(width: 6),
+                  Text(timeLabel, style: theme.textTheme.labelLarge),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

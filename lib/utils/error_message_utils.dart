@@ -1,5 +1,6 @@
 import '../exceptions/media_server_exceptions.dart';
 import '../i18n/strings.g.dart';
+import '../profiles/plex_known_servers.dart';
 import '../services/playback_initialization_types.dart';
 import 'app_logger.dart';
 
@@ -9,6 +10,9 @@ import 'app_logger.dart';
 /// [localizedLoadErrorText] there instead.
 String localizedLoadErrorMessage(Object error, StackTrace stackTrace, {required String context}) {
   appLogger.e('Error loading $context', error: error, stackTrace: stackTrace);
+  // A server refusing the sign-in mid-browse: re-check server health so it
+  // is marked "Needs sign-in" and the sign-in-again banner appears.
+  if (isSignInRejection(error) && keepKnownPlexServersEnabled()) SignInRejectionReporter.report();
   return localizedLoadErrorText(error, context: context);
 }
 
@@ -16,6 +20,7 @@ String localizedLoadErrorMessage(Object error, StackTrace stackTrace, {required 
 ///
 /// The returned text never includes exception or server response content.
 String localizedLoadErrorText(Object error, {required String context}) {
+  if (isSignInRejection(error) && keepKnownPlexServersEnabled()) return t.errors.needsSignIn(context: context);
   if (error is MediaServerHttpException) {
     switch (error.type) {
       case MediaServerHttpErrorType.connectionTimeout:

@@ -191,6 +191,9 @@ void main() {
       fullCardLayout: settings.read(SettingsService.tvFullCardLayout),
       tallPosterScale: TvBrowseRailLayout.compactTallPosterScale,
       widePosterScale: TvBrowseRailLayout.compactEpisodeThumbnailScale,
+      extraVisibleCards: TvBrowseRailLayout.extraVisibleCardsFor(
+        compactRows: settings.read(SettingsService.tvCompactRows),
+      ),
     );
     final minimumSpotlightBottom = railHeight + (8 * scale);
     final baseSpotlightBottom = (720 * 0.48).clamp(160.0, 820.0).toDouble();

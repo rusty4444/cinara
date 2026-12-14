@@ -3,7 +3,6 @@ import '../media/catalog_item_ref.dart';
 import '../media/ids.dart';
 
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import '../media/library_query.dart';
 import '../media/media_hub.dart';
 import '../media/media_item.dart';
@@ -28,7 +27,8 @@ import '../focus/focusable_action_bar.dart';
 import '../focus/key_event_utils.dart';
 import '../mixins/grid_focus_node_mixin.dart';
 import '../mixins/paginated_item_loader.dart';
-import 'libraries/sort_bottom_sheet.dart';
+import '../widgets/anchored_option_menus.dart';
+import '../widgets/sort_control.dart';
 import 'libraries/content_state_builder.dart';
 import '../mixins/refreshable.dart';
 import '../i18n/strings.g.dart';
@@ -85,10 +85,13 @@ class _HubDetailScreenState extends State<HubDetailScreen>
   @override
   bool get hasItems => _filteredItems.isNotEmpty;
 
+  /// Anchors the sort popup on pointer platforms.
+  final GlobalKey _sortControlKey = GlobalKey(debugLabel: 'hub_detail_sort_control');
+
   @override
   List<FocusableAction> getAppBarActions() {
     return [
-      FocusableAction(icon: Symbols.swap_vert_rounded, tooltip: t.libraries.sort, onPressed: _showSortBottomSheet),
+      sortControlAction(anchorKey: _sortControlKey, selectedSort: _selectedSort, onPressed: _showSortBottomSheet),
     ];
   }
 
@@ -156,9 +159,21 @@ class _HubDetailScreenState extends State<HubDetailScreen>
       for (final sort in sorts)
         if (_comparatorFor(sort.key) != null) sort,
     ];
+    final options = supported.isNotEmpty ? supported : _getDefaultSortOptions();
+    final initial = _selectedSort == null
+        ? initialViewAllSort(hub: widget.hub, sortOptions: options, newestFirst: recentlyAddedNewestFirstEnabled())
+        : null;
     setState(() {
-      _sortOptions = supported.isNotEmpty ? supported : _getDefaultSortOptions();
+      _sortOptions = options;
+      if (initial != null) {
+        _selectedSort = initial.sort;
+        _isSortDescending = initial.descending;
+      }
     });
+    if (initial != null) {
+      appLogger.d('View All: ${widget.hub.id} opens newest first (Date Added)');
+      _applySort();
+    }
   }
 
   /// Catalog hubs (Explore View All) hold synthesized items with no library
@@ -208,51 +223,34 @@ class _HubDetailScreenState extends State<HubDetailScreen>
       final selectedSort = _selectedSort;
       if (selectedSort != null) {
         final compare = _comparatorFor(selectedSort.key) ?? _comparatorFor('titleSort')!;
-        _filteredItems.sort((a, b) => _isSortDescending ? compare(b, a) : compare(a, b));
+        // Stable: equal keys (items without the field) keep server order.
+        final serverOrder = {for (var i = 0; i < _items.length; i++) _items[i].globalKey: i};
+        _filteredItems.sort((a, b) {
+          final byField = _isSortDescending ? compare(b, a) : compare(a, b);
+          if (byField != 0) return byField;
+          return (serverOrder[a.globalKey] ?? 0).compareTo(serverOrder[b.globalKey] ?? 0);
+        });
       }
     });
     _remapFocusToFocusedItem();
   }
 
-  void _showSortBottomSheet() {
-    final overlayContext = _overlayChildKey.currentContext ?? context;
-    MediaSort? pendingSort = _selectedSort;
-    bool pendingDescending = _isSortDescending;
-    bool pendingCleared = false;
-    OverlaySheetController.of(overlayContext)
-        .show(
-          builder: (context) => SortBottomSheet(
-            sortOptions: _sortOptions,
-            selectedSort: _selectedSort,
-            isSortDescending: _isSortDescending,
-            onSortChanged: (sort, descending) {
-              pendingSort = sort;
-              pendingDescending = descending;
-              pendingCleared = false;
-            },
-            onClear: () {
-              pendingSort = null;
-              pendingDescending = false;
-              pendingCleared = true;
-            },
-          ),
-        )
-        .then((_) {
-          if (!mounted) return;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            if (pendingCleared) {
-              _selectedSort = null;
-              _isSortDescending = false;
-              _applySort();
-            } else if (pendingSort != null &&
-                (pendingSort!.key != _selectedSort?.key || pendingDescending != _isSortDescending)) {
-              _selectedSort = pendingSort;
-              _isSortDescending = pendingDescending;
-              _applySort();
-            }
-          });
-        });
+  /// The shared sort control ([showSortControl]), as in library browsing.
+  Future<void> _showSortBottomSheet() async {
+    if (_sortOptions.isEmpty) return;
+    final result = await showSortControl(
+      context,
+      anchorRect: chipAnchorRect(_sortControlKey),
+      openSheet: (builder) =>
+          OverlaySheetController.of(_overlayChildKey.currentContext ?? context).show(builder: builder),
+      sortOptions: _sortOptions,
+      selectedSort: _selectedSort,
+      isSortDescending: _isSortDescending,
+    );
+    if (!mounted || result == null) return;
+    _selectedSort = result.cleared ? null : result.sort;
+    _isSortDescending = result.cleared ? false : result.descending;
+    _applySort();
   }
 
   bool _shouldUsePaginatedLoader(MediaServerClient client) =>
