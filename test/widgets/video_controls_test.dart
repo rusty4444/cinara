@@ -2309,7 +2309,7 @@ void main() {
         ),
       );
 
-      expect(find.text('+45.0s'), findsOneWidget);
+      expect(find.text(t.videoSettings.syncLater(seconds: '45.0')), findsOneWidget);
       expect(tester.widget<Slider>(find.byType(Slider)).value, 10000);
     });
   });

@@ -1704,9 +1704,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'catalog_overview');
 
+    // On TV, select opens the full overview in a side panel; Back closes it
+    // and hands focus back to the overview.
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Closing line'), findsOneWidget, reason: 'select expands the collapsed overview');
+    expect(find.textContaining('Closing line'), findsOneWidget, reason: 'select shows the full overview');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'catalog_overview');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
