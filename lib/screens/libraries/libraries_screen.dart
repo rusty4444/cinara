@@ -39,6 +39,8 @@ import 'tabs/library_collections_tab.dart';
 import 'tabs/library_genres_tab.dart';
 import 'tabs/library_playlists_tab.dart';
 import 'tabs/base_library_tab.dart';
+import '../../skins/interface_style.dart';
+import '../../skins/plezy3/plezy3_library_bar.dart';
 
 enum LibraryTabType { recommended, browse, collections, playlists, genres }
 
@@ -759,6 +761,10 @@ class _LibrariesScreenState extends State<LibrariesScreen>
       return Text(t.libraries.title);
     }
 
+    if (InterfaceStyle.of(context).isPlezy3 && PlatformDetector.shouldUseSideNavigation(context)) {
+      return _buildPlezy3LibraryBar(visibleLibraries, selectedLibrary, groupByServer: groupByServer);
+    }
+
     // On desktop/TV with side nav, show tabs in app bar (library name is in side nav)
     if (PlatformDetector.shouldUseSideNavigation(context)) {
       return TabChipStrip(
@@ -779,6 +785,55 @@ class _LibrariesScreenState extends State<LibrariesScreen>
 
     // On mobile, show the dropdown
     return _buildLibraryDropdownTitle(visibleLibraries, groupByServer: groupByServer);
+  }
+
+  /// Plezy 3 skin: library and view dropdown chips in place of the tab strip.
+  /// The view chip carries the current tab's chip focus node, so the tabs'
+  /// "back to the tab bar" hand-offs land on it.
+  Widget _buildPlezy3LibraryBar(
+    List<MediaLibrary> visibleLibraries,
+    MediaLibrary? selectedLibrary, {
+    required bool groupByServer,
+  }) {
+    final library = selectedLibrary ?? visibleLibraries.firstOrNull;
+    final tabIndex = _visibleTabs.isEmpty ? 0 : tabController.index.clamp(0, _visibleTabs.length - 1).toInt();
+    return Plezy3LibraryBar(
+      libraryLabel: library?.title ?? t.libraries.title,
+      libraryIcon: ContentTypeHelper.getLibraryIcon(library?.kind.id ?? ''),
+      viewLabel: _visibleTabs.length > 1 ? _getTabLabel(_visibleTabs[tabIndex]) : null,
+      viewFocusNode: _visibleTabs.length > 1 ? getTabChipFocusNode(tabIndex) : null,
+      onNavigateDown: _focusCurrentTabFromTabBar,
+      onNavigateLeft: onTabBarBack,
+      onNavigateUp: () => _actionBarKey.currentState?.requestFocusOnFirst(),
+      onPickLibrary: (anchor) async {
+        final key = await showAdaptiveAppMenu<String>(
+          context,
+          anchorRect: anchor,
+          focusFirstItem: true,
+          entries: _buildGroupedLibraryMenuItems(visibleLibraries, groupByServer: groupByServer),
+        );
+        if (key == null || !mounted) return;
+        appLogger.i('Plezy3 skin: library chip picked another library');
+        unawaited(_loadLibraryContent(key));
+      },
+      onPickView: (anchor) async {
+        final index = await showAdaptiveAppMenu<int>(
+          context,
+          anchorRect: anchor,
+          focusFirstItem: true,
+          entries: [
+            for (var i = 0; i < _visibleTabs.length; i++)
+              AppMenuItem<int>(value: i, label: _getTabLabel(_visibleTabs[i]), selected: i == tabIndex),
+          ],
+        );
+        if (index == null || !mounted || index == tabController.index) return;
+        setState(() {
+          suppressAutoFocus = true;
+          tabController.index = index;
+        });
+        getTabChipFocusNode(index).requestFocus();
+      },
+    );
   }
 
   Widget _buildLibraryDropdownTitle(List<MediaLibrary> visibleLibraries, {required bool groupByServer}) {

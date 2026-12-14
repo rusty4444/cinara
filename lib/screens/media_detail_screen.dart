@@ -109,9 +109,14 @@ import '../widgets/tv_spotlight_background.dart';
 import '../providers/account_preferences_controller.dart';
 import '../services/playback_track_preview.dart';
 import '../utils/error_message_utils.dart';
+import '../skins/interface_style.dart';
+import '../skins/plezy3/plezy3_detail_view.dart';
+import '../skins/plezy3/plezy3_theme.dart';
+import '../skins/plezy3/widgets/plezy3_cards.dart';
 
 part 'media_detail/action_buttons.dart';
 part 'media_detail/playback_tracks_status.dart';
+part 'media_detail/plezy3_detail.dart';
 
 /// Ceiling for the detail hero's backdrop box, as a fraction of the window
 /// height. Roughly the natural height of a 16:9 backdrop on a 16:10 desktop
@@ -3647,6 +3652,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
               _heroActionHeight +
               _heroBottomInset;
     final headerHeight = isTv ? size.height : math.max(size.height * 0.6, heroFloor);
+
+    if (_usesPlezy3Detail(context)) return _buildPlezy3Detail(context, metadata);
 
     if (isTv) {
       return SettingValueBuilder<bool>(

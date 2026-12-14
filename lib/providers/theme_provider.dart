@@ -9,6 +9,8 @@ import '../services/native_window_service.dart';
 import '../services/settings_binding_owner.dart';
 import '../services/settings_service.dart' as settings;
 import '../services/supporter/supporter_service.dart';
+import '../skins/interface_style.dart';
+import '../skins/plezy3/plezy3_theme.dart';
 import '../theme/mono_theme.dart';
 import '../utils/app_logger.dart';
 import '../utils/tizen_build.dart';
@@ -22,6 +24,7 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
   late final SettingsBindingOwner _settingsBinding;
   settings.ThemeMode _storedMode = settings.ThemeMode.system;
   MonoPalette? _customPalette;
+  InterfaceStyle _interfaceStyle = InterfaceStyle.classic;
   late ThemeChoice _choice;
   late Brightness _systemBrightness;
   bool? _windowChromeDark;
@@ -38,13 +41,17 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
     _choice = _resolve();
     _supporter.addListener(_apply);
     _settingsBinding = SettingsBindingOwner(
-      prefs: [settings.SettingsService.themeMode, settings.SettingsService.customThemePalette],
+      prefs: [
+        settings.SettingsService.themeMode,
+        settings.SettingsService.customThemePalette,
+        settings.SettingsService.interfaceStyle,
+      ],
       onRefresh: (service) {
-        final previous = (_storedMode, _customPalette);
+        final previous = (_storedMode, _customPalette, _interfaceStyle);
         _readStored(service);
         // A stored change that paints the same still changes what the picker
         // shows (the saved-but-locked marker, the Custom swatch).
-        _apply(pushSplash: true, forceNotify: (_storedMode, _customPalette) != previous);
+        _apply(pushSplash: true, forceNotify: (_storedMode, _customPalette, _interfaceStyle) != previous);
       },
     );
     unawaited(_settingsBinding.bind());
@@ -72,7 +79,12 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
   void _readStored(settings.SettingsService service) {
     _storedMode = service.read(settings.SettingsService.themeMode);
     _customPalette = service.read(settings.SettingsService.customThemePalette);
+    _interfaceStyle = service.read(settings.SettingsService.interfaceStyle);
   }
+
+  /// The Plezy 3 skin paints its own dark theme whatever theme is stored; the
+  /// stored choice returns when the style goes back to Classic.
+  bool get _usesPlezy3Theme => _interfaceStyle.isPlezy3;
 
   ThemeChoice _resolve() => resolve(_storedMode, _customPalette, unlocked: _supporter.isUnlocked);
 
@@ -170,16 +182,16 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
     Brightness.dark => ThemeMode.dark,
   };
 
-  ThemeData get lightTheme => lightThemeFor(_choice.palette);
-  ThemeData get darkTheme => darkThemeFor(_choice.palette);
+  ThemeData get lightTheme => _usesPlezy3Theme ? plezy3Theme() : lightThemeFor(_choice.palette);
+  ThemeData get darkTheme => _usesPlezy3Theme ? plezy3Theme() : darkThemeFor(_choice.palette);
 
-  ThemeMode get materialThemeMode => materialThemeModeFor(_choice.palette);
+  ThemeMode get materialThemeMode => _usesPlezy3Theme ? ThemeMode.dark : materialThemeModeFor(_choice.palette);
 
   /// Whether [palette] resolves to a dark theme when the platform reports [platformBrightness].
   static bool isDarkFor(MonoPalette? palette, Brightness platformBrightness) =>
       (palette?.brightness ?? platformBrightness) == Brightness.dark;
 
-  bool get isDarkMode => isDarkFor(_choice.palette, _systemBrightness);
+  bool get isDarkMode => _usesPlezy3Theme || isDarkFor(_choice.palette, _systemBrightness);
 
   /// Themes the native window frame, which Flutter does not paint, to match the app.
   ///

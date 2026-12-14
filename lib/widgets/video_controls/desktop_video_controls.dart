@@ -32,6 +32,9 @@ import 'widgets/video_timeline_bar.dart';
 import 'widgets/volume_control.dart';
 import 'widgets/track_chapter_controls.dart';
 import 'video_control_button.dart';
+import 'widgets/timeline_slider.dart';
+import '../../skins/interface_style.dart';
+import '../../skins/plezy3/plezy3_player_controls.dart';
 
 /// Desktop-specific video controls layout with top bar and bottom controls
 class DesktopVideoControls extends StatefulWidget {
@@ -697,7 +700,9 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
           Expanded(
             child: VideoControlsHeader(
               metadata: widget.metadata,
-              style: Platform.isMacOS ? VideoHeaderStyle.singleLine : VideoHeaderStyle.multiLine,
+              style: Platform.isMacOS || InterfaceStyle.of(context).isPlezy3
+                  ? VideoHeaderStyle.singleLine
+                  : VideoHeaderStyle.multiLine,
               onBack: widget.onBack,
               onCancelAutoHide: widget.onCancelAutoHide,
               onStartAutoHide: widget.onStartAutoHide,
@@ -722,6 +727,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   }
 
   Widget _buildBottomControlsContent(BuildContext _, {required bool hasFrame}) {
+    if (InterfaceStyle.of(context).isPlezy3) return _buildPlezy3BottomControls(hasFrame: hasFrame);
     final canInteract = _canControl && hasFrame;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -952,6 +958,204 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Plezy 3 skin: the same controls (focus nodes, key handlers, callbacks)
+  /// laid out as the 3.0 overlay — thin seek bar with "-remaining · total",
+  /// centred transport around a large white play disc, and the track,
+  /// subtitle and settings buttons on the right (which also carry the
+  /// chapter/queue/More sheets).
+  Widget _buildPlezy3BottomControls({required bool hasFrame}) {
+    final canInteract = _canControl && hasFrame;
+    double opacity() => _canControl ? 1.0 : 0.5;
+    Widget? seekBar;
+    if (_isLive && widget.captureBuffer != null) {
+      seekBar = LiveTimelineBar(
+        player: widget.player,
+        captureBuffer: widget.captureBuffer!,
+        epochForPosition: widget.liveEpochForPosition!,
+        isAtLiveEdge: widget.isAtLiveEdge,
+        onSeekEnd: widget.onLiveSeek,
+        horizontalLayout: true,
+        focusNode: _timelineFocusNode,
+        onKeyEvent: _handleTimelineKeyEvent,
+        onFocusChange: _onFocusChange,
+        enabled: canInteract,
+      );
+    } else if (!_isLive) {
+      seekBar = StreamBuilder<Duration>(
+        stream: widget.player.streams.position,
+        initialData: widget.player.state.position,
+        builder: (context, positionSnapshot) => StreamBuilder<Duration>(
+          stream: widget.player.streams.duration,
+          initialData: widget.player.state.duration,
+          builder: (context, durationSnapshot) {
+            final duration = durationSnapshot.data ?? Duration.zero;
+            final pending = _timelineSeek.pendingPosition;
+            final position = pending == null
+                ? positionSnapshot.data ?? Duration.zero
+                : VideoTimelineBar.clampDuration(pending, duration);
+            return Plezy3SeekBar(
+              position: position,
+              duration: duration,
+              slider: TimelineSlider(
+                position: position,
+                duration: duration,
+                bufferRanges: widget.player.state.bufferRanges,
+                chapters: widget.chapters,
+                chaptersLoaded: widget.chaptersLoaded,
+                showChapterMarkersOnTimeline: widget.showChapterMarkersOnTimeline,
+                onSeek: widget.onSeek,
+                onSeekEnd: widget.onSeekEnd,
+                onScrubStart: widget.onScrubStart,
+                onScrubEnd: widget.onScrubEnd,
+                focusNode: _timelineFocusNode,
+                onKeyEvent: _handleTimelineKeyEvent,
+                onFocusChange: _onFocusChange,
+                enabled: canInteract,
+                thumbnailDataBuilder: widget.thumbnailDataBuilder,
+                showKeyRepeatThumbnail: _showKeyRepeatThumbnail,
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    Widget button(
+      int index,
+      FocusNode node,
+      IconData icon,
+      VoidCallback? onPressed,
+      String label, {
+      bool enabled = true,
+    }) => Opacity(
+      opacity: opacity(),
+      child: _buildFocusableButton(
+        focusNode: node,
+        index: index,
+        icon: icon,
+        iconSize: 30,
+        color: enabled && _canControl ? Colors.white : Colors.white54,
+        onPressed: _canControl && enabled ? onPressed : null,
+        semanticLabel: label,
+      ),
+    );
+
+    final hasChapters = widget.chapters.isNotEmpty;
+    final canSkip = !_isLive || widget.captureBuffer != null;
+    return Focus(
+      onFocusChange: _onButtonRowFocusChange,
+      skipTraversal: true,
+      child: Plezy3PlayerBottomBar(
+        seekBar: seekBar,
+        leading: [
+          if (!_isLive) ...[
+            button(
+              0,
+              _prevItemFocusNode,
+              Symbols.skip_previous_rounded,
+              widget.onPrevious,
+              t.videoControls.previousButton,
+              enabled: widget.onPrevious != null,
+            ),
+            button(
+              1,
+              _prevChapterFocusNode,
+              Symbols.fast_rewind_rounded,
+              widget.onSeekToPreviousChapter,
+              t.videoControls.previousChapterButton,
+              enabled: hasChapters,
+            ),
+          ],
+          if (canSkip)
+            button(
+              2,
+              _skipBackFocusNode,
+              widget.getReplayIcon(widget.seekTimeSmall),
+              widget.onSeekBackward,
+              t.videoControls.seekBackwardButton(seconds: widget.seekTimeSmall),
+            ),
+        ],
+        playButton: Opacity(
+          opacity: opacity(),
+          child: PlayPauseStreamBuilder(
+            player: widget.player,
+            builder: (context, isPlaying) => Plezy3PlayPauseButton(
+              isPlaying: isPlaying,
+              semanticLabel: isPlaying ? t.videoControls.pauseButton : t.videoControls.playButton,
+              focusNode: _playPauseFocusNode,
+              onKeyEvent: (node, event) => _handleButtonKeyEvent(node, event, 3),
+              onFocusChange: _onFocusChange,
+              onPressed: _canControl ? widget.onPlayPause : null,
+            ),
+          ),
+        ),
+        trailing: [
+          if (canSkip)
+            button(
+              4,
+              _skipForwardFocusNode,
+              widget.getForwardIcon(widget.seekTimeSmall),
+              widget.onSeekForward,
+              t.videoControls.seekForwardButton(seconds: widget.seekTimeSmall),
+            ),
+          if (!_isLive) ...[
+            button(
+              5,
+              _nextChapterFocusNode,
+              Symbols.fast_forward_rounded,
+              widget.onSeekToNextChapter,
+              t.videoControls.nextChapterButton,
+              enabled: hasChapters,
+            ),
+            button(
+              6,
+              _nextItemFocusNode,
+              Symbols.skip_next_rounded,
+              widget.onNext,
+              t.videoControls.nextButton,
+              enabled: widget.onNext != null,
+            ),
+          ],
+        ],
+        rightControls: TrackChapterControls(
+          player: widget.player,
+          chapters: widget.chapters,
+          chaptersLoaded: widget.chaptersLoaded,
+          trackControlsState: _trackControlsState,
+          onSeekRequested: widget.onSeekRequested,
+          onSeekCompleted: widget.onSeekCompleted,
+          focusNodes: _trackControlFocusNodes,
+          onFocusChange: _onFocusChange,
+          onNavigateLeft: navigateFromTrackToVolume,
+          onNavigateUp: () {
+            _timelineFocusNode.requestFocus();
+            widget.onFocusActivity?.call();
+          },
+          onNavigateDown: () {
+            if (widget.useDpadNavigation && _hasStripContent) {
+              _showContentStrip();
+            }
+          },
+          hideChaptersAndQueue: widget.useDpadNavigation && _hasStripContent,
+        ),
+        footer: _isLive && widget.captureBuffer != null && !widget.isAtLiveEdge && widget.onJumpToLive != null
+            ? Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: _buildFocusableButton(
+                  focusNode: _goToLiveFocusNode,
+                  index: 7,
+                  icon: Symbols.fiber_manual_record_rounded,
+                  iconSize: 12,
+                  label: t.liveTv.goToLive,
+                  onPressed: _canControl ? widget.onJumpToLive : null,
+                  semanticLabel: t.liveTv.goToLive,
+                ),
+              )
+            : null,
       ),
     );
   }
