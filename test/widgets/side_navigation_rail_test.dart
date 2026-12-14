@@ -559,8 +559,10 @@ void main() {
 
     final movies = _library(id: '1', title: 'Movies', serverId: ServerId('server-a'), serverName: 'Server A');
 
+    final shows = _library(id: '2', title: 'TV Shows', serverId: ServerId('server-a'), serverName: 'Server A');
+
     final librariesProvider = LibrariesProvider();
-    await librariesProvider.updateLibraryOrder([movies]);
+    await librariesProvider.updateLibraryOrder([movies, shows]);
     addTearDown(librariesProvider.dispose);
 
     final hiddenLibrariesProvider = HiddenLibrariesProvider();
@@ -602,6 +604,23 @@ void main() {
 
     expect(find.text('Libraries'), findsNothing);
     expect(find.text('Movies'), findsOneWidget);
+
+    // Inline libraries are spaced and aligned like the other rail items.
+    NavigationRailItem item(String label) => tester.widget<NavigationRailItem>(
+      find.ancestor(of: find.text(label), matching: find.byType(NavigationRailItem)),
+    );
+    Rect rowRect(String label) =>
+        tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(NavigationRailItem)));
+    final home = item('Home');
+    for (final label in ['Movies', 'TV Shows']) {
+      expect(item(label).iconSize, home.iconSize, reason: '$label icon size');
+      expect(item(label).expandedHeight, home.expandedHeight, reason: '$label row height');
+      expect(rowRect(label).height, rowRect('Home').height, reason: '$label laid-out height');
+      expect(tester.getTopLeft(find.text(label)).dx, tester.getTopLeft(find.text('Home')).dx, reason: '$label label x');
+    }
+    final gapHomeMovies = rowRect('Movies').top - rowRect('Home').bottom;
+    final gapMoviesShows = rowRect('TV Shows').top - rowRect('Movies').bottom;
+    expect(gapMoviesShows, gapHomeMovies, reason: 'same gap between every item');
 
     sideNavKey.currentState!.focusActiveItem();
     await tester.pumpAndSettle();

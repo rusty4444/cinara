@@ -1520,21 +1520,27 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   }
 
   Widget _buildLibraryGroupedColumn(List<_LibraryNavRow> rows, dynamic t, {bool isCollapsed = false}) {
+    // Inline libraries are top-level destinations: space them like the other
+    // rail items (Home, Live TV, Search…), not like the compact sub-list.
+    final inline = _librariesInline;
     return Column(
       crossAxisAlignment: .start,
-      children: rows.map((row) {
-        return switch (row) {
-          _LibraryServerHeaderRow(:final section, :final serverId, :final serverName) =>
-            isCollapsed ? const SizedBox.shrink() : _buildServerHeader(section, ServerId(serverId), serverName, t),
-          _LibraryItemRow(:final section, :final library, :final showServerName) => _buildLibraryItem(
-            section,
-            library,
-            t,
-            showServerName: showServerName,
-            isCollapsed: isCollapsed,
-          ),
-        };
-      }).toList(),
+      children: [
+        for (final (index, row) in rows.indexed) ...[
+          if (inline && index > 0 && row is _LibraryItemRow) const SizedBox(height: _itemGap),
+          switch (row) {
+            _LibraryServerHeaderRow(:final section, :final serverId, :final serverName) =>
+              isCollapsed ? const SizedBox.shrink() : _buildServerHeader(section, ServerId(serverId), serverName, t),
+            _LibraryItemRow(:final section, :final library, :final showServerName) => _buildLibraryItem(
+              section,
+              library,
+              t,
+              showServerName: showServerName,
+              isCollapsed: isCollapsed,
+            ),
+          },
+        ],
+      ],
     );
   }
 
@@ -1660,6 +1666,9 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
         widget.selectedTab == NavigationTabId.libraries && widget.selectedLibraryKey == library.globalKey;
     final focusKey = _libraryItemFocusKey(section, library);
     final focusNode = _focusTracker.get(focusKey);
+    // Inline libraries match the other top-level rail items' icon, row
+    // height and type; under the Libraries heading they stay compact.
+    final inline = _librariesInline;
 
     return NavigationRailItem(
       icon: ContentTypeHelper.getLibraryIcon(library.kind.id),
@@ -1671,11 +1680,12 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           Text(
             library.title,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: inline ? 14 : 13,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               color: isSelected ? t.text : t.textMuted,
             ),
             overflow: .ellipsis,
+            maxLines: 1,
           ),
           if (showServerName)
             Text(
@@ -1691,8 +1701,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       isSelected: isSelected,
       onTap: () => widget.onLibrarySelected(library.globalKey),
       focusNode: focusNode,
-      iconSize: 18,
-      expandedHeight: 40,
+      iconSize: inline ? 22 : 18,
+      expandedHeight: inline ? 48 : 40,
       suppressSelectedBackground: widget.isSidebarFocused,
       onNavigateRight: widget.onNavigateToContent,
     );

@@ -6,7 +6,7 @@
     10.0 -> Tizen 10.0 TVs (2026)
   scripts/tizen/build.sh rewrites it for each TPK it builds.
 -->
-<manifest package="com.rusty4444.plezytizen" version="2.27.0" api-version="6.5" xmlns="http://tizen.org/ns/packages">
+<manifest package="com.rusty4444.plezytizen" version="2.28.0" api-version="6.5" xmlns="http://tizen.org/ns/packages">
     <profile name="tv"/>
     <ui-application appid="com.rusty4444.plezytizen" exec="Runner.dll" type="dotnet" multiple="false" nodisplay="false" taskmanage="true">
         <label>Cinara</label>
