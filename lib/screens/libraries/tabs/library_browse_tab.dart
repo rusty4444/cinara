@@ -46,7 +46,6 @@ import '../../../mixins/library_tab_focus_mixin.dart';
 import '../folder_tree_view.dart';
 import '../filters_bottom_sheet.dart';
 import '../filters/filter_summary.dart';
-import '../sort_bottom_sheet.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/focusable_list_tile.dart';
 import '../content_state_builder.dart';
@@ -60,6 +59,7 @@ import '../../../mixins/paginated_item_loader.dart';
 import '../../../mixins/standard_paginated_view.dart';
 import '../../../widgets/card_inflation_budget.dart';
 import '../../../widgets/skeleton_media_card.dart';
+import '../../../widgets/sort_control.dart';
 import '../../../widgets/sliver_child_memo.dart';
 import '../../../utils/deletion_notifier.dart';
 import '../../../utils/global_key_utils.dart';
@@ -1287,64 +1287,40 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
     await _applyFilters(pending);
   }
 
+  /// Opens the shared sort control ([showSortControl]): the anchored popup
+  /// on pointer platforms, the sort sheet on TV and touch.
   void _showSortBottomSheet() {
-    final anchorRect = useAnchoredChipMenus(context) ? chipAnchorRect(_sortChipKey) : null;
-    if (anchorRect != null) {
-      unawaited(_showSortMenu(anchorRect));
-      return;
-    }
-    final controller = OverlaySheetController.of(context);
-    _openSortBottomSheet((builder) => controller.show(builder: builder));
+    unawaited(
+      _openSortControl(
+        anchorRect: chipAnchorRect(_sortChipKey),
+        openSheet: (builder) => OverlaySheetController.of(context).show(builder: builder),
+      ),
+    );
   }
 
   void _showSortOptionsPage(OverlaySheetController controller) {
-    _openSortBottomSheet((builder) => controller.push(builder: builder), onBack: () => controller.pop());
-  }
-
-  void _openSortBottomSheet(Future<dynamic> Function(WidgetBuilder builder) open, {VoidCallback? onBack}) {
-    SelectKeyUpSuppressor.suppressSelectUntilKeyUp();
-    // Track pending state in local variables so the callbacks don't trigger
-    // setState/_loadItems while the sheet is open (which would steal focus).
-    MediaSort? pendingSort = _selectedSort;
-    bool pendingDescending = _isSortDescending;
-    bool pendingCleared = false;
-    open(
-      (context) => SortBottomSheet(
-        sortOptions: _sortOptions,
-        selectedSort: _selectedSort,
-        isSortDescending: _isSortDescending,
-        onBack: onBack,
-        onSortChanged: (sort, descending) {
-          pendingSort = sort;
-          pendingDescending = descending;
-          pendingCleared = false;
-        },
-        onClear: () {
-          pendingSort = null;
-          pendingDescending = false;
-          pendingCleared = true;
-        },
+    unawaited(
+      _openSortControl(
+        anchorRect: null,
+        openSheet: (builder) => controller.push(builder: builder),
+        onSheetBack: () => controller.pop(),
       ),
-    ).then((_) {
-      if (!mounted) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _applySortSelection(sort: pendingSort, descending: pendingDescending, cleared: pendingCleared);
-      });
-    });
+    );
   }
 
-  /// Desktop counterpart of [SortBottomSheet]: selecting the active field
-  /// toggles its direction (the popup has no segmented direction control);
-  /// selecting another field applies it with its default direction.
-  Future<void> _showSortMenu(Rect anchorRect) async {
-    final result = await showAnchoredSortMenu(
+  Future<void> _openSortControl({
+    required Rect? anchorRect,
+    required Future<dynamic> Function(WidgetBuilder builder) openSheet,
+    VoidCallback? onSheetBack,
+  }) async {
+    final result = await showSortControl(
       context,
       anchorRect: anchorRect,
+      openSheet: openSheet,
+      onSheetBack: onSheetBack,
       sortOptions: _sortOptions,
       selectedSort: _selectedSort,
       isSortDescending: _isSortDescending,
-      clearLabel: t.common.clear,
     );
     if (!mounted || result == null) return;
     _applySortSelection(sort: result.sort, descending: result.descending, cleared: result.cleared);
@@ -1967,8 +1943,8 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
           OptionsChipDescriptor(
             anchorKey: _sortChipKey,
             focusNode: _sortChipFocusNode,
-            icon: Symbols.sort_rounded,
-            label: _selectedSort?.title ?? t.libraries.sort,
+            icon: kSortControlIcon,
+            label: sortControlLabel(_selectedSort),
             onPressed: _showSortBottomSheet,
           ),
       ],
