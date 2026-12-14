@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../connection/connection.dart';
 import '../connection/connection_registry.dart';
 import '../exceptions/media_server_exceptions.dart';
+import 'plex_known_servers.dart';
 import '../providers/multi_server_provider.dart';
 import '../services/multi_server_manager.dart';
 import '../services/plex_auth_service.dart';
@@ -782,6 +783,7 @@ class ActiveProfileBinder {
         if (optimistic != null && setEquals(optimistic.visibleServerIds, cachedServerIds)) {
           _reconcileWhenFetchLands(
             fetchOutcome: fetchOutcome,
+            resourceToken: token,
             account: account,
             profileId: profileId,
             profileLabel: profileLabel,
@@ -803,7 +805,7 @@ class ActiveProfileBinder {
             'ActiveProfileBinder: using ${usingCachedToken ? "cached" : "fresh"} token for '
             '$profileLabel (${servers.length} servers)',
           );
-          unawaited(_persistRefreshedServers(account, servers));
+          unawaited(_persistRefreshedServers(account, servers, fetchedWithToken: token));
           final result = await _connectFromServers(account, token, servers, profileLabel, profileId: profileId);
           if (!_isCurrentBind(profileId, generation)) return const _ProfileBindResult.empty();
           await markUsed?.call();
@@ -901,11 +903,26 @@ class ActiveProfileBinder {
   /// exactly the active profile token. Replacing a distinct PMS token with
   /// [userToken] produces HTTP 401 on shared servers; reusing that distinct
   /// token could instead expose the prior profile's access.
-  List<PlexServer> _cachedServersCompatibleWithUserToken(
+  ///
+  /// With "Keep known Plex servers" on, a cached list this same user token
+  /// fetched (see [PlexResourceOwnerStore]) is reused whole: its PMS tokens
+  /// are this user's own, so shared servers stay usable on their last
+  /// connections while plex.tv is down.
+  Future<List<PlexServer>> _cachedServersCompatibleWithUserToken(
     PlexAccountConnection account,
     String userToken,
     String profileLabel,
-  ) {
+  ) async {
+    if (keepKnownPlexServersEnabled() && account.servers.isNotEmpty) {
+      final owner = await PlexResourceOwnerStore.read(account.id);
+      if (plexResourceListOwnedBy(storedFingerprint: owner, userToken: userToken)) {
+        appLogger.i(
+          'Plex sign-in: reusing all ${account.servers.length} known servers for $profileLabel '
+          '(cached list belongs to this user)',
+        );
+        return account.servers;
+      }
+    }
     final compatible = account.servers.where((server) => server.accessToken == userToken).toList(growable: false);
     final deferred = account.servers.length - compatible.length;
     if (deferred > 0) {
@@ -931,7 +948,7 @@ class ActiveProfileBinder {
       error: error,
       stackTrace: stackTrace,
     );
-    final servers = _cachedServersCompatibleWithUserToken(account, userToken, profileLabel);
+    final servers = await _cachedServersCompatibleWithUserToken(account, userToken, profileLabel);
     if (servers.isEmpty) return const _ProfileBindResult.empty();
     return _connectFromServers(account, userToken, servers, profileLabel, profileId: profileId);
   }
@@ -1005,12 +1022,16 @@ class ActiveProfileBinder {
       );
     }
     final error = settled.error!;
-    final status = switch (error) {
-      MediaServerHttpException(isCancellation: true) => _ServerFetchStatus.cancelled,
-      MediaServerHttpException(statusCode: 401 || 403) => _ServerFetchStatus.authRejected,
-      MediaServerHttpException(isTransient: true) => _ServerFetchStatus.transientFailure,
-      _ => _ServerFetchStatus.failure,
+    final keepKnownServers = keepKnownPlexServersEnabled();
+    final status = switch (classifyPlexResourceFetchError(error, keepKnownServers: keepKnownServers)) {
+      PlexResourceFetchFailure.cancelled => _ServerFetchStatus.cancelled,
+      PlexResourceFetchFailure.authRejected => _ServerFetchStatus.authRejected,
+      PlexResourceFetchFailure.unavailable => _ServerFetchStatus.transientFailure,
+      PlexResourceFetchFailure.failure => _ServerFetchStatus.failure,
     };
+    if (keepKnownServers && status == _ServerFetchStatus.transientFailure) {
+      appLogger.i('Plex sign-in: plex.tv unavailable (${error.runtimeType}); keeping known servers');
+    }
     return (status: status, servers: const <PlexServer>[], error: error, stackTrace: settled.stackTrace);
   }
 
@@ -1021,9 +1042,24 @@ class ActiveProfileBinder {
   /// Written only while the stored row still matches the bind's [account]
   /// snapshot: plex.tv can answer after a sign-out removed the account (an
   /// upsert would re-insert it) or after a re-sign-in replaced its token.
-  Future<void> _persistRefreshedServers(PlexAccountConnection account, List<PlexServer> servers) async {
+  ///
+  /// [fetchedWithToken] records which user the list belongs to (as a
+  /// fingerprint), so a later plex.tv outage can reuse it whole; a list
+  /// persisted without one clears that record.
+  Future<void> _persistRefreshedServers(
+    PlexAccountConnection account,
+    List<PlexServer> servers, {
+    String? fetchedWithToken,
+  }) async {
     try {
       await connections.upsert(account.copyWith(servers: servers), expected: account);
+      if (keepKnownPlexServersEnabled()) {
+        if (fetchedWithToken != null && fetchedWithToken.isNotEmpty) {
+          await PlexResourceOwnerStore.record(account.id, fetchedWithToken);
+        } else {
+          await PlexResourceOwnerStore.clear(account.id);
+        }
+      }
     } on StateError {
       appLogger.d(
         'ActiveProfileBinder: ${account.accountLabel} changed or was removed; not persisting refreshed servers',
@@ -1051,7 +1087,7 @@ class ActiveProfileBinder {
     required String profileLabel,
   }) async {
     if (account.servers.isEmpty) return null;
-    final cachedServers = _cachedServersCompatibleWithUserToken(account, userToken, profileLabel);
+    final cachedServers = await _cachedServersCompatibleWithUserToken(account, userToken, profileLabel);
     if (cachedServers.isEmpty) return const _ProfileBindResult.empty();
     appLogger.i(
       'ActiveProfileBinder: connecting $profileLabel from compatible cached server metadata '
@@ -1069,6 +1105,7 @@ class ActiveProfileBinder {
   /// leak its servers into another profile's session.
   void _reconcileWhenFetchLands({
     required Future<_FetchOutcome> fetchOutcome,
+    required String resourceToken,
     required PlexAccountConnection account,
     required String profileId,
     required String profileLabel,
@@ -1081,6 +1118,7 @@ class ActiveProfileBinder {
         await activeProfile.awaitBindingSettle();
         await _applyResourceRefresh(
           settled,
+          resourceToken: resourceToken,
           account: account,
           profileId: profileId,
           profileLabel: profileLabel,
@@ -1116,6 +1154,7 @@ class ActiveProfileBinder {
     await activeProfile.awaitBindingSettle();
     await _applyResourceRefresh(
       settled,
+      resourceToken: bound.token,
       account: account,
       profileId: bound.profileId,
       profileLabel: bound.profileLabel,
@@ -1130,6 +1169,7 @@ class ActiveProfileBinder {
   /// rebind to settle first.
   Future<void> _applyResourceRefresh(
     _FetchOutcome settled, {
+    required String resourceToken,
     required PlexAccountConnection account,
     required String profileId,
     required String profileLabel,
@@ -1169,7 +1209,7 @@ class ActiveProfileBinder {
       );
       return;
     }
-    await _persistRefreshedServers(account, fresh);
+    await _persistRefreshedServers(account, fresh, fetchedWithToken: resourceToken);
     if (!_isCurrentBind(profileId, generation)) return;
     final freshIds = fresh.map((server) => server.clientIdentifier).toSet();
     final cachedIds = account.servers.map((server) => server.clientIdentifier).toSet();
