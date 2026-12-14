@@ -38,6 +38,7 @@ import 'video_control_button.dart';
 import 'widgets/timeline_slider.dart';
 import '../../skins/interface_style.dart';
 import '../../skins/plezy3/plezy3_player_controls.dart';
+import '../../skins/plezy3/plezy3_scale.dart';
 
 /// Desktop-specific video controls layout with top bar and bottom controls
 class DesktopVideoControls extends StatefulWidget {
@@ -1162,116 +1163,121 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     return Focus(
       onFocusChange: _onButtonRowFocusChange,
       skipTraversal: true,
-      child: Plezy3PlayerBottomBar(
-        seekBar: seekBar,
-        leading: [
-          if (!_isLive) ...[
-            button(
-              0,
-              _prevItemFocusNode,
-              Symbols.skip_previous_rounded,
-              widget.onPrevious,
-              t.videoControls.previousButton,
-              enabled: widget.onPrevious != null,
-            ),
-            button(
-              1,
-              _prevChapterFocusNode,
-              Symbols.fast_rewind_rounded,
-              widget.onSeekToPreviousChapter,
-              t.videoControls.previousChapterButton,
-              enabled: hasChapters,
-            ),
+      child: _plezy3Scaled(
+        Plezy3PlayerBottomBar(
+          seekBar: seekBar,
+          leading: [
+            if (!_isLive) ...[
+              button(
+                0,
+                _prevItemFocusNode,
+                Symbols.skip_previous_rounded,
+                widget.onPrevious,
+                t.videoControls.previousButton,
+                enabled: widget.onPrevious != null,
+              ),
+              button(
+                1,
+                _prevChapterFocusNode,
+                Symbols.fast_rewind_rounded,
+                widget.onSeekToPreviousChapter,
+                t.videoControls.previousChapterButton,
+                enabled: hasChapters,
+              ),
+            ],
+            if (canSkip)
+              button(
+                2,
+                _skipBackFocusNode,
+                widget.getReplayIcon(widget.seekTimeSmall),
+                widget.onSeekBackward,
+                t.videoControls.seekBackwardButton(seconds: widget.seekTimeSmall),
+              ),
           ],
-          if (canSkip)
-            button(
-              2,
-              _skipBackFocusNode,
-              widget.getReplayIcon(widget.seekTimeSmall),
-              widget.onSeekBackward,
-              t.videoControls.seekBackwardButton(seconds: widget.seekTimeSmall),
-            ),
-        ],
-        playButton: Opacity(
-          opacity: opacity(),
-          child: PlayPauseStreamBuilder(
-            player: widget.player,
-            builder: (context, isPlaying) => Plezy3PlayPauseButton(
-              isPlaying: isPlaying,
-              semanticLabel: isPlaying ? t.videoControls.pauseButton : t.videoControls.playButton,
-              focusNode: _playPauseFocusNode,
-              onKeyEvent: (node, event) => _handleButtonKeyEvent(node, event, 3),
-              onFocusChange: _onFocusChange,
-              onPressed: _canControl ? widget.onPlayPause : null,
+          playButton: Opacity(
+            opacity: opacity(),
+            child: PlayPauseStreamBuilder(
+              player: widget.player,
+              builder: (context, isPlaying) => Plezy3PlayPauseButton(
+                isPlaying: isPlaying,
+                semanticLabel: isPlaying ? t.videoControls.pauseButton : t.videoControls.playButton,
+                focusNode: _playPauseFocusNode,
+                onKeyEvent: (node, event) => _handleButtonKeyEvent(node, event, 3),
+                onFocusChange: _onFocusChange,
+                onPressed: _canControl ? widget.onPlayPause : null,
+              ),
             ),
           ),
-        ),
-        trailing: [
-          if (canSkip)
-            button(
-              4,
-              _skipForwardFocusNode,
-              widget.getForwardIcon(widget.seekTimeSmall),
-              widget.onSeekForward,
-              t.videoControls.seekForwardButton(seconds: widget.seekTimeSmall),
-            ),
-          if (!_isLive) ...[
-            button(
-              5,
-              _nextChapterFocusNode,
-              Symbols.fast_forward_rounded,
-              widget.onSeekToNextChapter,
-              t.videoControls.nextChapterButton,
-              enabled: hasChapters,
-            ),
-            button(
-              6,
-              _nextItemFocusNode,
-              Symbols.skip_next_rounded,
-              widget.onNext,
-              t.videoControls.nextButton,
-              enabled: widget.onNext != null,
-            ),
+          trailing: [
+            if (canSkip)
+              button(
+                4,
+                _skipForwardFocusNode,
+                widget.getForwardIcon(widget.seekTimeSmall),
+                widget.onSeekForward,
+                t.videoControls.seekForwardButton(seconds: widget.seekTimeSmall),
+              ),
+            if (!_isLive) ...[
+              button(
+                5,
+                _nextChapterFocusNode,
+                Symbols.fast_forward_rounded,
+                widget.onSeekToNextChapter,
+                t.videoControls.nextChapterButton,
+                enabled: hasChapters,
+              ),
+              button(
+                6,
+                _nextItemFocusNode,
+                Symbols.skip_next_rounded,
+                widget.onNext,
+                t.videoControls.nextButton,
+                enabled: widget.onNext != null,
+              ),
+            ],
           ],
-        ],
-        rightControls: TrackChapterControls(
-          player: widget.player,
-          chapters: widget.chapters,
-          chaptersLoaded: widget.chaptersLoaded,
-          trackControlsState: _trackControlsState,
-          onSeekRequested: widget.onSeekRequested,
-          onSeekCompleted: widget.onSeekCompleted,
-          focusNodes: _trackControlFocusNodes,
-          onFocusChange: _onFocusChange,
-          onNavigateLeft: navigateFromTrackToVolume,
-          onNavigateUp: () {
-            _timelineFocusNode.requestFocus();
-            widget.onFocusActivity?.call();
-          },
-          onNavigateDown: () {
-            if (widget.useDpadNavigation && _hasStripContent) {
-              _showContentStrip();
-            }
-          },
-          hideChaptersAndQueue: widget.useDpadNavigation && _hasStripContent,
+          rightControls: TrackChapterControls(
+            player: widget.player,
+            chapters: widget.chapters,
+            chaptersLoaded: widget.chaptersLoaded,
+            trackControlsState: _trackControlsState,
+            onSeekRequested: widget.onSeekRequested,
+            onSeekCompleted: widget.onSeekCompleted,
+            focusNodes: _trackControlFocusNodes,
+            onFocusChange: _onFocusChange,
+            onNavigateLeft: navigateFromTrackToVolume,
+            onNavigateUp: () {
+              _timelineFocusNode.requestFocus();
+              widget.onFocusActivity?.call();
+            },
+            onNavigateDown: () {
+              if (widget.useDpadNavigation && _hasStripContent) {
+                _showContentStrip();
+              }
+            },
+            hideChaptersAndQueue: widget.useDpadNavigation && _hasStripContent,
+          ),
+          footer: _isLive && widget.captureBuffer != null && !widget.isAtLiveEdge && widget.onJumpToLive != null
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: _buildFocusableButton(
+                    focusNode: _goToLiveFocusNode,
+                    index: 7,
+                    icon: Symbols.fiber_manual_record_rounded,
+                    iconSize: 12,
+                    label: t.liveTv.goToLive,
+                    onPressed: _canControl ? widget.onJumpToLive : null,
+                    semanticLabel: t.liveTv.goToLive,
+                  ),
+                )
+              : null,
         ),
-        footer: _isLive && widget.captureBuffer != null && !widget.isAtLiveEdge && widget.onJumpToLive != null
-            ? Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: _buildFocusableButton(
-                  focusNode: _goToLiveFocusNode,
-                  index: 7,
-                  icon: Symbols.fiber_manual_record_rounded,
-                  iconSize: 12,
-                  label: t.liveTv.goToLive,
-                  onPressed: _canControl ? widget.onJumpToLive : null,
-                  semanticLabel: t.liveTv.goToLive,
-                ),
-              )
-            : null,
       ),
     );
   }
+
+  /// The skin's bottom bar is drawn on its 1920-wide design canvas.
+  Widget _plezy3Scaled(Widget bar) => Plezy3Scale(child: bar);
 
   /// Returns the label of the next chapter the user would seek to, or null.
   String? _getNextChapterLabel(Duration position) {

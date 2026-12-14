@@ -24,6 +24,7 @@ import '../services/music/music_playback_service.dart';
 import '../services/settings_service.dart';
 import '../skins/interface_style.dart';
 import '../skins/plezy3/plezy3_navigation_rail.dart';
+import '../skins/plezy3/plezy3_scale.dart';
 import '../skins/plezy3/plezy3_theme.dart';
 import '../utils/music_navigation.dart';
 import '../utils/content_utils.dart';
@@ -1240,14 +1241,18 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           if (!widget.isOfflineMode)
             tab(_kSearch, Symbols.search_rounded, strings.common.search, NavigationTabId.search),
         ];
-        return Plezy3NavigationRail(
-          destinations: destinations,
-          expanded: _shouldExpand,
-          expandedWidth: expandedWidth,
-          duration: expandDuration,
-          profileFocusNode: _focusTracker.get(_kSettings),
-          onOpenSettings: () => widget.onDestinationSelected(NavigationTabId.settings),
-          onNavigateRight: widget.onNavigateToContent,
+        // Drawn on the skin's 1920-wide design canvas; expandedWidth is in
+        // screen units, so convert it to canvas units.
+        return Plezy3Scale(
+          child: Plezy3NavigationRail(
+            destinations: destinations,
+            expanded: _shouldExpand,
+            expandedWidth: expandedWidth / Plezy3Scale.factorOf(context),
+            duration: expandDuration,
+            profileFocusNode: _focusTracker.get(_kSettings),
+            onOpenSettings: () => widget.onDestinationSelected(NavigationTabId.settings),
+            onNavigateRight: widget.onNavigateToContent,
+          ),
         );
       },
     );

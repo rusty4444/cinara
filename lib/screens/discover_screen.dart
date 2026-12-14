@@ -48,6 +48,7 @@ import '../widgets/tv_browse_rail.dart';
 import '../widgets/tv_spotlight_scaffold.dart';
 import '../skins/interface_style.dart';
 import '../skins/plezy3/plezy3_home_view.dart';
+import '../skins/plezy3/plezy3_scale.dart';
 import '../providers/libraries_provider.dart';
 import '../providers/hidden_libraries_provider.dart';
 import '../mixins/refreshable.dart';
@@ -1276,27 +1277,29 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     return Stack(
       fit: StackFit.expand,
       children: [
-        Plezy3HomeView(
-          key: _plezy3HomeKey,
-          continueWatching: _onDeck,
-          hubs: _hubs,
-          isLoading: _isLoading || _areHubsLoading,
-          errorMessage: _errorMessage,
-          emptyMessage: t.discover.noContentAvailable,
-          onRetry: _errorMessage == null ? null : manualRefresh,
-          onLeftEdge: _navigateToSidebar,
-          shortcuts: [
-            Plezy3HomeShortcut(
-              label: t.watchTogether.title,
-              icon: Symbols.group_rounded,
-              onSelect: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WatchTogetherScreen())),
+        Plezy3Scale(
+          child: Plezy3HomeView(
+            key: _plezy3HomeKey,
+            continueWatching: _onDeck,
+            hubs: _hubs,
+            isLoading: _isLoading || _areHubsLoading,
+            errorMessage: _errorMessage,
+            emptyMessage: t.discover.noContentAvailable,
+            onRetry: _errorMessage == null ? null : manualRefresh,
+            onLeftEdge: _navigateToSidebar,
+            shortcuts: [
+              Plezy3HomeShortcut(
+                label: t.watchTogether.title,
+                icon: Symbols.group_rounded,
+                onSelect: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WatchTogetherScreen())),
+              ),
+              if (selectLibrary != null)
+                ...Plezy3HomeShortcut.forLibraries(libraries, (library) => selectLibrary(library.globalKey)),
+              Plezy3HomeShortcut(label: t.common.refresh, icon: Symbols.refresh_rounded, onSelect: manualRefresh),
+            ],
+            onOpenItem: (item, {required fromContinueWatching}) => unawaited(
+              navigateToMediaItem(context, item, playDirectly: fromContinueWatching, onRefresh: _discover.updateItem),
             ),
-            if (selectLibrary != null)
-              ...Plezy3HomeShortcut.forLibraries(libraries, (library) => selectLibrary(library.globalKey)),
-            Plezy3HomeShortcut(label: t.common.refresh, icon: Symbols.refresh_rounded, onSelect: manualRefresh),
-          ],
-          onOpenItem: (item, {required fromContinueWatching}) => unawaited(
-            navigateToMediaItem(context, item, playDirectly: fromContinueWatching, onRefresh: _discover.updateItem),
           ),
         ),
         if (_switchingProfile) const ProfileSwitchingOverlay(),

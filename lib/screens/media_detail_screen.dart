@@ -113,6 +113,7 @@ import '../services/playback_track_preview.dart';
 import '../utils/error_message_utils.dart';
 import '../skins/interface_style.dart';
 import '../skins/plezy3/plezy3_detail_view.dart';
+import '../skins/plezy3/plezy3_scale.dart';
 import '../skins/plezy3/plezy3_theme.dart';
 import '../skins/plezy3/widgets/plezy3_cards.dart';
 

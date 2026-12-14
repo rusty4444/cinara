@@ -177,7 +177,7 @@ extension _MediaDetailPlezy3 on _MediaDetailScreenState {
             key: _contextMenuKey,
             item: metadata,
             onRefresh: (source) => unawaited(_refreshItemInPlace(source)),
-            child: view,
+            child: Plezy3Scale(child: view),
           ),
         ),
       ),
