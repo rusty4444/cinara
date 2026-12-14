@@ -8,7 +8,6 @@ import 'package:plezy/services/plex_api_cache.dart';
 import 'package:plezy/media/ids.dart';
 import 'package:plezy/media/media_source_info.dart';
 import 'package:plezy/models/transcode_quality_preset.dart';
-import 'package:plezy/services/plex_client.dart';
 import 'package:plezy/services/plex_transcode_subtitle_decision.dart';
 
 import '../test_helpers/backend_client_fixtures.dart';

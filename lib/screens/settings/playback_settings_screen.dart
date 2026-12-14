@@ -148,6 +148,7 @@ class PlaybackSettingsScreen extends StatelessWidget {
             _behaviorGroup(context, isMobile),
             if (isMobile) _gesturesGroup(),
             _rememberPlayerChangesGroup(),
+            _cinemaExtrasGroup(),
             const SizedBox(height: 24),
           ],
         );
@@ -223,6 +224,35 @@ class PlaybackSettingsScreen extends StatelessWidget {
       ),
     ],
   );
+
+  /// Plex pre-roll and cinema trailers before movies (#970).
+  Widget _cinemaExtrasGroup() => SettingsGroup(
+    title: t.settings.cinemaExtras,
+    children: [
+      SettingSwitchTile(
+        pref: SettingsService.plexPlayPrerolls,
+        icon: Symbols.theaters_rounded,
+        title: t.settings.plexPlayPrerolls,
+        subtitle: t.settings.plexPlayPrerollsDescription,
+      ),
+      SettingSelectionTile<int>(
+        pref: SettingsService.plexCinemaTrailerCount,
+        icon: Symbols.movie_rounded,
+        title: t.settings.plexCinemaTrailers,
+        subtitleBuilder: _cinemaTrailerCountLabel,
+        options: [
+          for (var count = 0; count <= SettingsService.maxCinemaTrailers; count++)
+            DialogOption(value: count, title: _cinemaTrailerCountLabel(count)),
+        ],
+      ),
+    ],
+  );
+
+  static String _cinemaTrailerCountLabel(int count) => switch (count) {
+    0 => t.settings.plexCinemaTrailersOff,
+    1 => t.settings.plexCinemaTrailersOne,
+    _ => t.settings.plexCinemaTrailersCount(count: count),
+  };
 
   Widget _playerScopeTile({
     required EnumPref<PlayerSettingScope> pref,

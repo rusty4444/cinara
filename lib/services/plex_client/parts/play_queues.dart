@@ -1,6 +1,60 @@
 part of '../../plex_client.dart';
 
 mixin _PlexPlayQueueMethods on _PlexClientInternals {
+  PlexConfig get config;
+
+  /// Ask the server to prefix [movieId] with its cinema extras (#970): the
+  /// pre-roll configured in its Extras settings plus [trailerCount] cinema
+  /// trailers of its choosing. The server resolves them itself — the client
+  /// never reads `CinemaTrailersPrerollID`. Measured against PMS 1.43:
+  /// `extrasPrefixCount=0` prefixes the pre-roll alone and `n > 0` prefixes
+  /// `n` trailers ahead of it; the extras arrive as ordinary `clip` queue
+  /// items with their own part ids, followed by the movie.
+  ///
+  /// Only the extras are played from this queue (see `PrerollPlayerScreen`);
+  /// the movie itself still starts through the normal player path.
+  Future<PlayQueueResponse> createCinemaExtrasPlayQueue({
+    required String movieId,
+    required int trailerCount,
+    String? librarySectionID,
+    String? librarySectionTitle,
+  }) async {
+    final response = await _postWithFailover(
+      '/playQueues',
+      queryParameters: {
+        'type': 'video',
+        'uri': await buildMetadataUri(movieId),
+        'shuffle': 0,
+        'repeat': 0,
+        'continuous': 0,
+        'extrasPrefixCount': trailerCount,
+      },
+    );
+    return _parsePlayQueueResponse(
+      response.data,
+      librarySectionID: _librarySectionIdFromString(librarySectionID),
+      librarySectionTitle: librarySectionTitle,
+    );
+  }
+
+  /// Direct-play URL (token attached) for a cinema extra's first part, or null
+  /// when the queue item carries no part to play.
+  String? cinemaExtraStreamUrl(MediaItem clip) {
+    String? path;
+    for (final version in clip.mediaVersions ?? const <MediaVersion>[]) {
+      for (final part in version.parts) {
+        final key = part.streamPath;
+        if (key != null && key.isNotEmpty) {
+          path = key;
+          break;
+        }
+      }
+      if (path != null) break;
+    }
+    if (path == null) return null;
+    return _http.buildUri(path).toString().withPlexToken(config.token);
+  }
+
   PlayQueueResponse _parsePlayQueueResponse(dynamic data, {int? librarySectionID, String? librarySectionTitle}) {
     final container = data is Map && data['MediaContainer'] is Map
         ? data['MediaContainer'] as Map<String, dynamic>
