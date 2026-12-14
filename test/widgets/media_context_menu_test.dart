@@ -1122,6 +1122,8 @@ void main() {
       // Episodes still get the full editor (director/writer), just not tags.
       expect(find.text(t.metadataEdit.editMetadata), findsOneWidget);
       expect(find.text(t.metadataEdit.quickTag), findsNothing);
+      // Refresh Metadata is Plex-only; a Jellyfin admin never sees it.
+      expect(find.text(t.metadataEdit.refreshMetadata), findsNothing);
     });
   });
 
@@ -1193,10 +1195,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(
-          await tester.runAsync(() => PlexApiCache.instance.get(cacheScope, '/library/metadata/movie-1')),
-          isNull,
-        );
+        expect(await tester.runAsync(() => PlexApiCache.instance.get(cacheScope, '/library/metadata/movie-1')), isNull);
         expect(refreshedItems.map((i) => i.id), ['movie-1']);
       },
     );
@@ -1222,10 +1221,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pump();
 
-      expect(
-        find.text(t.messages.metadataRefreshFailed(error: t.errors.reasonServerError)),
-        findsOneWidget,
-      );
+      expect(find.text(t.messages.metadataRefreshFailed(error: t.errors.reasonServerError)), findsOneWidget);
 
       LibraryContentNotifier().notifyChanged(
         LibraryChangeEvent(serverId: ServerId('plex-1'), itemsUpdated: true, updatedItemIds: const {'movie-1'}),
@@ -2073,9 +2069,13 @@ Future<GlobalKey<MediaContextMenuState>> _pumpPlexMovieMenu(
   );
   final manager = MultiServerManager()..debugRegisterClientForTesting(client, owned: owned);
   final multiServerProvider = testMultiServerProvider(manager);
+  // An owned server makes the menu run the delete-permission probe, which
+  // reads OfflineModeProvider (provided app-wide in production).
+  final offlineMode = OfflineModeProvider(manager);
   final stack = await ProfileStack.create(db: db, withStorage: false);
   addTearDown(() async {
     await stack.dispose();
+    offlineMode.dispose();
     multiServerProvider.dispose();
     manager.dispose();
     await tester.runAsync(db.close);
@@ -2102,6 +2102,7 @@ Future<GlobalKey<MediaContextMenuState>> _pumpPlexMovieMenu(
         providers: [
           ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
           ChangeNotifierProvider<ActiveProfileProvider>.value(value: stack.active),
+          ChangeNotifierProvider<OfflineModeProvider>.value(value: offlineMode),
         ],
         child: MaterialApp(
           theme: monoTheme(MonoPalette.dark),

@@ -672,7 +672,10 @@ class MediaContextMenuState extends State<MediaContextMenu> {
       // Edit Metadata — admin-only and backend-capability gated.
       if (menu.canEditMetadata) ...[
         _MenuAction(value: 'edit_metadata', icon: Symbols.edit_rounded, label: t.metadataEdit.editMetadata),
-        _MenuAction(value: 'refresh_metadata', icon: Symbols.refresh_rounded, label: t.metadataEdit.refreshMetadata),
+        // Refresh Metadata — Plex-only: the action drives PlexClient's
+        // `PUT /library/metadata/{id}/refresh`, which MediaBrowser lacks.
+        if (menu.isPlex)
+          _MenuAction(value: 'refresh_metadata', icon: Symbols.refresh_rounded, label: t.metadataEdit.refreshMetadata),
         // Quick Tag — same admin/capability gate as Edit Metadata, restricted to
         // the kinds whose schema carries a 'label' field on both backends.
         if (isMovieOrShow) _MenuAction(value: 'quick_tag', icon: Symbols.label_rounded, label: t.metadataEdit.quickTag),
