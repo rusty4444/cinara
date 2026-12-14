@@ -67,6 +67,14 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   Duration _position = Duration.zero;
   bool _firstFrameSent = false;
   bool _completedSent = false;
+  bool _failedSent = false;
+
+  /// A seek or play/pause the screen asked for before the controller
+  /// finished initialising. Calling into an uninitialised native player
+  /// throws (seek) or is dropped (play/pause), so these are replayed once
+  /// [open] has initialised the source.
+  Duration? _pendingSeek;
+  bool? _pendingPlay;
   double _volume = 100.0;
   double _rate = 1.0;
   Duration _lastNativePosition = Duration.zero;
@@ -126,10 +134,16 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     final generation = ++_openGeneration;
     final sourceId = ++_sourceId;
     await _releaseController();
+    // A second open() that started while this one awaited the release owns
+    // the player now; carrying on would orphan its controller.
+    if (generation != _openGeneration || _disposed) return;
 
     _timelineOffset = timelineOffset;
     _firstFrameSent = false;
     _completedSent = false;
+    _failedSent = false;
+    _pendingSeek = null;
+    _pendingPlay = null;
     _nativeTracks = const [];
     _position = media.start ?? timelineOffset;
     _update(
@@ -177,8 +191,10 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
       await c.initialize();
     } catch (e, st) {
       if (generation != _openGeneration || _disposed) return;
-      appLogger.e('TizenPlayer: failed to open media', error: e, stackTrace: st);
+      appLogger.e('TizenPlayer: failed to open media', error: _redact('$e'), stackTrace: st);
       _failSource(sourceId, 'Failed to open media: $e');
+      // Free the native player now; it holds the hardware decoder.
+      await _releaseController();
       return;
     }
     if (generation != _openGeneration || _disposed) {
@@ -197,7 +213,9 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     _add(primaryMediaReadyController, null);
     _add(fileLoadedController, null);
 
-    final start = media.start;
+    final pendingSeek = _pendingSeek;
+    _pendingSeek = null;
+    final start = pendingSeek ?? media.start;
     if (start != null && start > timelineOffset) {
       try {
         await c.seekTo(start - timelineOffset);
@@ -208,7 +226,10 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     if (_volume != 100.0) await c.setVolume(_volume / 100.0);
     if (_rate != 1.0) await c.setPlaybackSpeed(_rate);
 
-    if (play) {
+    final shouldPlay = _pendingPlay ?? play;
+    _pendingPlay = null;
+    if (generation != _openGeneration || _disposed) return;
+    if (shouldPlay) {
       await c.play();
     } else {
       // A paused open still has its first frame prepared; report readiness so
@@ -293,7 +314,12 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     _add(sourceReadyController, PlayerSourceReady(sourceId: sourceId, position: _position));
   }
 
-  void _failSource(int sourceId, String message) {
+  void _failSource(int sourceId, String rawMessage) {
+    // The controller value listener fires repeatedly while the error stands;
+    // report each source's failure once.
+    if (_failedSent) return;
+    _failedSent = true;
+    final message = _redact(rawMessage);
     appLogger.e('TizenPlayer: source $sourceId failed: $message');
     _log(PlayerLogLevel.error, message);
     _add(errorController, PlayerError(message));
@@ -342,6 +368,10 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     return '${u.scheme}://${u.host}${u.hasPort ? ':${u.port}' : ''}${u.path}';
   }
 
+  /// Native error strings can echo the media URL, whose query carries the
+  /// server token; strip queries before the text reaches logs or the UI.
+  static String _redact(String text) => text.replaceAll(RegExp(r'''\?[^\s'"]*'''), '?<redacted>');
+
   static String? _nullIfEmpty(String s) => s.trim().isEmpty ? null : s.trim();
 
   Future<void> _releaseController() async {
@@ -364,6 +394,10 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   Future<void> play() async {
     final c = controller.value;
     if (c == null) return;
+    if (!c.value.isInitialized) {
+      _pendingPlay = true;
+      return;
+    }
     if (_state.completed) {
       await c.seekTo(Duration.zero);
     }
@@ -371,7 +405,15 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   }
 
   @override
-  Future<void> pause() async => controller.value?.pause();
+  Future<void> pause() async {
+    final c = controller.value;
+    if (c == null) return;
+    if (!c.value.isInitialized) {
+      _pendingPlay = false;
+      return;
+    }
+    await c.pause();
+  }
 
   @override
   Future<void> playOrPause() async => _state.playing ? pause() : play();
@@ -392,8 +434,19 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     if (target < Duration.zero) target = Duration.zero;
     _add(playheadJumpController, position);
     _position = position;
+    final wasCompleted = _state.completed;
     _update(_state.copyWith(position: position, completed: false));
     _add(positionController, position);
+    if (wasCompleted) {
+      // Seeking back from the end un-ends the item; without this the
+      // completed stream stays true and the screen keeps its end state.
+      _completedSent = false;
+      _add(completedController, false);
+    }
+    if (!c.value.isInitialized) {
+      _pendingSeek = position;
+      return;
+    }
     try {
       await c.seekTo(target);
     } catch (e) {
