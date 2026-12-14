@@ -158,6 +158,7 @@ class _ArtistDetailScreenState extends BaseMediaListDetailScreen<ArtistDetailScr
               style: textTheme.bodyMedium?.copyWith(color: tk.textMuted),
               focusNode: _bioFocusNode,
               skipTraversal: false,
+              panelTitle: widget.artist.title,
             ),
           ),
         ],

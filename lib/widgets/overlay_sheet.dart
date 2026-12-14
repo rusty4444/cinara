@@ -248,6 +248,11 @@ class OverlaySheetController {
   }
 }
 
+/// Whether [alignment] presents a hosted sheet as a side panel: vertically
+/// centred and anchored to the left or right edge (for example
+/// [Alignment.centerRight]).
+bool isOverlaySidePanelAlignment(Alignment alignment) => alignment.y == 0 && alignment.x != 0;
+
 /// Host widget for the overlay-based bottom sheet system.
 ///
 /// Sheets are rendered as overlays within this widget's Stack instead of as
@@ -759,8 +764,12 @@ class _OverlaySheetHostState extends State<OverlaySheetHost> with SingleTickerPr
     final size = MediaQuery.sizeOf(context);
     final isDesktop = size.width > 600;
     final isTop = _alignment.y < 0;
+    // A vertically centred, horizontally anchored sheet is a side panel (the
+    // TV full-text panel): it slides in from its edge and rounds its inner
+    // corners instead of the top ones.
+    final isSide = isOverlaySidePanelAlignment(_alignment);
     final isTV = PlatformDetector.isTV();
-    final showHandle = _showDragHandle && !isTV && !isTop;
+    final showHandle = _showDragHandle && !isTV && !isTop && !isSide;
 
     final effectiveConstraints = _constraints ?? OverlaySheetController._defaultSheetConstraints(context);
     // A sheet that spans the viewport keeps its surface (and drag handle)
@@ -778,8 +787,13 @@ class _OverlaySheetHostState extends State<OverlaySheetHost> with SingleTickerPr
     // Use a pixel transform instead of FractionalTranslation so mouse-tracker
     // hit testing never depends on the sheet child's just-invalidated layout.
     final slideDirection = isTop ? -1.0 : 1.0;
-    final slideDistance = size.height;
-    final borderRadius = isTop
+    final slideDistance = isSide ? size.width : size.height;
+    final sideSlideDirection = _alignment.x > 0 ? 1.0 : -1.0;
+    final borderRadius = isSide
+        ? (_alignment.x > 0
+              ? const BorderRadius.horizontal(left: Radius.circular(16))
+              : const BorderRadius.horizontal(right: Radius.circular(16)))
+        : isTop
         ? const BorderRadius.vertical(bottom: Radius.circular(16))
         : const BorderRadius.vertical(top: Radius.circular(16));
 
@@ -873,11 +887,15 @@ class _OverlaySheetHostState extends State<OverlaySheetHost> with SingleTickerPr
           delegate: _OverlaySheetLayoutDelegate(
             alignment: _alignment,
             horizontalAnchor: _sheetHorizontalAnchor,
-            edgePadding: isDesktop ? _OverlaySheetLayoutDelegate.desktopEdgePadding : 0,
+            edgePadding: isDesktop && !isSide ? _OverlaySheetLayoutDelegate.desktopEdgePadding : 0,
           ),
           child: AnimatedBuilder(
             animation: _slideCurve,
             builder: (context, child) {
+              if (isSide) {
+                final dx = sideSlideDirection * slideDistance * (1 - _slideCurve.value);
+                return Transform.translate(offset: Offset(dx, 0), child: child);
+              }
               final dy = slideDirection * slideDistance * (1 - _slideCurve.value);
               return Transform.translate(offset: Offset(0, dy), child: child);
             },
@@ -894,8 +912,8 @@ class _OverlaySheetHostState extends State<OverlaySheetHost> with SingleTickerPr
                   borderRadius: borderRadius,
                   clipBehavior: Clip.antiAlias,
                   child: SafeArea(
-                    top: isTop,
-                    bottom: !isTop,
+                    top: isTop || isSide,
+                    bottom: !isTop || isSide,
                     left: false,
                     right: false,
                     // Content is sized by the sheet body, so pushing a nested
@@ -978,7 +996,13 @@ class _OverlaySheetLayoutDelegate extends SingleChildLayoutDelegate {
   Offset getPositionForChild(Size size, Size childSize) {
     final hasHorizontalPadding = edgePadding > 0 && size.width > childSize.width + edgePadding * 2;
     final minLeft = hasHorizontalPadding ? edgePadding : 0.0;
-    final maxLeft = hasHorizontalPadding ? size.width - childSize.width - edgePadding : minLeft;
+    // A side panel always reaches its edge; other sheets only move off the
+    // leading edge when padded (their full-width layouts depend on it).
+    final maxLeft = hasHorizontalPadding
+        ? size.width - childSize.width - edgePadding
+        : isOverlaySidePanelAlignment(alignment) && size.width > childSize.width
+        ? size.width - childSize.width
+        : minLeft;
     final left = horizontalAnchor == null
         ? minLeft + (maxLeft - minLeft) * (alignment.x + 1) / 2
         : (horizontalAnchor! - childSize.width / 2).clamp(minLeft, maxLeft).toDouble();

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../focus/focusable_wrapper.dart';
 import '../i18n/strings.g.dart';
+import '../utils/platform_detector.dart';
 import 'clickable_cursor.dart';
+import 'full_text_side_panel.dart';
 
 class CollapsibleText extends StatefulWidget {
   final String text;
@@ -21,6 +25,10 @@ class CollapsibleText extends StatefulWidget {
   /// preserving the semantics of the text itself.
   final bool suppressExpandSemantics;
 
+  /// Header of the TV side panel that shows the full text. Defaults to
+  /// "Overview".
+  final String? panelTitle;
+
   const CollapsibleText({
     super.key,
     required this.text,
@@ -35,6 +43,7 @@ class CollapsibleText extends StatefulWidget {
     this.onOverflowChanged,
     this.skipTraversal = true,
     this.suppressExpandSemantics = false,
+    this.panelTitle,
   });
 
   @override
@@ -45,7 +54,18 @@ class _CollapsibleTextState extends State<CollapsibleText> {
   bool _expanded = false;
   bool? _lastReportedOverflow;
 
-  void _toggleExpanded() => setState(() => _expanded = !_expanded);
+  /// On TV a truncated text opens in full in a side panel (scrolled with
+  /// Up/Down, closed with Back) instead of expanding inline, which would push
+  /// the rest of the page down and out of reach of the remote.
+  bool get _usesSidePanel => PlatformDetector.isTV();
+
+  void _toggleExpanded() {
+    if (_usesSidePanel) {
+      unawaited(showFullTextSidePanel(context, title: widget.panelTitle ?? t.discover.overview, text: widget.text));
+      return;
+    }
+    setState(() => _expanded = !_expanded);
+  }
 
   void _reportOverflow(bool overflows) {
     if (_lastReportedOverflow == overflows) return;
