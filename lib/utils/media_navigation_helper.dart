@@ -18,7 +18,10 @@ import '../screens/main_screen.dart';
 import '../screens/media_detail_screen.dart';
 import '../screens/playlist/playlist_detail_screen.dart';
 import '../services/music/music_playback_service.dart';
+import '../services/media_list_playback_launcher.dart';
 import '../services/settings_service.dart';
+import '../widgets/playback_container_scope.dart';
+import 'app_logger.dart';
 import '../utils/global_key_utils.dart';
 import 'catalog_navigation_helper.dart';
 import 'dialogs.dart';
@@ -305,6 +308,17 @@ Future<MediaNavigationResult> navigateToMediaItem(
     case MediaKind.episode:
       if (mi.kind == MediaKind.episode && shouldOpenEpisodeDetails && !forcePlay) {
         return navigateToMediaItemDetails(context, mi, onRefresh: onRefresh, isOffline: isOffline);
+      }
+      // Started inside a collection: play through the collection's queue so
+      // autoplay follows the collection, not the episode's show (#3291).
+      final container = PlaybackContainerScope.maybeOf(context);
+      if (container != null && playsThroughContainerQueue(container: container, item: mi, isOffline: isOffline)) {
+        appLogger.i('Collection playback: starting episode ${mi.id} in collection ${container.id} queue');
+        await MediaListPlaybackLauncher.forItem(
+          context,
+          container,
+        ).launchFromCollectionOrPlaylist(item: container, shuffle: false, startItem: mi);
+        return MediaNavigationResult.navigated;
       }
       final result = await navigateToVideoPlayer(context, metadata: mi, isOffline: isOffline);
       if (result == true && context.mounted) {

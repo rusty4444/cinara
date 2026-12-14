@@ -31,6 +31,7 @@ import '../widgets/app_bar_back_button.dart';
 import '../widgets/collapsible_text.dart';
 import '../widgets/cycling_media_backdrop.dart';
 import '../widgets/optimized_media_image.dart';
+import '../widgets/playback_container_scope.dart';
 import '../widgets/rasterized_gradient.dart';
 import '../i18n/strings.g.dart';
 import 'base_media_list_detail_screen.dart';
@@ -524,17 +525,21 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
         ),
         ...buildStateSlivers(),
         if (hasItems)
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: isTv ? inset - 8 : 8),
-            sliver: buildSparseFocusableGrid(
-              totalItems: totalSize,
-              itemAt: (index) => loadedItems[index],
-              onRefresh: updateItem,
-              onSkeletonVisible: (index) => ensureIndexLoaded(index, pageSize: _pageSize),
-              collectionId: widget.isOffline ? null : widget.collection.id,
-              onListRefresh: loadItems,
-              isOffline: widget.isOffline,
-              shape: _isMusic ? CardShape.square : null,
+          // Episodes started here play through the collection's queue (#3291).
+          PlaybackContainerScope(
+            container: widget.collection,
+            child: SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: isTv ? inset - 8 : 8),
+              sliver: buildSparseFocusableGrid(
+                totalItems: totalSize,
+                itemAt: (index) => loadedItems[index],
+                onRefresh: updateItem,
+                onSkeletonVisible: (index) => ensureIndexLoaded(index, pageSize: _pageSize),
+                collectionId: widget.isOffline ? null : widget.collection.id,
+                onListRefresh: loadItems,
+                isOffline: widget.isOffline,
+                shape: _isMusic ? CardShape.square : null,
+              ),
             ),
           ),
       ],
