@@ -689,16 +689,13 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
     }
   }
 
-  /// Push the user's subtitle style to the native rendering layer. Must run
-  /// after open() since that's when ExoPlayer initializes its subtitle views.
-  /// Only the ExoPlayer backend consumes it — [Player.setSubtitleStyle] is a
-  /// no-op on every mpv backend, which styles via `sub-*` properties — so the
-  /// style settings reads are skipped there. Gated on the same
-  /// configured-backend signal as track_controls/video_settings_sheet; the
-  /// Android mpv fallback keeps playerType 'exoplayer' and still receives the
-  /// call, exactly as before.
+  /// Push the user's subtitle style to the native/Flutter caption rendering
+  /// layer. Must run after open() since that's when ExoPlayer initializes its
+  /// subtitle views, and Tizen renders captions in Flutter via [PlayerTizen].
+  /// [Player.setSubtitleStyle] is a no-op on mpv backends, which style via
+  /// `sub-*` properties — so the style settings reads are skipped there.
   Future<void> _applyNativeSubtitleStyle(Player player, SettingsService settingsService) async {
-    if (player.playerType != 'exoplayer') return;
+    if (player.playerType != 'exoplayer' && player.playerType != 'tizen') return;
     await player.setSubtitleStyle(
       fontSize: settingsService.read(SettingsService.subtitleFontSize).toDouble(),
       textColor: settingsService.read(SettingsService.subtitleTextColor),

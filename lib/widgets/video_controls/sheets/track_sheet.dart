@@ -14,6 +14,7 @@ import 'base_video_control_sheet.dart';
 import 'sheet_selection_column.dart';
 import 'sheet_split_columns.dart';
 import 'subtitle_search_sheet.dart';
+import 'subtitle_style_sheet.dart';
 import '../models/track_controls_state.dart';
 import '../helpers/track_filter_helper.dart';
 import '../helpers/track_selection_helper.dart';
@@ -97,6 +98,7 @@ class TrackSheet extends StatelessWidget {
                 if (useSourceSubtitles) {
                   return _SourceSubtitleColumn(
                     tracks: state.sourceSubtitleTracks,
+                    player: player,
                     trackControlsState: state,
                     selection: sel,
                     showHeader: showHeader,
@@ -204,6 +206,7 @@ class _SourceAudioColumn extends StatelessWidget {
 
 class _SourceSubtitleColumn extends StatelessWidget {
   final List<MediaSubtitleTrack> tracks;
+  final Player player;
   final TrackControlsState trackControlsState;
 
   /// Engine truth (`player.streams.track`), so the tick can be cross-checked
@@ -213,6 +216,7 @@ class _SourceSubtitleColumn extends StatelessWidget {
 
   const _SourceSubtitleColumn({
     required this.tracks,
+    required this.player,
     required this.trackControlsState,
     required this.selection,
     required this.showHeader,
@@ -228,7 +232,7 @@ class _SourceSubtitleColumn extends StatelessWidget {
       headerLabel: showHeader ? t.videoControls.subtitlesLabel : null,
       itemCount: tracks.length + 1,
       initialIndex: selectedIndex,
-      footer: _buildSubtitleSearchFooter(context, trackControlsState),
+      footer: _buildSubtitleFooter(context, player, trackControlsState),
       itemBuilder: (context, index, scope) {
         if (index == 0) {
           return TrackSelectionHelper.buildOffTile(
@@ -379,7 +383,7 @@ class _SubtitleColumn extends StatelessWidget {
       headerLabel: showHeader ? t.videoControls.subtitlesLabel : null,
       itemCount: itemCount,
       initialIndex: selectedIndex,
-      footer: _buildSubtitleSearchFooter(context, trackControlsState),
+      footer: _buildSubtitleFooter(context, player, trackControlsState),
       itemBuilder: (context, index, scope) {
         if (index == 0) {
           return TrackSelectionHelper.buildOffTile(
@@ -490,24 +494,50 @@ class _SubtitleColumn extends StatelessWidget {
   }
 }
 
-List<Widget> _buildSubtitleSearchFooter(BuildContext context, TrackControlsState state) {
-  if (!state.canSearchSubtitles) return const [];
-
+List<Widget> _buildSubtitleFooter(BuildContext context, Player player, TrackControlsState state) {
   return [
     Divider(height: 1, color: Theme.of(context).dividerColor),
     FocusableListTile(
-      leading: const AppIcon(Symbols.search_rounded),
-      title: Text(t.videoControls.searchSubtitles),
-      onTap: () {
-        OverlaySheetController.of(context).push(
-          builder: (_) => SubtitleSearchSheet(
-            ratingKey: state.ratingKey,
-            serverId: state.serverId!,
-            mediaTitle: state.mediaTitle,
-            onSubtitleDownloaded: state.onSubtitleDownloaded,
-          ),
-        );
-      },
+      leading: const AppIcon(Symbols.format_size_rounded),
+      title: Text(t.videoControls.subtitleAppearance),
+      onTap: () => _openSubtitleStyleSheet(context, player, state),
     ),
+    if (state.canSearchSubtitles)
+      FocusableListTile(
+        leading: const AppIcon(Symbols.search_rounded),
+        title: Text(t.videoControls.searchSubtitles),
+        onTap: () {
+          OverlaySheetController.of(context).push(
+            builder: (_) => SubtitleSearchSheet(
+              ratingKey: state.ratingKey,
+              serverId: state.serverId!,
+              mediaTitle: state.mediaTitle,
+              onSubtitleDownloaded: state.onSubtitleDownloaded,
+            ),
+          );
+        },
+      ),
   ];
+}
+
+void _openSubtitleStyleSheet(BuildContext context, Player player, TrackControlsState state) {
+  final controller = OverlaySheetController.maybeOf(context);
+  if (controller == null) return;
+
+  final sizeFocusNode = FocusNode(debugLabel: 'SubtitleSizeSlider');
+  controller
+      .show(
+        alignment: Alignment.topCenter,
+        constraints: const BoxConstraints(maxHeight: 280, maxWidth: 760),
+        initialFocusNode: sizeFocusNode,
+        builder: (_) => SubtitleStyleSheet(player: player, sizeFocusNode: sizeFocusNode),
+      )
+      .whenComplete(() {
+        sizeFocusNode.dispose();
+        state.onStartAutoHide?.call();
+      });
+
+  // Cancel auto-hide after show() — the previous sheet's whenComplete fires as
+  // a microtask and restarts the timer, so cancel again after that microtask.
+  Future.microtask(() => state.onCancelAutoHide?.call());
 }

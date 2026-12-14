@@ -6,8 +6,10 @@ import 'package:video_player_videohole/video_player_platform_interface.dart' as 
 
 import '../../../media/playback_rate.dart';
 import '../../../models/audio_channel_limit.dart';
+import '../../../services/settings_service.dart';
 import '../../../utils/app_logger.dart';
 import '../../models.dart';
+import '../../tizen_subtitle_style.dart';
 import '../audio_rendering_mode.dart';
 import '../player.dart';
 import '../player_state.dart';
@@ -60,6 +62,12 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   /// selected text track; "off" just hides it. Hidden until a subtitle track
   /// is selected.
   final ValueNotifier<bool> captionsVisible = ValueNotifier(false);
+
+  /// Live caption styling applied by [TizenVideoSurface]. Initialized from
+  /// persisted settings and updated immediately via [setSubtitleStyle].
+  late final ValueNotifier<TizenSubtitleStyle> subtitleStyle = ValueNotifier(
+    TizenSubtitleStyle.fromSettings(SettingsService.instanceOrNull),
+  );
 
   int _sourceId = 0;
   int _openGeneration = 0;
@@ -611,7 +619,26 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     bool bold = false,
     bool italic = false,
     bool anchorToScreen = false,
-  }) async {}
+  }) async {
+    final next = TizenSubtitleStyle(
+      fontSize: fontSize,
+      textColor: textColor,
+      borderSize: borderSize,
+      borderColor: borderColor,
+      bgColor: bgColor,
+      bgOpacity: bgOpacity,
+      subtitlePosition: subtitlePosition,
+      bold: bold,
+      italic: italic,
+    );
+    if (subtitleStyle.value != next) {
+      appLogger.i(
+        'TizenCaptions: style updated fontSize=${next.fontSize.round()} '
+        'pos=${next.subtitlePosition} bgOpacity=${next.bgOpacity}%',
+      );
+      subtitleStyle.value = next;
+    }
+  }
 
   @override
   Future<void> setBoxFitMode(int mode) async => boxFitMode.value = mode;
@@ -657,6 +684,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     boxFitMode.dispose();
     videoZoom.dispose();
     captionsVisible.dispose();
+    subtitleStyle.dispose();
     await closeStreamControllers();
   }
 
