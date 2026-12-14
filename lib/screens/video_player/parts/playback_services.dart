@@ -216,6 +216,7 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
     _playerStreamSubscriptions.add(
       currentPlayer.streams.buffering.listen((isBuffering) {
         _isBuffering.value = isBuffering;
+        _syncScreensaverEligibility();
       }),
     );
 
@@ -777,6 +778,7 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
     if (!isPlaying) {
       _lastPlaybackPauseAt = DateTime.now();
     }
+    _syncScreensaverEligibility();
 
     if (isPlaying && !automotivePlaybackAllowedNow()) {
       // Native audio-focus regain resumes the platform player directly

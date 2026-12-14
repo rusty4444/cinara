@@ -23,6 +23,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
     // mpv does not flip the `pause` property on EOF, so _onPlayingStateChanged
     // never fires false.  Normalize all playback-dependent state.
     unawaited(_wakelockController.setEnabled(false));
+    _syncScreensaverEligibility();
     // A known, positive duration stands in for the EOF position everywhere
     // below — the position stream can stop a beat short of it on EOF.
     final duration = switch (player?.state.duration) {
@@ -110,14 +111,31 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
       if (!mounted) return;
       final autoPlayEnabled = !serverStopped && settings.read(SettingsService.autoPlayNextEpisode);
       final countdownSeconds = settings.read(SettingsService.playNextCountdown);
+      final showPlayNextPrompt = settings.read(SettingsService.showPlayNextPrompt);
+      final endAction = resolvePlayNextEndAction(
+        showPlayNextPrompt: showPlayNextPrompt,
+        autoPlayEnabled: autoPlayEnabled,
+        skipAutoPlayCountdown: skipAutoPlayCountdown,
+        countdownSeconds: countdownSeconds,
+        isPipActive: PipService().isPipActive.value,
+      );
 
       // Straight into the next episode, no prompt: auto-play with nothing to
       // count down — a zero countdown (#1827), or PiP, where nobody can answer
       // the prompt. With auto-play off, PiP takes the prompt below; it stays
       // hidden in PiP and waits for the viewer to come back (#3150).
-      if (autoPlayEnabled && (skipAutoPlayCountdown || countdownSeconds == 0 || PipService().isPipActive.value)) {
-        _logVideoCompleted('action=presentNext autoplay');
+      // With the prompt hidden (#2537), auto-play goes straight on and
+      // without it the player stops and returns.
+      if (endAction == PlayNextEndAction.autoplay) {
+        _logVideoCompleted(
+          showPlayNextPrompt ? 'action=presentNext autoplay' : 'action=presentNext autoplay promptHidden',
+        );
         unawaited(_playNext());
+        return;
+      }
+      if (endAction == PlayNextEndAction.exit) {
+        _logVideoCompleted('action=presentNext promptHidden -> exit');
+        unawaited(_handleBackButton());
         return;
       }
 
@@ -255,6 +273,14 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
       autoRetriesUsed: _episode.playNextTransientRetryCount,
     );
     if (presentation == PlayNextRetryPresentation.none) return;
+    if (presentation == PlayNextRetryPresentation.manual && !settings.read(SettingsService.showPlayNextPrompt)) {
+      // Prompt hidden (#2537): out of automatic retries, stop and return
+      // instead of waiting on a prompt the viewer turned off.
+      _logVideoCompleted('action=retryPrompt hidden -> exit');
+      if (!_episode.completionLatch.triggered) _episode.completionLatch.latch();
+      unawaited(_handleBackButton());
+      return;
+    }
 
     // The failed reload's rollback reset the latch; re-latch so a duplicate
     // EOF signal from the parked stream cannot stack a second prompt on top.

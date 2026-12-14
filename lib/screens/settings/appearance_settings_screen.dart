@@ -48,6 +48,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
             if (AppIconSetting.isShown(context)) const AppIconSetting(),
             if (PlatformDetector.isAutomotive()) _displayScaleSelector(),
             if (Platform.isAndroid) _visualEffectsSelector(context),
+            _browseScreensaverToggle(),
           ],
         ),
 
@@ -164,6 +165,30 @@ class AppearanceSettingsScreen extends StatelessWidget {
           ),
         ),
 
+        // The trailer preview plays in the TV spotlight, so TV only.
+        if (hasExplore && PlatformDetector.isTV())
+          SettingValueBuilder<bool>(
+            pref: SettingsService.watchlistTrailerPreview,
+            builder: (context, previewEnabled, _) => SettingsGroup(
+              title: t.settings.watchlistSection,
+              children: [
+                SettingSwitchTile(
+                  pref: SettingsService.watchlistTrailerPreview,
+                  icon: Symbols.movie_rounded,
+                  title: t.settings.watchlistTrailerPreview,
+                  subtitle: t.settings.watchlistTrailerPreviewDescription,
+                ),
+                if (previewEnabled)
+                  SettingSwitchTile(
+                    pref: SettingsService.watchlistTrailerPreviewMuted,
+                    icon: Symbols.volume_off_rounded,
+                    title: t.settings.watchlistTrailerPreviewMuted,
+                    subtitle: t.settings.watchlistTrailerPreviewMutedDescription,
+                  ),
+              ],
+            ),
+          ),
+
         SettingsGroup(
           title: t.settings.navigation,
           children: [
@@ -233,6 +258,20 @@ class AppearanceSettingsScreen extends StatelessWidget {
       ],
     );
   }
+
+  // Shares the delay chosen for the pause screensaver in Playback settings.
+  Widget _browseScreensaverToggle() => SettingValueBuilder<ScreensaverTimeout>(
+    pref: SettingsService.screensaverTimeout,
+    builder: (context, timeout, _) => SettingSwitchTile(
+      pref: SettingsService.browseScreensaver,
+      icon: Symbols.bedtime_rounded,
+      title: t.settings.browseScreensaver,
+      subtitle: timeout == ScreensaverTimeout.off
+          ? t.settings.browseScreensaverDisabledDescription
+          : t.settings.browseScreensaverDescription(minutes: timeout.minutes.toString()),
+      enabled: timeout != ScreensaverTimeout.off,
+    ),
+  );
 
   // Opens the theme picker; the subtitle and icon follow the theme on screen,
   // which is the device's default theme while a stored Supporter theme is

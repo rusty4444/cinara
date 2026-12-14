@@ -19,6 +19,11 @@ import '../../widgets/scroll_ink_boundary.dart';
 import '../../widgets/tv_color_picker.dart';
 import '../../widgets/tv_number_spinner.dart';
 
+String screensaverTimeoutLabel(settings.ScreensaverTimeout timeout) => switch (timeout) {
+  settings.ScreensaverTimeout.off => t.settings.screensaverOff,
+  _ => t.settings.minutesUnit(minutes: timeout.minutes.toString()),
+};
+
 String themeModeLabel(settings.ThemeMode mode) => switch (mode) {
   settings.ThemeMode.system => t.settings.systemTheme,
   settings.ThemeMode.light => t.settings.lightTheme,

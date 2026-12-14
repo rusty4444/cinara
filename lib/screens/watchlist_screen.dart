@@ -18,6 +18,8 @@ import '../media/media_kind.dart';
 import '../mixins/refreshable.dart';
 import '../mixins/tab_navigation_mixin.dart';
 import '../models/catalog/catalog_item.dart';
+import '../mpv/video.dart';
+import '../services/playback_coordinator.dart';
 import '../services/settings_service.dart';
 import '../widgets/anchored_option_menus.dart';
 import '../widgets/focusable_media_card.dart';
@@ -30,6 +32,7 @@ import '../services/catalog/catalog_library_matcher.dart';
 import '../services/catalog/catalog_source.dart';
 import '../services/catalog/plex_catalog_source.dart';
 import 'trailer_player_screen.dart';
+import 'watchlist_trailer_preview.dart';
 import '../utils/media_navigation_helper.dart';
 import '../utils/video_player_navigation.dart';
 import '../utils/app_logger.dart';
@@ -163,6 +166,15 @@ class WatchlistScreenState extends State<WatchlistScreen>
   final Map<String, MediaItem> _enriched = {};
   final Set<String> _hydrating = {};
 
+  /// Trailer preview in the TV spotlight for the Movie Trailers row (#2680).
+  late final WatchlistTrailerPreviewController _preview = WatchlistTrailerPreviewController(
+    canStart: _canPreviewTrailer,
+    isMuted: () => SettingsService.instanceOrNull?.read(SettingsService.watchlistTrailerPreviewMuted) ?? true,
+  );
+  final List<VoidCallback> _previewUnbinders = [];
+  AppLifecycleListener? _previewLifecycle;
+  bool _tabVisible = true;
+
   @override
   List<FocusNode> get tabChipFocusNodes => _chipNodes;
 
@@ -173,11 +185,17 @@ class WatchlistScreenState extends State<WatchlistScreen>
     super.initState();
     initTabNavigation();
     _explore = context.read<ExploreProvider>();
+    _bindTrailerPreview();
     unawaited(_load());
   }
 
   @override
   void dispose() {
+    for (final unbind in _previewUnbinders) {
+      unbind();
+    }
+    _previewLifecycle?.dispose();
+    _preview.dispose();
     disposeTabNavigation();
     for (final node in _chipNodes) {
       node.dispose();
@@ -195,6 +213,7 @@ class WatchlistScreenState extends State<WatchlistScreen>
 
   @override
   void onTabShown() {
+    _tabVisible = true;
     final loadedAt = _loadedAt;
     if (!_loading && (loadedAt == null || DateTime.now().difference(loadedAt) > const Duration(minutes: 5))) {
       unawaited(_load());
@@ -202,7 +221,44 @@ class WatchlistScreenState extends State<WatchlistScreen>
   }
 
   @override
-  void onTabHidden() {}
+  void onTabHidden() {
+    _tabVisible = false;
+    unawaited(_preview.stop(reason: 'tab hidden'));
+  }
+
+  void _bindTrailerPreview() {
+    void bind(Listenable listenable, VoidCallback listener) {
+      listenable.addListener(listener);
+      _previewUnbinders.add(() => listenable.removeListener(listener));
+    }
+
+    // Anything that makes a preview unwelcome stops the running one; the
+    // next focus dwell re-checks _canPreviewTrailer before starting again.
+    void stopUnlessAllowed(String reason) {
+      if (!_canPreviewTrailer()) unawaited(_preview.stop(reason: reason));
+    }
+
+    bind(tabController, () => stopUnlessAllowed('sub-tab changed'));
+    bind(PlaybackCoordinator.instance.videoSessionActive, () => stopUnlessAllowed('video player open'));
+    bind(TrailerPlayerScreen.activePlayers, () => stopUnlessAllowed('trailer player open'));
+    final settings = SettingsService.instanceOrNull;
+    if (settings != null) {
+      bind(settings.listenable(SettingsService.watchlistTrailerPreview), () => stopUnlessAllowed('setting off'));
+      bind(settings.listenable(SettingsService.watchlistTrailerPreviewMuted), () => unawaited(_preview.applyMuted()));
+    }
+    _previewLifecycle = AppLifecycleListener(onStateChange: (_) => stopUnlessAllowed('app in background'));
+  }
+
+  bool _canPreviewTrailer() {
+    if (!mounted || !PlatformDetector.isTV()) return false;
+    if (!(SettingsService.instanceOrNull?.read(SettingsService.watchlistTrailerPreview) ?? false)) return false;
+    if (_tab != WatchlistTab.watchlist || !_tabVisible) return false;
+    if (ModalRoute.of(context)?.isCurrent == false) return false;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return false;
+    // Tizen runs one native video player at a time.
+    return !PlaybackCoordinator.instance.hasVideoSession && TrailerPlayerScreen.activePlayers.value == 0;
+  }
 
   @override
   void focusActiveTabIfReady() => _focusContent();
@@ -392,6 +448,9 @@ class WatchlistScreenState extends State<WatchlistScreen>
   Future<bool> _playTrailer(MediaItem item) async {
     final url = _trailers[item.id]?.url;
     if (url == null) return false;
+    // Release the preview's native player before the full one is built.
+    await _preview.stop(reason: 'opening trailer player');
+    if (!mounted) return true;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => TrailerPlayerScreen(url: url, title: '${item.title ?? ''} – ${t.watchlist.trailers}'),
@@ -409,6 +468,8 @@ class WatchlistScreenState extends State<WatchlistScreen>
     if (_launching) return true;
     _launching = true;
     try {
+      await _preview.stop(reason: 'opening video player');
+      if (!mounted) return true;
       final List<MediaItem> copies;
       try {
         copies = mergeLibraryCopies(const [], (await context.read<CatalogLibraryMatcher>().match(catalog)).items);
@@ -603,12 +664,28 @@ class WatchlistScreenState extends State<WatchlistScreen>
   }
 
   Widget _buildTvWatchlist() {
-    return TvSpotlightScaffold(
-      hubs: _hubs,
-      spotlightListenable: _spotlight,
-      resolveSpotlight: _resolveSpotlight,
-      resolveClient: (spotlight) => context.tryGetMediaClientForServer(serverIdOrNull(spotlight?.serverId)),
-      foreground: Stack(
+    return ListenableBuilder(
+      listenable: Listenable.merge([_preview, _preview.ready]),
+      builder: (context, foreground) {
+        final previewPlayer = _preview.player;
+        return TvSpotlightScaffold(
+          hubs: _hubs,
+          spotlightListenable: _spotlight,
+          resolveSpotlight: _resolveSpotlight,
+          resolveClient: (spotlight) => context.tryGetMediaClientForServer(serverIdOrNull(spotlight?.serverId)),
+          previewVideo: previewPlayer == null
+              ? null
+              : Video(
+                  key: ObjectKey(previewPlayer),
+                  player: previewPlayer,
+                  backgroundColor: Colors.transparent,
+                  hasFirstFrame: _preview.ready,
+                ),
+          previewReady: _preview.ready.value,
+          foreground: foreground!,
+        );
+      },
+      child: Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
@@ -618,18 +695,31 @@ class WatchlistScreenState extends State<WatchlistScreen>
               left: 0,
               right: 0,
               bottom: 0,
-              child: TvBrowseRail(
-                key: _tvBrowseRailKey,
-                hubs: _hubs,
-                focusMemory: _hubFocusMemory,
-                iconForHub: (hub, _) => _icon(hub.id),
-                onFocusedItemChanged: _onFocusedItemChanged,
-                onActivateItem: (hub, item) => hub.id == _trailersHubId ? _playTrailer(item) : _playFromLibrary(item),
-                onNavigateUp: focusTabBar,
-                onNavigateToSidebar: _navigateToSidebar,
-                onBack: _navigateToSidebar,
-                tallPosterScale: TvBrowseRailLayout.compactTallPosterScale,
-                widePosterScale: TvBrowseRailLayout.compactEpisodeThumbnailScale,
+              // Focus leaving the rail (tab bar, sidebar, a pushed route)
+              // ends any trailer preview.
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onFocusChange: (hasFocus) {
+                  if (!hasFocus) unawaited(_preview.stop(reason: 'focus left the rail'));
+                },
+                child: TvBrowseRail(
+                  key: _tvBrowseRailKey,
+                  hubs: _hubs,
+                  focusMemory: _hubFocusMemory,
+                  iconForHub: (hub, _) => _icon(hub.id),
+                  onFocusedItemChanged: _onFocusedItemChanged,
+                  onFocusedHubItemChanged: (hub, item) => _preview.focus(
+                    hub.id == _trailersHubId ? item.id : null,
+                    hub.id == _trailersHubId ? _trailers[item.id]?.url : null,
+                  ),
+                  onActivateItem: (hub, item) => hub.id == _trailersHubId ? _playTrailer(item) : _playFromLibrary(item),
+                  onNavigateUp: focusTabBar,
+                  onNavigateToSidebar: _navigateToSidebar,
+                  onBack: _navigateToSidebar,
+                  tallPosterScale: TvBrowseRailLayout.compactTallPosterScale,
+                  widePosterScale: TvBrowseRailLayout.compactEpisodeThumbnailScale,
+                ),
               ),
             ),
           Positioned(top: 0, left: 0, right: 0, child: _topBar(transparent: true)),

@@ -177,6 +177,8 @@ extension _PlexVideoControlsKeyEventMethods on _PlexVideoControlsState {
   /// Global key event handler for focus-independent shortcuts (desktop only)
   bool _handleGlobalKeyEvent(KeyEvent event) {
     if (!mounted) return false;
+    // The pause screensaver owns the remote: its waking key must not act.
+    if (ScreensaverOverlay.isCapturingKeys) return false;
     if (ModalRoute.of(context)?.isCurrent != true) return false;
 
     // Any actionable key (keyboard / dpad / controller) cancels an in-progress

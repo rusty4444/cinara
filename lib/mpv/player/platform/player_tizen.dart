@@ -16,6 +16,13 @@ import '../player_state.dart';
 import '../player_stream_controllers.dart';
 import '../player_streams.dart';
 
+typedef VideoPlayerControllerFactory =
+    vh.VideoPlayerController Function(
+      String uri, {
+      required Map<String, String> httpHeaders,
+      vhi.VideoFormat? formatHint,
+    });
+
 /// Samsung Tizen TV backend on the Tizen native media player
 /// (`video_player_videohole`, capi-media-player with an overlay plane).
 ///
@@ -37,9 +44,18 @@ import '../player_streams.dart';
 ///   [vh.VideoPlayer] widget punches in the Flutter surface; [Video] renders
 ///   that widget and the text captions the player hands back.
 class PlayerTizen with PlayerStreamControllersMixin implements Player {
-  PlayerTizen({this.audioOnly = false}) {
+  PlayerTizen({this.audioOnly = false, @visibleForTesting VideoPlayerControllerFactory? controllerFactory})
+    : _controllerFactory = controllerFactory ?? _defaultControllerFactory {
     _streams = createStreams();
   }
+
+  static vh.VideoPlayerController _defaultControllerFactory(
+    String uri, {
+    required Map<String, String> httpHeaders,
+    vhi.VideoFormat? formatHint,
+  }) => vh.VideoPlayerController.network(uri, httpHeaders: httpHeaders, formatHint: formatHint);
+
+  final VideoPlayerControllerFactory _controllerFactory;
 
   /// Music playback: no video surface, no captions.
   final bool audioOnly;
@@ -71,11 +87,13 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
 
   int _sourceId = 0;
   int _openGeneration = 0;
+  int? _activeOpenGeneration;
   Duration _timelineOffset = Duration.zero;
   Duration _position = Duration.zero;
   bool _firstFrameSent = false;
   bool _completedSent = false;
   bool _failedSent = false;
+  bool _seekingFromEnd = false;
 
   /// A seek or play/pause the screen asked for before the controller
   /// finished initialising. Calling into an uninitialised native player
@@ -141,6 +159,9 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     if (_disposed) return;
     final generation = ++_openGeneration;
     final sourceId = ++_sourceId;
+    _activeOpenGeneration = generation;
+    _pendingSeek = null;
+    _pendingPlay = null;
     await _releaseController();
     // A second open() that started while this one awaited the release owns
     // the player now; carrying on would orphan its controller.
@@ -150,8 +171,6 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     _firstFrameSent = false;
     _completedSent = false;
     _failedSent = false;
-    _pendingSeek = null;
-    _pendingPlay = null;
     _nativeTracks = const [];
     _position = media.start ?? timelineOffset;
     _update(
@@ -187,7 +206,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
       'TizenPlayer: open ${_describe(uri)} start=${media.start} offset=$timelineOffset play=$play '
       'headers=${media.headers?.keys.toList()}',
     );
-    final c = vh.VideoPlayerController.network(
+    final c = _controllerFactory(
       uri,
       httpHeaders: media.headers ?? const <String, String>{},
       formatHint: _formatHintFor(uri),
@@ -203,10 +222,14 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
       _failSource(sourceId, 'Failed to open media: $e');
       // Free the native player now; it holds the hardware decoder.
       await _releaseController();
+      if (_activeOpenGeneration == generation) _activeOpenGeneration = null;
       return;
     }
     if (generation != _openGeneration || _disposed) {
-      unawaited(c.dispose());
+      if (identical(controller.value, c)) {
+        controller.value = null;
+        unawaited(c.dispose());
+      }
       return;
     }
 
@@ -218,6 +241,13 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     _add(seekableController, _state.seekable);
 
     await _refreshTracks(c);
+    if (generation != _openGeneration || _disposed) {
+      if (identical(controller.value, c)) {
+        controller.value = null;
+        unawaited(c.dispose());
+      }
+      return;
+    }
     _add(primaryMediaReadyController, null);
     _add(fileLoadedController, null);
 
@@ -237,6 +267,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     final shouldPlay = _pendingPlay ?? play;
     _pendingPlay = null;
     if (generation != _openGeneration || _disposed) return;
+    _activeOpenGeneration = null;
     if (shouldPlay) {
       await c.play();
     } else {
@@ -291,7 +322,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
       next = next.copyWith(hasRenderedFrame: true);
     }
 
-    if (v.isCompleted && !_completedSent) {
+    if (v.isCompleted && !_completedSent && !_seekingFromEnd) {
       _completedSent = true;
       next = next.copyWith(completed: true, playing: false);
     } else if (!v.isCompleted && _completedSent && v.isPlaying) {
@@ -401,7 +432,12 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   @override
   Future<void> play() async {
     final c = controller.value;
-    if (c == null) return;
+    if (c == null) {
+      if (_activeOpenGeneration == _openGeneration && !_disposed) {
+        _pendingPlay = true;
+      }
+      return;
+    }
     if (!c.value.isInitialized) {
       _pendingPlay = true;
       return;
@@ -415,7 +451,12 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   @override
   Future<void> pause() async {
     final c = controller.value;
-    if (c == null) return;
+    if (c == null) {
+      if (_activeOpenGeneration == _openGeneration && !_disposed) {
+        _pendingPlay = false;
+      }
+      return;
+    }
     if (!c.value.isInitialized) {
       _pendingPlay = false;
       return;
@@ -429,6 +470,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   @override
   Future<void> stop() async {
     _openGeneration++;
+    _activeOpenGeneration = null;
     await _releaseController();
     _update(_state.copyWith(playing: false, buffering: false, position: Duration.zero));
     _add(playingController, false);
@@ -437,7 +479,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
   @override
   Future<void> seek(Duration position) async {
     final c = controller.value;
-    if (c == null) return;
+    if (c == null && (_activeOpenGeneration != _openGeneration || _disposed)) return;
     var target = position - _timelineOffset;
     if (target < Duration.zero) target = Duration.zero;
     _add(playheadJumpController, position);
@@ -451,15 +493,20 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
       _completedSent = false;
       _add(completedController, false);
     }
-    if (!c.value.isInitialized) {
+    if (c == null || !c.value.isInitialized) {
       _pendingSeek = position;
       return;
     }
+    // The native value keeps isCompleted=true until the seek lands; a value
+    // event in between must not re-latch the end just cleared above.
+    if (wasCompleted) _seekingFromEnd = true;
     try {
       await c.seekTo(target);
     } catch (e) {
       _log(PlayerLogLevel.warn, 'Seek failed: $e');
       return;
+    } finally {
+      if (wasCompleted) _seekingFromEnd = false;
     }
     // mpv emits playback-restart after every seek; listeners use it to clear
     // stall/recovery state.
@@ -679,6 +726,7 @@ class PlayerTizen with PlayerStreamControllersMixin implements Player {
     if (_disposed) return;
     _disposed = true;
     _openGeneration++;
+    _activeOpenGeneration = null;
     await _releaseController();
     controller.dispose();
     boxFitMode.dispose();

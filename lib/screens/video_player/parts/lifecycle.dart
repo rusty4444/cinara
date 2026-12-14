@@ -62,6 +62,7 @@ extension _VideoPlayerLifecycleMethods on VideoPlayerScreenState {
   }
 
   Future<void> _handleAppHidden() async {
+    _syncScreensaverEligibility();
     if (_shouldSkipForPip) {
       _recordLifecycleState('hidden', action: 'skipped_for_pip');
       return;
@@ -229,6 +230,7 @@ extension _VideoPlayerLifecycleMethods on VideoPlayerScreenState {
     }
 
     _resumeLiveTimelineAfterBackgroundIfNeeded();
+    _syncScreensaverEligibility();
     _recordLifecycleState('resumed', action: 'complete');
   }
 

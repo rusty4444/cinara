@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -20,6 +21,12 @@ class TrailerPlayerScreen extends StatefulWidget {
   final String title;
 
   const TrailerPlayerScreen({super.key, required this.url, required this.title});
+
+  static final ValueNotifier<int> _active = ValueNotifier<int>(0);
+
+  /// Open trailer screens plus those whose native player is still being
+  /// released. Watchlist trailer previews never start while this is non-zero.
+  static ValueListenable<int> get activePlayers => _active;
 
   @override
   State<TrailerPlayerScreen> createState() => _TrailerPlayerScreenState();
@@ -89,6 +96,7 @@ class _TrailerPlayerScreenState extends State<TrailerPlayerScreen> {
   @override
   void initState() {
     super.initState();
+    TrailerPlayerScreen._active.value++;
     unawaited(_start());
     _titleTimer = Timer(const Duration(seconds: 4), () {
       if (mounted) setState(() => _showTitle = false);
@@ -129,7 +137,10 @@ class _TrailerPlayerScreenState extends State<TrailerPlayerScreen> {
     for (final sub in _subs) {
       unawaited(sub.cancel());
     }
-    unawaited(_player?.dispose());
+    // Counted until the native player is gone, not just the route: Tizen
+    // allows one native video player at a time (Watchlist previews wait).
+    final release = _player?.dispose() ?? Future<void>.value();
+    unawaited(release.whenComplete(() => TrailerPlayerScreen._active.value--));
     _focusNode.dispose();
     super.dispose();
   }

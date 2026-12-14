@@ -282,6 +282,15 @@ class PlaybackSettingsScreen extends StatelessWidget {
         title: t.settings.showOsdOnPause,
         subtitle: t.settings.showOsdOnPauseDescription,
       ),
+      SettingSelectionTile<ScreensaverTimeout>(
+        pref: SettingsService.screensaverTimeout,
+        icon: Symbols.bedtime_rounded,
+        title: t.settings.screensaverTimeout,
+        subtitleBuilder: (v) => '${screensaverTimeoutLabel(v)} · ${t.settings.screensaverTimeoutDescription}',
+        options: ScreensaverTimeout.values
+            .map((v) => DialogOption(value: v, title: screensaverTimeoutLabel(v)))
+            .toList(),
+      ),
       SettingSelectionTile<SpecialsOrdering>(
         pref: SettingsService.specialsOrdering,
         icon: Symbols.low_priority_rounded,
@@ -333,6 +342,18 @@ class PlaybackSettingsScreen extends StatelessWidget {
         icon: Symbols.skip_next_rounded,
         title: t.settings.autoPlayNextEpisode,
         subtitle: t.settings.autoPlayNextEpisodeDescription,
+      ),
+      SettingSelectionTile<bool>(
+        pref: SettingsService.showPlayNextPrompt,
+        icon: Symbols.queue_play_next_rounded,
+        title: t.settings.showPlayNextPrompt,
+        subtitleBuilder: (show) => show
+            ? '${t.settings.playNextPromptShow} · ${t.settings.playNextPromptShowDescription}'
+            : '${t.settings.playNextPromptHide} · ${t.settings.playNextPromptHideDescription}',
+        options: [
+          DialogOption(value: true, title: t.settings.playNextPromptShow),
+          DialogOption(value: false, title: t.settings.playNextPromptHide),
+        ],
       ),
       SettingSwitchTile(
         pref: SettingsService.shuffleStartsFromBeginning,

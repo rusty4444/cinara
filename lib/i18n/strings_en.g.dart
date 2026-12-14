@@ -876,6 +876,39 @@ class Translations$settings$en {
 	/// en: 'Show the playback controls when pausing and clear the display when resuming'
 	String get showOsdOnPauseDescription => 'Show the playback controls when pausing and clear the display when resuming';
 
+	/// en: 'Screensaver when paused'
+	String get screensaverTimeout => 'Screensaver when paused';
+
+	/// en: 'Dim to drifting artwork and a clock after this long paused, to protect OLED screens'
+	String get screensaverTimeoutDescription => 'Dim to drifting artwork and a clock after this long paused, to protect OLED screens';
+
+	/// en: 'Off'
+	String get screensaverOff => 'Off';
+
+	/// en: 'Screensaver when idle'
+	String get browseScreensaver => 'Screensaver when idle';
+
+	/// en: 'Also dim browse screens after ${minutes} minutes without input'
+	String browseScreensaverDescription({required Object minutes}) => 'Also dim browse screens after ${minutes} minutes without input';
+
+	/// en: 'Uses the Playback screensaver delay, which is off'
+	String get browseScreensaverDisabledDescription => 'Uses the Playback screensaver delay, which is off';
+
+	/// en: 'Preview trailers in the Watchlist'
+	String get watchlistTrailerPreview => 'Preview trailers in the Watchlist';
+
+	/// en: 'Play a Movie Trailers tile's trailer behind its description after 2 seconds of focus'
+	String get watchlistTrailerPreviewDescription => 'Play a Movie Trailers tile\'s trailer behind its description after 2 seconds of focus';
+
+	/// en: 'Mute trailer previews'
+	String get watchlistTrailerPreviewMuted => 'Mute trailer previews';
+
+	/// en: 'Play Watchlist trailer previews without sound'
+	String get watchlistTrailerPreviewMutedDescription => 'Play Watchlist trailer previews without sound';
+
+	/// en: 'Watchlist'
+	String get watchlistSection => 'Watchlist';
+
 	/// en: 'Specials in episode order'
 	String get specialsOrdering => 'Specials in episode order';
 
@@ -1040,6 +1073,21 @@ class Translations$settings$en {
 
 	/// en: 'Start the next episode automatically when one ends'
 	String get autoPlayNextEpisodeDescription => 'Start the next episode automatically when one ends';
+
+	/// en: 'Play Next Prompt at End'
+	String get showPlayNextPrompt => 'Play Next Prompt at End';
+
+	/// en: 'Show'
+	String get playNextPromptShow => 'Show';
+
+	/// en: 'Ask before playing the next episode'
+	String get playNextPromptShowDescription => 'Ask before playing the next episode';
+
+	/// en: 'Hide'
+	String get playNextPromptHide => 'Hide';
+
+	/// en: 'No prompt: stop at the end and return, or go straight on when auto-play is on'
+	String get playNextPromptHideDescription => 'No prompt: stop at the end and return, or go straight on when auto-play is on';
 
 	/// en: 'Shuffle Starts at Beginning'
 	String get shuffleStartsFromBeginning => 'Shuffle Starts at Beginning';
@@ -8530,6 +8578,17 @@ extension on Translations {
 			'settings.seekPreviewThumbnailsDescription' => 'Show preview thumbnails above the seek bar while scrubbing',
 			'settings.showOsdOnPause' => 'Show controls on pause',
 			'settings.showOsdOnPauseDescription' => 'Show the playback controls when pausing and clear the display when resuming',
+			'settings.screensaverTimeout' => 'Screensaver when paused',
+			'settings.screensaverTimeoutDescription' => 'Dim to drifting artwork and a clock after this long paused, to protect OLED screens',
+			'settings.screensaverOff' => 'Off',
+			'settings.browseScreensaver' => 'Screensaver when idle',
+			'settings.browseScreensaverDescription' => ({required Object minutes}) => 'Also dim browse screens after ${minutes} minutes without input',
+			'settings.browseScreensaverDisabledDescription' => 'Uses the Playback screensaver delay, which is off',
+			'settings.watchlistTrailerPreview' => 'Preview trailers in the Watchlist',
+			'settings.watchlistTrailerPreviewDescription' => 'Play a Movie Trailers tile\'s trailer behind its description after 2 seconds of focus',
+			'settings.watchlistTrailerPreviewMuted' => 'Mute trailer previews',
+			'settings.watchlistTrailerPreviewMutedDescription' => 'Play Watchlist trailer previews without sound',
+			'settings.watchlistSection' => 'Watchlist',
 			'settings.specialsOrdering' => 'Specials in episode order',
 			'settings.specialsOrderingDescription' => 'Where specials play in a show\'s watch order',
 			'settings.specialsOrderingServer' => 'Follow server order',
@@ -8585,6 +8644,11 @@ extension on Translations {
 			'settings.autoPlayAndSkip' => 'Auto-Play & Skip',
 			'settings.autoPlayNextEpisode' => 'Auto-Play Next Episode',
 			'settings.autoPlayNextEpisodeDescription' => 'Start the next episode automatically when one ends',
+			'settings.showPlayNextPrompt' => 'Play Next Prompt at End',
+			'settings.playNextPromptShow' => 'Show',
+			'settings.playNextPromptShowDescription' => 'Ask before playing the next episode',
+			'settings.playNextPromptHide' => 'Hide',
+			'settings.playNextPromptHideDescription' => 'No prompt: stop at the end and return, or go straight on when auto-play is on',
 			'settings.shuffleStartsFromBeginning' => 'Shuffle Starts at Beginning',
 			'settings.shuffleStartsFromBeginningDescription' => 'Start each episode at the beginning when shuffling instead of resuming',
 			'settings.playNextCountdown' => 'Play Next Countdown',
@@ -8739,6 +8803,8 @@ extension on Translations {
 			'settings.seekAndTiming' => 'Seek & Timing',
 			'settings.behavior' => 'Behavior',
 			'settings.gestures' => 'Gestures',
+			_ => null,
+		} ?? switch (path) {
 			'settings.gestureBrightnessSwipe' => 'Brightness Swipe',
 			'settings.gestureBrightnessSwipeDescription' => 'Swipe up or down on the left edge to adjust brightness',
 			'settings.gestureVolumeSwipe' => 'Volume Swipe',
@@ -8755,8 +8821,6 @@ extension on Translations {
 			'settings.scopeAspectRatio' => 'Aspect Ratio',
 			'settings.scopeZoom' => 'Zoom',
 			'settings.scopeSyncOffsets' => 'Audio & Subtitle Sync',
-			_ => null,
-		} ?? switch (path) {
 			'settings.playerScopeOff' => 'Don\'t save',
 			'settings.playerScopeGlobal' => 'Everywhere',
 			'settings.playerScopeLibrary' => 'Per library',
@@ -9253,6 +9317,8 @@ extension on Translations {
 			'profiles.removeConnectionMessage' => ({required Object displayName, required Object connectionLabel}) => 'Remove ${displayName}\'s access to ${connectionLabel}. Other profiles keep it.',
 			'profiles.deleteProfileTitle' => 'Delete profile?',
 			'profiles.deleteProfileMessage' => ({required Object displayName}) => 'Remove ${displayName} and its connections. Servers stay available.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.profileNameLabel' => 'Profile name',
 			'profiles.pinProtectionLabel' => 'PIN protection',
 			'profiles.pinManagedByPlex' => 'PIN managed by Plex. Edit on plex.tv.',
@@ -9269,8 +9335,6 @@ extension on Translations {
 			'profiles.noConnectionsHint' => 'No connections — add one to use this profile.',
 			'profiles.noConnections' => 'No connections',
 			'profiles.plexHomeAccount' => 'Plex Home account',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.plexAccountChip' => ({required Object account}) => 'Plex account: ${account}',
 			'profiles.plexAccountUserChip' => ({required Object user, required Object account}) => '${user} via ${account}',
 			'profiles.connectionDefault' => 'Default',
@@ -9767,6 +9831,8 @@ extension on Translations {
 			'liveTv.daytime' => 'Daytime',
 			'liveTv.evening' => 'Evening',
 			'liveTv.lateNight' => 'Late Night',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.whatsOn' => 'What\'s On',
 			'liveTv.watchChannel' => 'Watch Channel',
 			'liveTv.favorites' => 'Favorites',
@@ -9783,8 +9849,6 @@ extension on Translations {
 			'liveTv.record' => 'Record',
 			'liveTv.recordEpisode' => 'Record Episode',
 			'liveTv.recordSeries' => 'Record Series',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordOptions' => 'Record Options',
 			'liveTv.saveTo' => 'Save to',
 			'liveTv.recordings' => 'Recordings',
@@ -10281,6 +10345,8 @@ extension on Translations {
 			'videoSettings.performanceOverlay' => 'Performance Overlay',
 			'videoSettings.audioOutputDolbyAtmos' => 'Dolby Atmos',
 			'videoSettings.audioOutputDolbyAudio' => 'Dolby Audio',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioOutputSurround' => 'Surround',
 			'videoSettings.audioOutputSpatial' => 'Spatial Audio',
 			'videoSettings.audioOutputStereo' => 'Stereo',
@@ -10297,8 +10363,6 @@ extension on Translations {
 			'performanceOverlay.aspect' => 'Aspect',
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV Source',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvPath' => 'DV Path',
 			'performanceOverlay.dvRouteDecoder' => 'Dolby Vision decoder',
 			'performanceOverlay.dvRouteDecoderP81' => 'Dolby Vision decoder (P7→8.1)',

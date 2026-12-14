@@ -70,6 +70,8 @@ class TvSpotlightScaffold extends StatelessWidget {
     required this.resolveClient,
     required this.foreground,
     this.hideSpoilers,
+    this.previewVideo,
+    this.previewReady = false,
   });
 
   final List<MediaHub> hubs;
@@ -78,6 +80,8 @@ class TvSpotlightScaffold extends StatelessWidget {
   final TvSpotlightClientResolver resolveClient;
   final Widget foreground;
   final bool? hideSpoilers;
+  final Widget? previewVideo;
+  final bool previewReady;
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +136,8 @@ class TvSpotlightScaffold extends StatelessWidget {
                         contentBottom: spotlightBottom,
                         contentLeft: spotlightLeft + foregroundLeft,
                         targetWidthPx: (size.width * MediaQuery.devicePixelRatioOf(context)).ceil(),
+                        previewVideo: previewVideo,
+                        previewReady: previewReady,
                       );
                     },
                   ),
@@ -157,6 +163,8 @@ class _CatalogSpotlightBackground extends StatefulWidget {
     required this.contentBottom,
     required this.contentLeft,
     required this.targetWidthPx,
+    this.previewVideo,
+    this.previewReady = false,
   });
 
   final MediaItem? item;
@@ -166,6 +174,8 @@ class _CatalogSpotlightBackground extends StatefulWidget {
   final double contentBottom;
   final double contentLeft;
   final int targetWidthPx;
+  final Widget? previewVideo;
+  final bool previewReady;
 
   @override
   State<_CatalogSpotlightBackground> createState() => _CatalogSpotlightBackgroundState();
@@ -260,6 +270,8 @@ class _CatalogSpotlightBackgroundState extends State<_CatalogSpotlightBackground
       contentLeft: widget.contentLeft,
       compact: true,
       metadataTrailing: _buildNextEpisodeMetadata(context),
+      previewVideo: widget.previewVideo,
+      previewReady: widget.previewReady,
     );
     if (accentColor == null) return background;
     return Theme(
