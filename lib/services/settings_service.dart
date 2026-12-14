@@ -1047,6 +1047,24 @@ class SettingsService extends BaseSharedPreferencesService {
   );
   static const automotiveUiScale = _AutomotiveUiScalePref();
   static const tvCornerSpotlightBackdrop = BoolPref('tv_corner_spotlight_backdrop');
+
+  /// TV Home/collections: blur the spotlight artwork behind the shelves.
+  static const tvBlurredRowsBackdrop = BoolPref('tv_blurred_rows_backdrop', defaultValue: true);
+
+  /// TV rails: slightly smaller cards so one more fits, and a View All tile
+  /// at the end of rows whose items run past the screen edge.
+  static const tvCompactRows = BoolPref('tv_compact_rows', defaultValue: true);
+
+  /// Live TV: the guide's time controls (earlier/now/jump/later) live in the
+  /// screen header instead of above the grid.
+  static const liveTvHeaderTimeControls = BoolPref('live_tv_header_time_controls', defaultValue: true);
+
+  /// Recently Added's View All opens sorted by date added, newest first.
+  static const recentlyAddedNewestFirst = BoolPref('recently_added_newest_first', defaultValue: true);
+
+  /// Keep known Plex servers (and their last connections) when plex.tv is
+  /// unreachable, and present a server's token rejection as "Needs sign-in".
+  static const keepKnownPlexServers = BoolPref('keep_known_plex_servers', defaultValue: true);
   static const episodePosterMode = _EpisodePosterModePref();
   static const continueWatchingAction = EnumPref<ContinueWatchingAction>(
     'continue_watching_action',
@@ -1611,6 +1629,11 @@ class SettingsService extends BaseSharedPreferencesService {
     gridSpacing,
     automotiveUiScale,
     tvCornerSpotlightBackdrop,
+    tvBlurredRowsBackdrop,
+    tvCompactRows,
+    liveTvHeaderTimeControls,
+    recentlyAddedNewestFirst,
+    keepKnownPlexServers,
     episodePosterMode,
     continueWatchingAction,
     episodeAction,

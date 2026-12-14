@@ -630,6 +630,18 @@ class Translations$settings$en {
 	/// en: 'Show spotlight artwork in the top-right corner instead of filling the screen'
 	String get tvCornerSpotlightBackdropDescription => 'Show spotlight artwork in the top-right corner instead of filling the screen';
 
+	/// en: 'Blurred Backdrop Behind Rows'
+	String get tvBlurredRowsBackdrop => 'Blurred Backdrop Behind Rows';
+
+	/// en: 'Blur the spotlight artwork behind the rows on Home and in collections'
+	String get tvBlurredRowsBackdropDescription => 'Blur the spotlight artwork behind the rows on Home and in collections';
+
+	/// en: 'Compact TV Rows'
+	String get tvCompactRows => 'Compact TV Rows';
+
+	/// en: 'Use slightly smaller cards so one more fits in each row, and end long rows with View All'
+	String get tvCompactRowsDescription => 'Use slightly smaller cards so one more fits in each row, and end long rows with View All';
+
 	/// en: 'View Mode'
 	String get viewMode => 'View Mode';
 
@@ -1448,6 +1460,24 @@ class Translations$settings$en {
 
 	/// en: 'Show only favorite channels when opening Live TV'
 	String get liveTvDefaultFavoritesDescription => 'Show only favorite channels when opening Live TV';
+
+	/// en: 'Guide Time Controls in Header'
+	String get liveTvHeaderTimeControls => 'Guide Time Controls in Header';
+
+	/// en: 'Show now, earlier, later and jump to time in the Live TV header'
+	String get liveTvHeaderTimeControlsDescription => 'Show now, earlier, later and jump to time in the Live TV header';
+
+	/// en: 'Recently Added Newest First'
+	String get recentlyAddedNewestFirst => 'Recently Added Newest First';
+
+	/// en: 'Open View All for Recently Added rows sorted by date added, newest first'
+	String get recentlyAddedNewestFirstDescription => 'Open View All for Recently Added rows sorted by date added, newest first';
+
+	/// en: 'Keep Known Plex Servers'
+	String get keepKnownPlexServers => 'Keep Known Plex Servers';
+
+	/// en: 'When plex.tv can't be reached, keep using your known servers and their last connections'
+	String get keepKnownPlexServersDescription => 'When plex.tv can\'t be reached, keep using your known servers and their last connections';
 
 	/// en: 'General'
 	String get general => 'General';
@@ -3463,6 +3493,9 @@ class Translations$errors$en {
 	/// en: 'Unable to load ${context}. Please try again.'
 	String unableToLoad({required Object context}) => 'Unable to load ${context}. Please try again.';
 
+	/// en: 'Needs sign-in. This server no longer accepts your sign-in for ${context}.'
+	String needsSignIn({required Object context}) => 'Needs sign-in. This server no longer accepts your sign-in for ${context}.';
+
 	/// en: 'No client available'
 	String get noClientAvailable => 'No client available';
 
@@ -4051,6 +4084,15 @@ class Translations$liveTv$en {
 
 	/// en: 'Now'
 	String get now => 'Now';
+
+	/// en: 'Earlier'
+	String get earlier => 'Earlier';
+
+	/// en: 'Later'
+	String get later => 'Later';
+
+	/// en: 'Jump to time'
+	String get jumpToTime => 'Jump to time';
 
 	/// en: 'Today'
 	String get today => 'Today';
@@ -8445,6 +8487,10 @@ extension on Translations {
 			'settings.gridSpacingSpacious' => 'Spacious',
 			'settings.tvCornerSpotlightBackdrop' => 'Corner Spotlight Backdrop',
 			'settings.tvCornerSpotlightBackdropDescription' => 'Show spotlight artwork in the top-right corner instead of filling the screen',
+			'settings.tvBlurredRowsBackdrop' => 'Blurred Backdrop Behind Rows',
+			'settings.tvBlurredRowsBackdropDescription' => 'Blur the spotlight artwork behind the rows on Home and in collections',
+			'settings.tvCompactRows' => 'Compact TV Rows',
+			'settings.tvCompactRowsDescription' => 'Use slightly smaller cards so one more fits in each row, and end long rows with View All',
 			'settings.viewMode' => 'View Mode',
 			'settings.gridView' => 'Grid',
 			'settings.listView' => 'List',
@@ -8718,6 +8764,12 @@ extension on Translations {
 			'settings.showLibrariesInlineDescription' => 'List each library in the sidebar instead of under a Libraries heading',
 			'settings.liveTvDefaultFavorites' => 'Default to Favorite Channels',
 			'settings.liveTvDefaultFavoritesDescription' => 'Show only favorite channels when opening Live TV',
+			'settings.liveTvHeaderTimeControls' => 'Guide Time Controls in Header',
+			'settings.liveTvHeaderTimeControlsDescription' => 'Show now, earlier, later and jump to time in the Live TV header',
+			'settings.recentlyAddedNewestFirst' => 'Recently Added Newest First',
+			'settings.recentlyAddedNewestFirstDescription' => 'Open View All for Recently Added rows sorted by date added, newest first',
+			'settings.keepKnownPlexServers' => 'Keep Known Plex Servers',
+			'settings.keepKnownPlexServersDescription' => 'When plex.tv can\'t be reached, keep using your known servers and their last connections',
 			'settings.general' => 'General',
 			'settings.generalDescription' => 'Language, startup, and window behavior',
 			'settings.languageAndRegion' => 'Language & Region',
@@ -8742,6 +8794,8 @@ extension on Translations {
 			'settings.gestureVolumeSwipeDescription' => 'Swipe up or down on the right edge to adjust volume',
 			'settings.gesturePinchToZoom' => 'Pinch to Zoom',
 			'settings.gesturePinchToZoomDescription' => 'Pinch on the video to zoom in or out',
+			_ => null,
+		} ?? switch (path) {
 			'settings.rememberBrightnessLevel' => 'Remember Brightness Level',
 			'settings.rememberBrightnessLevelDescription' => 'Start playback at the brightness set by the last swipe',
 			'settings.controls' => 'Controls',
@@ -8752,8 +8806,6 @@ extension on Translations {
 			'settings.scopeAspectRatio' => 'Aspect Ratio',
 			'settings.scopeZoom' => 'Zoom',
 			'settings.scopeSyncOffsets' => 'Audio & Subtitle Sync',
-			_ => null,
-		} ?? switch (path) {
 			'settings.playerScopeOff' => 'Don\'t save',
 			'settings.playerScopeGlobal' => 'Everywhere',
 			'settings.playerScopeLibrary' => 'Per library',
@@ -9256,6 +9308,8 @@ extension on Translations {
 			'profiles.setPin' => 'Set PIN',
 			'profiles.setPinTitle' => 'Set PIN',
 			'profiles.confirmPinTitle' => 'Confirm PIN',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.pinSet' => 'PIN set',
 			'profiles.changePin' => 'Change',
 			'profiles.removePin' => 'Remove',
@@ -9266,8 +9320,6 @@ extension on Translations {
 			'profiles.noConnections' => 'No connections',
 			'profiles.plexHomeAccount' => 'Plex Home account',
 			'profiles.plexAccountChip' => ({required Object account}) => 'Plex account: ${account}',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.plexAccountUserChip' => ({required Object user, required Object account}) => '${user} via ${account}',
 			'profiles.connectionDefault' => 'Default',
 			'profiles.connectionAs' => ({required Object displayName}) => 'as ${displayName}',
@@ -9404,6 +9456,7 @@ extension on Translations {
 			'errors.connectionTimeout' => ({required Object context}) => 'Connection timeout while loading ${context}',
 			'errors.connectionFailed' => 'Unable to connect to media server',
 			'errors.unableToLoad' => ({required Object context}) => 'Unable to load ${context}. Please try again.',
+			'errors.needsSignIn' => ({required Object context}) => 'Needs sign-in. This server no longer accepts your sign-in for ${context}.',
 			'errors.noClientAvailable' => 'No client available',
 			'errors.pleaseEnterToken' => 'Please enter a token',
 			'errors.invalidToken' => 'Invalid token',
@@ -9755,6 +9808,9 @@ extension on Translations {
 			'liveTv.channelsSection' => 'Channels',
 			'liveTv.programsSection' => 'Programs',
 			'liveTv.now' => 'Now',
+			'liveTv.earlier' => 'Earlier',
+			'liveTv.later' => 'Later',
+			'liveTv.jumpToTime' => 'Jump to time',
 			'liveTv.today' => 'Today',
 			'liveTv.tomorrow' => 'Tomorrow',
 			'liveTv.midnight' => 'Midnight',
@@ -9766,6 +9822,8 @@ extension on Translations {
 			'liveTv.whatsOn' => 'What\'s On',
 			'liveTv.watchChannel' => 'Watch Channel',
 			'liveTv.favorites' => 'Favorites',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.reorderFavorites' => 'Reorder Favorites',
 			'liveTv.noFavoriteChannels' => 'No favorite channels',
 			'liveTv.noFavoriteChannelsHint' => 'Show all channels, then long-press a channel to add it to your favorites.',
@@ -9780,8 +9838,6 @@ extension on Translations {
 			'liveTv.recordEpisode' => 'Record Episode',
 			'liveTv.recordSeries' => 'Record Series',
 			'liveTv.recordOptions' => 'Record Options',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.saveTo' => 'Save to',
 			'liveTv.recordings' => 'Recordings',
 			'liveTv.scheduledRecordings' => 'Scheduled',
@@ -10280,6 +10336,8 @@ extension on Translations {
 			'videoSettings.audioOutputSurround' => 'Surround',
 			'videoSettings.audioOutputSpatial' => 'Spatial Audio',
 			'videoSettings.audioOutputStereo' => 'Stereo',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioNormalization' => 'Normalize Loudness',
 			'videoSettings.audioNormalizationDisablesPassthrough' => 'Decodes audio to PCM; passthrough is off while this is on',
 			'performanceOverlay.color' => 'Color',
@@ -10294,8 +10352,6 @@ extension on Translations {
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV Source',
 			'performanceOverlay.dvPath' => 'DV Path',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRouteDecoder' => 'Dolby Vision decoder',
 			'performanceOverlay.dvRouteDecoderP81' => 'Dolby Vision decoder (P7→8.1)',
 			'performanceOverlay.dvRouteBaseLayer' => 'Base layer',
