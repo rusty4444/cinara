@@ -522,7 +522,12 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
       }
     } catch (e) {
       if (mounted) {
-        showErrorSnackBar(context, t.messages.errorLoading(error: localizedErrorReason(e)));
+        showErrorSnackBar(
+          context,
+          e is OptimisticActionReverted
+              ? t.messages.watchedUpdateReverted
+              : t.messages.errorLoading(error: localizedErrorReason(e)),
+        );
       }
     }
   }

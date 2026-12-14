@@ -36,6 +36,7 @@ import '../../../utils/quality_preset_labels.dart';
 import '../../../utils/latest_async_write.dart';
 import '../../../utils/provider_extensions.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../../../utils/sync_offset_labels.dart';
 import '../../../theme/mono_tokens.dart';
 import '../../../widgets/bottom_sheet_page_scaffold.dart';
 import '../../../widgets/file_info_bottom_sheet.dart';
@@ -869,7 +870,7 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
         _SettingsMenuItem(
           icon: Symbols.sync_rounded,
           title: t.videoSettings.audioSync,
-          valueText: formatSyncOffset(_audioSyncOffset.toDouble()),
+          valueText: formatSyncOffsetDirection(_audioSyncOffset.toDouble()),
           isHighlighted: _audioSyncOffset != 0,
           onTap: () => _openSyncBar(isSubtitle: false),
         ),
@@ -877,7 +878,7 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
         _SettingsMenuItem(
           icon: Symbols.subtitles_rounded,
           title: t.videoSettings.subtitleSync,
-          valueText: formatSyncOffset(_subtitleSyncOffset.toDouble()),
+          valueText: formatSyncOffsetDirection(_subtitleSyncOffset.toDouble()),
           isHighlighted: _subtitleSyncOffset != 0,
           onTap: () => _openSyncBar(isSubtitle: true),
         ),

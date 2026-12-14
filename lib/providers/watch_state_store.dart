@@ -300,6 +300,7 @@ class WatchStateStore extends ChangeNotifier with DisposableChangeNotifierMixin 
     if (_patches.isEmpty && _hydratedPatches.isEmpty && _observedAt.isEmpty) return;
     _patches.clear();
     _hydratedPatches.clear();
+    _optimistic.clear();
     // Observations are only meaningful against the patches they suppress.
     _observedAt.clear();
     safeNotifyListeners();
@@ -339,23 +340,39 @@ class WatchStateStore extends ChangeNotifier with DisposableChangeNotifierMixin 
     safeNotifyListeners();
   }
 
-  void _onWatchStateEvent(WatchStateEvent event) {
-    final snapshot = WatchStateResolver.fromEvent(event);
-    if (snapshot.isEmpty) return;
-    final activeScope = _activeClientScopesByServer[event.serverId];
-    final eventScope = event.cacheServerId;
+  /// The patch key for an event (or optimistic mark) on [itemId], or null
+  /// when [eventScope] names a different user scope than the active one.
+  String? _patchKeyFor({
+    required String serverId,
+    required String itemId,
+    required String globalKey,
+    required String? eventScope,
+  }) {
+    final activeScope = _activeClientScopesByServer[serverId];
     if (activeScope != null &&
         activeScope.isNotEmpty &&
         eventScope != null &&
         eventScope.isNotEmpty &&
-        eventScope != event.serverId &&
+        eventScope != serverId &&
         eventScope != activeScope) {
-      return;
+      return null;
     }
     final resolvedScope = activeScope != null && activeScope.isNotEmpty ? activeScope : eventScope;
-    final key = resolvedScope != null && resolvedScope.isNotEmpty && resolvedScope != event.serverId
-        ? buildGlobalKey(ServerId(resolvedScope), event.itemId)
-        : event.globalKey;
+    return resolvedScope != null && resolvedScope.isNotEmpty && resolvedScope != serverId
+        ? buildGlobalKey(ServerId(resolvedScope), itemId)
+        : globalKey;
+  }
+
+  void _onWatchStateEvent(WatchStateEvent event) {
+    final snapshot = WatchStateResolver.fromEvent(event);
+    if (snapshot.isEmpty) return;
+    final key = _patchKeyFor(
+      serverId: event.serverId,
+      itemId: event.itemId,
+      globalKey: event.globalKey,
+      eventScope: event.cacheServerId,
+    );
+    if (key == null) return;
     _patches[key] = _WatchStatePatchEntry(
       snapshot,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
@@ -365,6 +382,72 @@ class WatchStateStore extends ChangeNotifier with DisposableChangeNotifierMixin 
       patchId: event.patchId,
     );
     safeNotifyListeners();
+  }
+
+  /// Entries an optimistic mark replaced, by the mark's id, so a refused
+  /// write can put back exactly what was there. A null value means the key
+  /// had no session entry.
+  final Map<WatchPatchId, ({String key, _WatchStatePatchEntry? previous})> _optimistic = {};
+  int _optimisticSequence = 0;
+
+  /// Shows [item] as watched/unwatched immediately, before the server has
+  /// answered.
+  ///
+  /// The mark is an ordinary unacknowledged session patch, so every surface
+  /// that resolves through this store (cards, the detail hero, season
+  /// progress, unwatched counts of a marked show or season) updates at once and
+  /// no read can retire it while the write is in flight. It is deliberately
+  /// not a [WatchStateEvent]: event subscribers purge queues and refetch
+  /// lists, which must only happen once the server has accepted the change.
+  ///
+  /// Pair with [settleOptimistic] when the write succeeds (after its
+  /// acknowledged event) or [revertOptimistic] when it fails.
+  WatchPatchId? applyOptimisticWatched(MediaItem item, {required bool watched, String? cacheServerId}) {
+    final serverId = item.serverId;
+    if (serverId == null || serverId.trim().isEmpty) return null;
+    final key = _patchKeyFor(serverId: serverId, itemId: item.id, globalKey: item.globalKey, eventScope: cacheServerId);
+    if (key == null) return null;
+    final id = WatchPatchId.optimistic(++_optimisticSequence);
+    _optimistic[id] = (key: key, previous: _patches[key]);
+    _patches[key] = _WatchStatePatchEntry(
+      WatchStateSnapshot(isWatched: watched, hasViewOffsetMs: true, viewOffsetMs: 0),
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+      sequence: ++_sequence,
+      isSessionEvent: true,
+      patchId: id,
+    );
+    safeNotifyListeners();
+    return id;
+  }
+
+  /// The server accepted the optimistic mark [id]. Its acknowledged event has
+  /// normally replaced the entry already; if it has not (the event was
+  /// skipped), the optimistic entry is dropped so it cannot outlive the write.
+  void settleOptimistic(WatchPatchId id) {
+    final record = _optimistic.remove(id);
+    if (record == null) return;
+    final entry = _patches[record.key];
+    if (entry == null || entry.patchId != id) return;
+    _patches.remove(record.key);
+    safeNotifyListeners();
+  }
+
+  /// The server refused the optimistic mark [id]: restore what the key held
+  /// before it. A no-op when a newer patch has replaced the mark since — the
+  /// newer state wins. Returns whether anything was reverted.
+  bool revertOptimistic(WatchPatchId id) {
+    final record = _optimistic.remove(id);
+    if (record == null) return false;
+    final entry = _patches[record.key];
+    if (entry == null || entry.patchId != id) return false;
+    final previous = record.previous;
+    if (previous == null) {
+      _patches.remove(record.key);
+    } else {
+      _patches[record.key] = previous;
+    }
+    safeNotifyListeners();
+    return true;
   }
 
   /// The write behind [promotion] has settled, so its entry may now be

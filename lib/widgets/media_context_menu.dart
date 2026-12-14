@@ -1056,9 +1056,18 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         }
       }
     } catch (e) {
-      if (context.mounted) {
-        showErrorSnackBar(context, t.messages.errorLoading(error: localizedErrorReason(e)));
+      if (!context.mounted) return;
+      if (e is OptimisticActionReverted) {
+        // The row was hidden optimistically; refetch so it comes back.
+        showErrorSnackBar(context, t.messages.continueWatchingRemovalReverted);
+        if (widget.onRemoveFromContinueWatching != null) {
+          widget.onRemoveFromContinueWatching!();
+        } else {
+          _notifyRefresh(item);
+        }
+        return;
       }
+      showErrorSnackBar(context, t.messages.errorLoading(error: localizedErrorReason(e)));
     }
   }
 
@@ -1180,6 +1189,11 @@ class MediaContextMenuState extends State<MediaContextMenu> {
       }
     } catch (e) {
       if (context.mounted) {
+        if (e is OptimisticActionReverted) {
+          // The optimistic mark has already been undone in the UI.
+          showErrorSnackBar(context, t.messages.watchedUpdateReverted);
+          return;
+        }
         final reason = e is _ItemServerUnavailable ? t.errors.reasonUnreachable : localizedErrorReason(e);
         showErrorSnackBar(context, t.messages.errorLoading(error: reason));
       }

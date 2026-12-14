@@ -4,6 +4,7 @@ import '../focus/focusable_chip_mixin.dart';
 import '../focus/input_mode_tracker.dart';
 import '../utils/platform_detector.dart';
 import 'focus_builders.dart';
+import 'season_watch_progress.dart';
 
 /// Horizontally scrollable host for a row of [FocusableTabChip]s.
 ///
@@ -65,6 +66,10 @@ class FocusableTabChip extends StatefulWidget {
   /// When provided, the chip lays out vertically with image on top, label below.
   final Widget? topImage;
 
+  /// Optional watch progress (season tabs): drawn as a thin bar under the
+  /// label and read out with it.
+  final SeasonWatchProgress? progress;
+
   const FocusableTabChip({
     super.key,
     required this.label,
@@ -78,6 +83,7 @@ class FocusableTabChip extends StatefulWidget {
     this.onBack,
     this.onLongPress,
     this.topImage,
+    this.progress,
   });
 
   @override
@@ -142,13 +148,24 @@ class _FocusableTabChipState extends State<FocusableTabChip> with FocusableChipS
 
     final isHighlighted = showFocus || widget.isSelected;
 
-    final label = Text(
+    final labelText = Text(
       widget.label,
       style: Theme.of(context).textTheme.labelLarge?.copyWith(
         color: foregroundColor,
         fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.normal,
       ),
     );
+    final progress = widget.progress;
+    final Widget label = progress == null
+        ? labelText
+        : Column(
+            mainAxisSize: .min,
+            children: [
+              labelText,
+              const SizedBox(height: 4),
+              SeasonProgressBar(progress: progress, color: foregroundColor),
+            ],
+          );
 
     final hasImage = widget.topImage != null;
     return FocusBuilders.buildFocusableChip(
@@ -156,7 +173,7 @@ class _FocusableTabChipState extends State<FocusableTabChip> with FocusableChipS
       focusNode: focusNode,
       onKeyEvent: _handleKeyEvent,
       onTap: widget.onSelect,
-      semanticLabel: widget.label,
+      semanticLabel: progress == null ? widget.label : '${widget.label}, ${progress.semanticLabel}',
       selected: widget.isSelected,
       padding: hasImage ? const EdgeInsets.all(8) : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       backgroundColor: backgroundColor,

@@ -1647,6 +1647,12 @@ class Translations$settings$en {
 
 	/// en: 'Export Plezy settings'
 	String get exportDialogTitle => 'Export Plezy settings';
+
+	/// en: 'Instant watch actions'
+	String get optimisticWatchActions => 'Instant watch actions';
+
+	/// en: 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses'
+	String get optimisticWatchActionsDescription => 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses';
 }
 
 // Path: themeEditor
@@ -2915,6 +2921,12 @@ class Translations$messages$en {
 
 	/// en: 'No server is available for the active profile'
 	String get serverUnavailableForProfile => 'No server is available for the active profile';
+
+	/// en: 'Couldn't update watched status. Change undone.'
+	String get watchedUpdateReverted => 'Couldn\'t update watched status. Change undone.';
+
+	/// en: 'Couldn't remove from Continue Watching. It's back in the row.'
+	String get continueWatchingRemovalReverted => 'Couldn\'t remove from Continue Watching. It\'s back in the row.';
 }
 
 // Path: subtitlingStyling
@@ -3535,6 +3547,9 @@ class Translations$discover$en {
 	);
 
 	late final Translations$discover$person$en person = Translations$discover$person$en.internal(_root);
+
+	/// en: '${watched} of ${total} watched'
+	String seasonWatchProgress({required Object watched, required Object total}) => '${watched} of ${total} watched';
 }
 
 // Path: errors
@@ -5398,6 +5413,15 @@ class Translations$videoSettings$en {
 
 	/// en: 'Decodes audio to PCM; passthrough is off while this is on'
 	String get audioNormalizationDisablesPassthrough => 'Decodes audio to PCM; passthrough is off while this is on';
+
+	/// en: 'In sync'
+	String get syncInSync => 'In sync';
+
+	/// en: '${seconds} s later'
+	String syncLater({required Object seconds}) => '${seconds} s later';
+
+	/// en: '${seconds} s earlier'
+	String syncEarlier({required Object seconds}) => '${seconds} s earlier';
 }
 
 // Path: performanceOverlay
@@ -8973,6 +8997,8 @@ extension on Translations {
 			'settings.playerScopeLibrary' => 'Per library',
 			'settings.playerScopeTitle' => 'Per show or movie',
 			'settings.exportDialogTitle' => 'Export Plezy settings',
+			'settings.optimisticWatchActions' => 'Instant watch actions',
+			'settings.optimisticWatchActionsDescription' => 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses',
 			'themeEditor.builtIn' => 'Built-in',
 			'themeEditor.presets' => 'Presets',
 			'themeEditor.custom' => 'Custom',
@@ -9402,6 +9428,8 @@ extension on Translations {
 			'messages.streamSelectionFailed' => 'Could not apply the selected streams',
 			'messages.trackSelectionNotRemembered' => 'This track choice applies to the current playback only.',
 			'messages.serverUnavailableForProfile' => 'No server is available for the active profile',
+			'messages.watchedUpdateReverted' => 'Couldn\'t update watched status. Change undone.',
+			'messages.continueWatchingRemovalReverted' => 'Couldn\'t remove from Continue Watching. It\'s back in the row.',
 			'subtitlingStyling.text' => 'Text',
 			'subtitlingStyling.border' => 'Border',
 			'subtitlingStyling.background' => 'Background',
@@ -9449,12 +9477,12 @@ extension on Translations {
 			'profiles.addPlezyProfile' => 'Add Plezy profile',
 			'profiles.switchingProfile' => 'Switching profile…',
 			'profiles.deleteThisProfileTitle' => 'Delete this profile?',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.deleteThisProfileMessage' => ({required Object displayName}) => 'Remove ${displayName}. Connections aren\'t affected.',
 			'profiles.active' => 'Active',
 			'profiles.manage' => 'Manage',
 			'profiles.delete' => 'Delete',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.signOut' => 'Sign out',
 			'profiles.signOutPlexTitle' => 'Sign out of Plex?',
 			'profiles.signOutPlexMessage' => ({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime.',
@@ -9618,6 +9646,7 @@ extension on Translations {
 			'discover.person.birthplace' => 'Birthplace',
 			'discover.person.dateWithAge' => ({required Object date, required Object age}) => '${date} (age ${age})',
 			'discover.person.dateWithAgeAtDeath' => ({required Object date, required Object age}) => '${date} (aged ${age})',
+			'discover.seasonWatchProgress' => ({required Object watched, required Object total}) => '${watched} of ${total} watched',
 			'errors.searchFailed' => ({required Object error}) => 'Search failed: ${error}',
 			'errors.searchUnavailable' => 'Search could not reach any media server.',
 			'errors.connectionTimeout' => ({required Object context}) => 'Connection timeout while loading ${context}',
@@ -9962,13 +9991,13 @@ extension on Translations {
 			'liveTv.liveStreamFailed' => 'Live stream failed',
 			'liveTv.unknownProgram' => 'Unknown Program',
 			'liveTv.unknownHub' => 'Unknown',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.unknownError' => 'Unknown error',
 			'liveTv.channelNumber' => ({required Object number}) => 'Channel ${number}',
 			'liveTv.unknownChannel' => 'Unknown channel',
 			'liveTv.live' => 'LIVE',
 			'liveTv.premiereBadge' => 'NEW',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.categoryMovie' => 'Movie',
 			'liveTv.categorySports' => 'Sport',
 			'liveTv.categoryNews' => 'News',
@@ -10476,13 +10505,13 @@ extension on Translations {
 			'companionRemote.errors.noNetworkInterface' => 'No network interface found',
 			'companionRemote.errors.authenticationFailed' => 'Authentication failed',
 			'companionRemote.errors.serverStartFailed' => ({required Object error}) => 'Failed to start remote server: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.errors.commandFailed' => ({required Object error}) => 'Failed to send remote command: ${error}',
 			'companionRemote.errors.joinTimedOut' => 'Timed out joining session',
 			'companionRemote.errors.failedToConnectAnyAddress' => 'Failed to connect to any address',
 			'companionRemote.errors.connectionLostAfterAttempts' => ({required Object attempts}) => 'Connection lost after ${attempts} attempts',
 			'companionRemote.errors.connectionLost' => 'Connection lost',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.closedBeforeAuth' => 'The connection closed before authentication',
 			'videoSettings.playbackSpeed' => 'Playback Speed',
 			'videoSettings.normalSpeed' => 'Normal',
@@ -10508,6 +10537,9 @@ extension on Translations {
 			'videoSettings.audioOutputStereo' => 'Stereo',
 			'videoSettings.audioNormalization' => 'Normalize Loudness',
 			'videoSettings.audioNormalizationDisablesPassthrough' => 'Decodes audio to PCM; passthrough is off while this is on',
+			'videoSettings.syncInSync' => 'In sync',
+			'videoSettings.syncLater' => ({required Object seconds}) => '${seconds} s later',
+			'videoSettings.syncEarlier' => ({required Object seconds}) => '${seconds} s earlier',
 			'performanceOverlay.color' => 'Color',
 			'performanceOverlay.performance' => 'Performance',
 			'performanceOverlay.buffer' => 'Buffer',

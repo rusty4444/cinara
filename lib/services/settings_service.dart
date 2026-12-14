@@ -943,6 +943,11 @@ class SettingsService extends BaseSharedPreferencesService {
   /// The corner checkmark on watched posters/thumbnails (#1998). Progress bars
   /// and unwatched counts are unaffected.
   static const showWatchedIndicators = BoolPref('show_watched_indicators', defaultValue: true);
+
+  /// Apply Mark as Watched/Unwatched and Remove from Continue Watching in the
+  /// UI before the server answers, reverting with a snackbar if it refuses
+  /// (Plezy 3.0 parity). Off by default: it changes when the UI commits.
+  static const optimisticWatchActions = BoolPref('optimistic_watch_actions');
   static const showEpisodeNumberOnCards = BoolPref('show_episode_number_on_cards', defaultValue: true);
   static const showSeasonPostersOnTabs = BoolPref('show_season_posters_on_tabs');
   static const hideSpoilers = BoolPref('hide_spoilers');
@@ -1647,6 +1652,7 @@ class SettingsService extends BaseSharedPreferencesService {
     showLibrariesInline,
     showUnwatchedCount,
     showWatchedIndicators,
+    optimisticWatchActions,
     showEpisodeNumberOnCards,
     showSeasonPostersOnTabs,
     hideSpoilers,

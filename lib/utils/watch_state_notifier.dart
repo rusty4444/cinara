@@ -30,6 +30,10 @@ class WatchPatchId {
   factory WatchPatchId.offlineAction({required String? profileId, required int rowId, required int revision}) =>
       WatchPatchId._('o:${profileId ?? ''}:$rowId:$revision');
 
+  /// A local-only optimistic patch applied before the server answers; see
+  /// `WatchStateStore.applyOptimisticWatched`.
+  factory WatchPatchId.optimistic(int sequence) => WatchPatchId._('p:$sequence');
+
   @override
   bool operator ==(Object other) => other is WatchPatchId && other.value == value;
 
