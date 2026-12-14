@@ -538,7 +538,9 @@
     "playerScopeGlobal": "Everywhere",
     "playerScopeLibrary": "Per library",
     "playerScopeTitle": "Per show or movie",
-    "exportDialogTitle": "Export Plezy settings"
+    "exportDialogTitle": "Export Plezy settings",
+    "optimisticWatchActions": "Instant watch actions",
+    "optimisticWatchActionsDescription": "Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses"
   },
   "themeEditor": {
     "builtIn": "Built-in",
@@ -1005,7 +1007,9 @@
     "streamSelectionUnavailable": "Stream selection is not available for this source",
     "streamSelectionFailed": "Could not apply the selected streams",
     "trackSelectionNotRemembered": "This track choice applies to the current playback only.",
-    "serverUnavailableForProfile": "No server is available for the active profile"
+    "serverUnavailableForProfile": "No server is available for the active profile",
+    "watchedUpdateReverted": "Couldn't update watched status. Change undone.",
+    "continueWatchingRemovalReverted": "Couldn't remove from Continue Watching. It's back in the row."
   },
   "subtitlingStyling": {
     "text": "Text",
@@ -1250,7 +1254,8 @@
       "birthplace": "Birthplace",
       "dateWithAge": "${date} (age ${age})",
       "dateWithAgeAtDeath": "${date} (aged ${age})"
-    }
+    },
+    "seasonWatchProgress": "${watched} of ${total} watched"
   },
   "errors": {
     "searchFailed": "Search failed: ${error}",
@@ -2242,7 +2247,10 @@
     "audioOutputSpatial": "Spatial Audio",
     "audioOutputStereo": "Stereo",
     "audioNormalization": "Normalize Loudness",
-    "audioNormalizationDisablesPassthrough": "Decodes audio to PCM; passthrough is off while this is on"
+    "audioNormalizationDisablesPassthrough": "Decodes audio to PCM; passthrough is off while this is on",
+    "syncInSync": "In sync",
+    "syncLater": "${seconds} s later",
+    "syncEarlier": "${seconds} s earlier"
   },
   "performanceOverlay": {
     "color": "Color",

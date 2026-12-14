@@ -1565,6 +1565,12 @@ class Translations$settings$en {
 
 	/// en: 'Export Plezy settings'
 	String get exportDialogTitle => 'Export Plezy settings';
+
+	/// en: 'Instant watch actions'
+	String get optimisticWatchActions => 'Instant watch actions';
+
+	/// en: 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses'
+	String get optimisticWatchActionsDescription => 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses';
 }
 
 // Path: themeEditor
@@ -2818,6 +2824,12 @@ class Translations$messages$en {
 
 	/// en: 'No server is available for the active profile'
 	String get serverUnavailableForProfile => 'No server is available for the active profile';
+
+	/// en: 'Couldn't update watched status. Change undone.'
+	String get watchedUpdateReverted => 'Couldn\'t update watched status. Change undone.';
+
+	/// en: 'Couldn't remove from Continue Watching. It's back in the row.'
+	String get continueWatchingRemovalReverted => 'Couldn\'t remove from Continue Watching. It\'s back in the row.';
 }
 
 // Path: subtitlingStyling
@@ -3438,6 +3450,9 @@ class Translations$discover$en {
 	);
 
 	late final Translations$discover$person$en person = Translations$discover$person$en.internal(_root);
+
+	/// en: '${watched} of ${total} watched'
+	String seasonWatchProgress({required Object watched, required Object total}) => '${watched} of ${total} watched';
 }
 
 // Path: errors
@@ -5286,6 +5301,15 @@ class Translations$videoSettings$en {
 
 	/// en: 'Decodes audio to PCM; passthrough is off while this is on'
 	String get audioNormalizationDisablesPassthrough => 'Decodes audio to PCM; passthrough is off while this is on';
+
+	/// en: 'In sync'
+	String get syncInSync => 'In sync';
+
+	/// en: '${seconds} s later'
+	String syncLater({required Object seconds}) => '${seconds} s later';
+
+	/// en: '${seconds} s earlier'
+	String syncEarlier({required Object seconds}) => '${seconds} s earlier';
 }
 
 // Path: performanceOverlay
@@ -8759,6 +8783,8 @@ extension on Translations {
 			'settings.playerScopeLibrary' => 'Per library',
 			'settings.playerScopeTitle' => 'Per show or movie',
 			'settings.exportDialogTitle' => 'Export Plezy settings',
+			'settings.optimisticWatchActions' => 'Instant watch actions',
+			'settings.optimisticWatchActionsDescription' => 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses',
 			'themeEditor.builtIn' => 'Built-in',
 			'themeEditor.presets' => 'Presets',
 			'themeEditor.custom' => 'Custom',
@@ -9183,6 +9209,8 @@ extension on Translations {
 			'messages.streamSelectionFailed' => 'Could not apply the selected streams',
 			'messages.trackSelectionNotRemembered' => 'This track choice applies to the current playback only.',
 			'messages.serverUnavailableForProfile' => 'No server is available for the active profile',
+			'messages.watchedUpdateReverted' => 'Couldn\'t update watched status. Change undone.',
+			'messages.continueWatchingRemovalReverted' => 'Couldn\'t remove from Continue Watching. It\'s back in the row.',
 			'subtitlingStyling.text' => 'Text',
 			'subtitlingStyling.border' => 'Border',
 			'subtitlingStyling.background' => 'Background',
@@ -9262,12 +9290,12 @@ extension on Translations {
 			'profiles.connectionsLabel' => 'Connections',
 			'profiles.add' => 'Add',
 			'profiles.deleteProfileButton' => 'Delete profile',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.noConnectionsHint' => 'No connections — add one to use this profile.',
 			'profiles.noConnections' => 'No connections',
 			'profiles.plexHomeAccount' => 'Plex Home account',
 			'profiles.plexAccountChip' => ({required Object account}) => 'Plex account: ${account}',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.plexAccountUserChip' => ({required Object user, required Object account}) => '${user} via ${account}',
 			'profiles.connectionDefault' => 'Default',
 			'profiles.connectionAs' => ({required Object displayName}) => 'as ${displayName}',
@@ -9399,6 +9427,7 @@ extension on Translations {
 			'discover.person.birthplace' => 'Birthplace',
 			'discover.person.dateWithAge' => ({required Object date, required Object age}) => '${date} (age ${age})',
 			'discover.person.dateWithAgeAtDeath' => ({required Object date, required Object age}) => '${date} (aged ${age})',
+			'discover.seasonWatchProgress' => ({required Object watched, required Object total}) => '${watched} of ${total} watched',
 			'errors.searchFailed' => ({required Object error}) => 'Search failed: ${error}',
 			'errors.searchUnavailable' => 'Search could not reach any media server.',
 			'errors.connectionTimeout' => ({required Object context}) => 'Connection timeout while loading ${context}',
@@ -9775,13 +9804,13 @@ extension on Translations {
 			'liveTv.joinSession' => 'Join Session in Progress',
 			'liveTv.watchFromStart' => ({required Object minutes}) => 'Watch from start (${minutes} min ago)',
 			'liveTv.watchLive' => 'Watch Live',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.goToLive' => 'Go to Live',
 			'liveTv.record' => 'Record',
 			'liveTv.recordEpisode' => 'Record Episode',
 			'liveTv.recordSeries' => 'Record Series',
 			'liveTv.recordOptions' => 'Record Options',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.saveTo' => 'Save to',
 			'liveTv.recordings' => 'Recordings',
 			'liveTv.scheduledRecordings' => 'Scheduled',
@@ -10282,10 +10311,15 @@ extension on Translations {
 			'videoSettings.audioOutputStereo' => 'Stereo',
 			'videoSettings.audioNormalization' => 'Normalize Loudness',
 			'videoSettings.audioNormalizationDisablesPassthrough' => 'Decodes audio to PCM; passthrough is off while this is on',
+			'videoSettings.syncInSync' => 'In sync',
+			'videoSettings.syncLater' => ({required Object seconds}) => '${seconds} s later',
+			'videoSettings.syncEarlier' => ({required Object seconds}) => '${seconds} s earlier',
 			'performanceOverlay.color' => 'Color',
 			'performanceOverlay.performance' => 'Performance',
 			'performanceOverlay.buffer' => 'Buffer',
 			'performanceOverlay.app' => 'App',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.decoder' => 'Decoder',
 			'performanceOverlay.rawDecoder' => 'Raw Decoder',
 			'performanceOverlay.tunneling' => 'Tunneling',
@@ -10294,8 +10328,6 @@ extension on Translations {
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV Source',
 			'performanceOverlay.dvPath' => 'DV Path',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRouteDecoder' => 'Dolby Vision decoder',
 			'performanceOverlay.dvRouteDecoderP81' => 'Dolby Vision decoder (P7→8.1)',
 			'performanceOverlay.dvRouteBaseLayer' => 'Base layer',
