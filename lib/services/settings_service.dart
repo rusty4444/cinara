@@ -1146,6 +1146,11 @@ class SettingsService extends BaseSharedPreferencesService {
   /// Keep known Plex servers (and their last connections) when plex.tv is
   /// unreachable, and present a server's token rejection as "Needs sign-in".
   static const keepKnownPlexServers = BoolPref('keep_known_plex_servers', defaultValue: true);
+
+  /// Upgrade a working LAN HTTP Plex endpoint to its HTTPS (`plex.direct`)
+  /// alias and prefer HTTPS among LAN endpoints. On (legacy behaviour); turn
+  /// off where `plex.direct` HTTPS stalls on the local network.
+  static const preferSecureLocalConnections = BoolPref('prefer_secure_local_connections', defaultValue: true);
   static const episodePosterMode = _EpisodePosterModePref();
   static const continueWatchingAction = EnumPref<ContinueWatchingAction>(
     'continue_watching_action',
@@ -1726,6 +1731,7 @@ class SettingsService extends BaseSharedPreferencesService {
     liveTvHeaderTimeControls,
     recentlyAddedNewestFirst,
     keepKnownPlexServers,
+    preferSecureLocalConnections,
     episodePosterMode,
     continueWatchingAction,
     episodeAction,

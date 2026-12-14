@@ -1696,6 +1696,12 @@ class Translations$settings$en {
 
 	/// en: 'When plex.tv can't be reached, keep using your known servers and their last connections'
 	String get keepKnownPlexServersDescription => 'When plex.tv can\'t be reached, keep using your known servers and their last connections';
+
+	/// en: 'Prefer Secure Local Connections'
+	String get preferSecureLocalConnections => 'Prefer Secure Local Connections';
+
+	/// en: 'Switch to HTTPS (plex.direct) for servers on your home network. Turn off if Home is slow to load or stalls'
+	String get preferSecureLocalConnectionsDescription => 'Switch to HTTPS (plex.direct) for servers on your home network. Turn off if Home is slow to load or stalls';
 }
 
 // Path: themeEditor
@@ -9104,6 +9110,8 @@ extension on Translations {
 			'settings.recentlyAddedNewestFirstDescription' => 'Open View All for Recently Added rows sorted by date added, newest first',
 			'settings.keepKnownPlexServers' => 'Keep Known Plex Servers',
 			'settings.keepKnownPlexServersDescription' => 'When plex.tv can\'t be reached, keep using your known servers and their last connections',
+			'settings.preferSecureLocalConnections' => 'Prefer Secure Local Connections',
+			'settings.preferSecureLocalConnectionsDescription' => 'Switch to HTTPS (plex.direct) for servers on your home network. Turn off if Home is slow to load or stalls',
 			'themeEditor.builtIn' => 'Built-in',
 			'themeEditor.presets' => 'Presets',
 			'themeEditor.custom' => 'Custom',
@@ -9566,10 +9574,10 @@ extension on Translations {
 			'mpvConfig.noPresets' => 'No saved presets',
 			'mpvConfig.saveAsPreset' => 'Save as Preset...',
 			'mpvConfig.presetName' => 'Preset Name',
-			'mpvConfig.presetNameHint' => 'Enter a name for this preset',
-			'mpvConfig.loadPreset' => 'Load',
 			_ => null,
 		} ?? switch (path) {
+			'mpvConfig.presetNameHint' => 'Enter a name for this preset',
+			'mpvConfig.loadPreset' => 'Load',
 			'mpvConfig.deletePreset' => 'Delete',
 			'mpvConfig.presetSaved' => 'Preset saved',
 			'mpvConfig.presetLoaded' => 'Preset loaded',
@@ -10080,10 +10088,10 @@ extension on Translations {
 			'explore.detail.ratings' => 'Ratings',
 			'explore.detail.schedule' => 'Schedule',
 			'explore.detail.recommendedByUsers' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Recommended by ${n} user', other: 'Recommended by ${n} users', ), 
-			'explore.detail.recommendedBy' => ({required Object who}) => 'Recommended by ${who}',
-			'explore.detail.favoritedBy' => ({required Object who}) => 'Favorited by ${who}',
 			_ => null,
 		} ?? switch (path) {
+			'explore.detail.recommendedBy' => ({required Object who}) => 'Recommended by ${who}',
+			'explore.detail.favoritedBy' => ({required Object who}) => 'Favorited by ${who}',
 			'explore.detail.unairedEpisodes' => ({required Object n}) => '${n} not aired yet',
 			'explore.detail.recommendedByPercent' => ({required Object percent}) => 'Recommended by ${percent} of viewers',
 			'explore.detail.relatedTitles' => 'Related titles',
@@ -10594,10 +10602,10 @@ extension on Translations {
 			'companionRemote.pairing.authFailed' => 'Authentication failed. Both devices need the same Plex account.',
 			'companionRemote.pairing.failedToConnect' => ({required Object error}) => 'Failed to connect: ${error}',
 			'companionRemote.remote.disconnectConfirm' => 'Do you want to disconnect from the remote session?',
-			'companionRemote.remote.reconnecting' => 'Reconnecting...',
-			'companionRemote.remote.attemptOf' => ({required Object current}) => 'Attempt ${current} of 5',
 			_ => null,
 		} ?? switch (path) {
+			'companionRemote.remote.reconnecting' => 'Reconnecting...',
+			'companionRemote.remote.attemptOf' => ({required Object current}) => 'Attempt ${current} of 5',
 			'companionRemote.remote.retryNow' => 'Retry Now',
 			'companionRemote.remote.tabRemote' => 'Remote',
 			'companionRemote.remote.tabPlay' => 'Play',

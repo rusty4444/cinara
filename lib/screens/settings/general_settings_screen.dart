@@ -57,6 +57,12 @@ class GeneralSettingsScreen extends StatelessWidget {
               title: t.settings.keepKnownPlexServers,
               subtitle: t.settings.keepKnownPlexServersDescription,
             ),
+            SettingSwitchTile(
+              pref: SettingsService.preferSecureLocalConnections,
+              icon: Symbols.lock_rounded,
+              title: t.settings.preferSecureLocalConnections,
+              subtitle: t.settings.preferSecureLocalConnectionsDescription,
+            ),
           ],
         ),
 
