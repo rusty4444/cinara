@@ -1,9 +1,9 @@
 import 'dart:io' show Platform;
 import 'dart:math' as math;
+import '../../widgets/cinara_logo.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
@@ -275,7 +275,7 @@ class _DefaultIconPreview extends StatelessWidget {
         : _androidDayFill;
     return ColoredBox(
       color: fill,
-      child: SvgPicture.asset('assets/plezy_adaptive_foreground.svg', fit: BoxFit.contain),
+      child: Image.asset(kCinaraIconAsset, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
     );
   }
 }

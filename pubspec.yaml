@@ -173,8 +173,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/licenses/SpatialAudioBridge.txt
-    - assets/plezy.png
-    - assets/plezy_adaptive_foreground.svg
+    - assets/cinara_logo.png
+    - assets/cinara_icon.png
     - assets/plex_chevron.svg
     - assets/jellyfin_icon.svg
     - assets/emby_icon.svg

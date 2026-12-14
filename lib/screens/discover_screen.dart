@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../media/ids.dart';
+import '../widgets/cinara_logo.dart';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
@@ -1205,7 +1206,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          if (_isLoading || (_areHubsLoading && browseHubs.isEmpty)) const Center(child: CircularProgressIndicator()),
+          if (_isLoading || (_areHubsLoading && browseHubs.isEmpty)) const Center(child: CinaraLoadingLogo(size: 140)),
           if (_errorMessage != null)
             ErrorStateWidget(
               message: _errorMessage!,

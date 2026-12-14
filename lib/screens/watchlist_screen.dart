@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/cinara_logo.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
@@ -567,7 +568,7 @@ class WatchlistScreenState extends State<WatchlistScreen>
   }
 
   Widget _stateMessage() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: CinaraLoadingLogo(size: 140));
     if (_error != null) {
       return Center(
         child: ErrorStateWidget(
