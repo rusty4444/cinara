@@ -102,7 +102,12 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
   /// the screen-level [Focus] claims the scope while the loading spinner is
   /// up and Flutter drops a later autofocus request once the scope already
   /// has a focused child. See [VideoPlayerScreenState._initializationErrorFocusNode].
-  Widget _buildPlaybackFailure(String message, {required VoidCallback onRetry}) {
+  Widget _buildPlaybackFailure(
+    String message, {
+    required VoidCallback onRetry,
+    String? retryLabel,
+    VoidCallback? onTryTranscode,
+  }) {
     return Scaffold(
       backgroundColor: Colors.black,
       body: Center(
@@ -121,15 +126,22 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                   style: const TextStyle(color: Colors.white, fontSize: 16),
                 ),
                 const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: .center,
+                // Wraps so a third action (Try transcoding) fits the 420 px column.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 12,
                   children: [
                     FocusableButton(
                       focusNode: _initializationErrorFocusNode,
                       onPressed: onRetry,
-                      child: FilledButton(onPressed: onRetry, child: Text(t.common.retry)),
+                      child: FilledButton(onPressed: onRetry, child: Text(retryLabel ?? t.common.retry)),
                     ),
-                    const SizedBox(width: 12),
+                    if (onTryTranscode != null)
+                      FocusableButton(
+                        onPressed: onTryTranscode,
+                        child: OutlinedButton(onPressed: onTryTranscode, child: Text(t.playerRecovery.tryTranscoding)),
+                      ),
                     FocusableButton(
                       onPressed: () => unawaited(_handleBackButton()),
                       child: OutlinedButton(

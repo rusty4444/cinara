@@ -804,6 +804,23 @@ class SettingsService extends BaseSharedPreferencesService {
   /// refusing a codec the user's other devices decode fine. Stores the
   /// unchecked codecs so a codec added to the list later starts accepted.
   static const refusedVideoCodecs = StringListPref('refused_video_codecs');
+
+  /// Offer a Try transcoding button on the failure view when a file cannot
+  /// be decoded or opened (see `playback_error_recovery.dart`).
+  static const offerTranscodeOnPlaybackFailure = BoolPref('offer_transcode_on_playback_failure', defaultValue: true);
+
+  /// Retry a stream that dropped mid-playback with backoff and resume at the
+  /// last position, instead of failing out (see `stream_reconnect_controller.dart`).
+  static const reconnectAfterStreamDrop = BoolPref('reconnect_after_stream_drop', defaultValue: true);
+
+  /// Any key, tap or menu while the Up Next countdown runs cancels auto-play
+  /// for that item; the Play Next button stays. Off keeps the countdown
+  /// running until Cancel or Play Next is chosen.
+  static const upNextCancelOnInput = BoolPref('up_next_cancel_on_input');
+
+  /// TV remote seeking: click left/right skips, holding (or FF/RW) scans at
+  /// 2×/3×/4× with preview-then-commit (see `tv_scan_controller.dart`).
+  static const tvHoldToScan = BoolPref('tv_hold_to_scan', defaultValue: true);
   static const musicQualityPreset = EnumPref<AudioQualityPreset>(
     'music_quality_preset',
     values: AudioQualityPreset.values,
@@ -1560,6 +1577,10 @@ class SettingsService extends BaseSharedPreferencesService {
     gesturePinchToZoom,
     rememberBrightnessLevel,
     directPlayCoveredQuality,
+    offerTranscodeOnPlaybackFailure,
+    reconnectAfterStreamDrop,
+    upNextCancelOnInput,
+    tvHoldToScan,
     deinterlaceMode,
     playerAlwaysOnTop,
     specialsOrdering,

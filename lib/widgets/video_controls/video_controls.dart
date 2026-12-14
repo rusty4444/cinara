@@ -42,6 +42,7 @@ import '../../providers/multi_server_provider.dart';
 import '../../media/media_source_info.dart';
 import '../../models/transcode_quality_preset.dart';
 import '../../media/media_version.dart';
+import '../../screens/video_player/tv_scan_controller.dart';
 import '../../screens/video_player_screen.dart';
 import '../../focus/key_event_utils.dart';
 import '../../services/keyboard_shortcuts_service.dart';
@@ -81,6 +82,7 @@ import 'widgets/mobile_skip_zones.dart';
 import 'widgets/skip_marker_button.dart';
 import 'widgets/screen_lock_overlay.dart';
 import 'widgets/track_chapter_controls.dart';
+import 'widgets/tv_scan_indicator.dart';
 import 'widgets/now_playing_info_overlay.dart';
 import 'widgets/performance_overlay/performance_overlay.dart';
 import '../rasterized_gradient.dart';
@@ -101,6 +103,7 @@ part 'parts/navigation.dart';
 part 'parts/playback_extras.dart';
 part 'parts/playback_input.dart';
 part 'parts/track_controls.dart';
+part 'parts/tv_scan.dart';
 part 'parts/visibility.dart';
 
 /// Subtitle tracks offered in the player's "source" subtitle list.
@@ -870,6 +873,9 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
   // key burst — repeats accelerate in place rather than escalating to the
   // timeline — and coalesces it into one absolute seek, like the timeline does.
   late final DebouncedSeekAccumulator _hiddenSeek;
+
+  /// Remote-style TV scanning (parts/tv_scan.dart).
+  late final TvScanController _tvScan = _createTvScanController();
   bool? _hiddenSeekForward;
   int _hiddenSeekRepeatCount = 0;
   // Current marker state
@@ -1131,6 +1137,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
     _singleTapTimer?.cancel();
     _seekThrottle.cancel();
     _hiddenSeek.dispose();
+    _tvScan.dispose();
     _edgeAdjustmentTracker.cancel();
     _edgeAdjustmentIndicator.dispose();
     _pipService.isPipActive.removeListener(_onEdgeAdjustmentPipChanged);
@@ -1429,6 +1436,13 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                             ),
                           ),
                         ),
+                      ),
+                    ),
+                  // TV remote fast scan: speed and target while scanning.
+                  if (PlatformDetector.isTV())
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: TvScanIndicator(controller: _tvScan, duration: () => widget.player.state.duration),
                       ),
                     ),
                   // Speed indicator overlay for long-press 2x

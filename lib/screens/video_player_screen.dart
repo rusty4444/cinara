@@ -111,6 +111,9 @@ import 'video_player/live_stream_retry.dart';
 import 'video_player/live_timeline_report.dart';
 import 'video_player/wakelock_controller.dart';
 import 'video_player/playback_failure_action.dart';
+import 'video_player/playback_error_recovery.dart';
+import 'video_player/stream_reconnect_controller.dart';
+import 'video_player/countdown_input_canceller.dart';
 import 'video_player/playback_transition_gate.dart';
 import 'video_player/open_http_503_watchdog.dart';
 import 'video_player/open_failure_log.dart';
@@ -147,6 +150,7 @@ part 'video_player/parts/live_tv.dart';
 part 'video_player/parts/pip.dart';
 part 'video_player/parts/playback_open.dart';
 part 'video_player/parts/playback_prompts.dart';
+part 'video_player/parts/playback_recovery.dart';
 part 'video_player/parts/playback_reload.dart';
 part 'video_player/parts/playback_services.dart';
 part 'video_player/parts/playback_start.dart';
@@ -584,6 +588,15 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// with only a snackbar behind it.
   String? _playbackFailureMessage;
   VoidCallback? _playbackFailureRetry;
+
+  /// Try transcoding / reconnect state for the failure view (parts/playback_recovery.dart).
+  final _PlaybackRecoveryState _recovery = _PlaybackRecoveryState();
+
+  /// Stops the Up Next countdown on the viewer's next key or tap, when
+  /// [SettingsService.upNextCancelOnInput] is on (parts/playback_prompts.dart).
+  late final CountdownInputCanceller _upNextInputCanceller = CountdownInputCanceller(
+    onInput: _stopUpNextCountdownFromInput,
+  );
 
   /// The open the screen last dispatched (initial start or in-place reload)
   /// and the last one that reached a first frame. Retry re-runs the former;
@@ -2385,6 +2398,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     _isHandlingBack = true;
     try {
       if (!mounted) return;
+      _cancelPlaybackRecovery();
       await _exitPlayerRoute(navigateHome: navigateHome);
     } finally {
       if (mounted && _routeExitOperation == null) _isHandlingBack = false;
@@ -2550,6 +2564,8 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     _stillWatchingPauseFocusNode.dispose();
     _stillWatchingContinueFocusNode.dispose();
     _initializationErrorFocusNode.dispose();
+    _recovery.reconnect?.dispose();
+    _upNextInputCanceller.dispose();
 
     _screenFocusNode.removeListener(_onScreenFocusChanged);
     HardwareKeyboard.instance.removeHandler(_primeInitializationNavigationFocus);
@@ -3167,7 +3183,12 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
           builder: (sheetContext) {
             final playbackFailure = _playbackFailureMessage;
             if (playbackFailure != null) {
-              return _buildPlaybackFailure(playbackFailure, onRetry: _playbackFailureRetry!);
+              return _buildPlaybackFailure(
+                playbackFailure,
+                onRetry: _playbackFailureRetry!,
+                retryLabel: _recovery.retryLabel,
+                onTryTranscode: _recovery.tryTranscode,
+              );
             }
             if (_isPlayerInitialized && player != null) return _buildVideoPlayer(sheetContext);
             final initializationError = _playerInitializationError;

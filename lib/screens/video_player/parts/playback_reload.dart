@@ -744,7 +744,10 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
             didOpenReplacement = true;
             if (!attempt.isCurrent) return;
             _commitPlaybackSession(session);
-            if (isItemChange) _serverLimitFallbackUsed = false;
+            if (isItemChange) {
+              _serverLimitFallbackUsed = false;
+              _recovery.tryTranscodeUsed = false;
+            }
           },
         );
         if (!opened) return MediaReloadOutcome.superseded;
