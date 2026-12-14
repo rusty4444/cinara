@@ -8,6 +8,7 @@ import '../../media/media_library.dart';
 import '../../utils/content_utils.dart';
 import 'plezy3_theme.dart';
 import 'widgets/plezy3_cards.dart';
+import 'widgets/plezy3_focusable.dart';
 import 'widgets/plezy3_controls.dart';
 
 /// One shortcut pill on the home screen (Watch Together, a library, Refresh).
@@ -179,6 +180,7 @@ class Plezy3HomeViewState extends State<Plezy3HomeView> {
         children: [
           if (hasContent)
             FocusTraversalGroup(
+              policy: Plezy3Focusable.traversalPolicy(),
               child: ListView(
                 controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(Plezy3Metrics.contentInset - 8, 44, 0, 48),

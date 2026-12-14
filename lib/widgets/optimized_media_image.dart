@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderImage;
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:plezy/widgets/app_icon.dart';
 
@@ -44,15 +45,92 @@ Widget blurArtwork(Widget child, {double sigma = 30, bool clip = true}) {
   return clip ? ClipRect(child: filtered) : filtered;
 }
 
-Widget _withArtworkDim(Animation<double>? dim, Widget Function(Color? tint) builder) {
+/// [builder] gets the current dim tint (null when undimmed). With
+/// [imageTint] the built widget is an [Image] tinted through its `color`
+/// (srcATop): animation ticks then retint its [RenderImage] in place, a
+/// repaint with no rebuild. A hub's dim animates every card in two rows on
+/// each Up/Down move, and rebuilding all of them per frame was most of that
+/// move's frame time. Without [imageTint] (placeholders) it rebuilds.
+Widget _withArtworkDim(Animation<double>? dim, Widget Function(Color? tint) builder, {bool imageTint = false}) {
   if (dim == null) return builder(null);
-  return AnimatedBuilder(
-    animation: dim,
-    builder: (context, _) {
-      final amount = dim.value.clamp(0.0, 1.0);
-      return builder(amount == 0 ? null : Colors.black.withValues(alpha: amount));
-    },
-  );
+  return _ArtworkDim(dim: dim, builder: builder, imageTint: imageTint);
+}
+
+Color? _dimTint(Animation<double> dim) {
+  final amount = dim.value.clamp(0.0, 1.0);
+  return amount == 0 ? null : Colors.black.withValues(alpha: amount);
+}
+
+class _ArtworkDim extends StatefulWidget {
+  const _ArtworkDim({required this.dim, required this.builder, required this.imageTint});
+
+  final Animation<double> dim;
+  final Widget Function(Color? tint) builder;
+  final bool imageTint;
+
+  @override
+  State<_ArtworkDim> createState() => _ArtworkDimState();
+}
+
+class _ArtworkDimState extends State<_ArtworkDim> {
+  @override
+  void initState() {
+    super.initState();
+    widget.dim.addListener(_onTick);
+  }
+
+  @override
+  void didUpdateWidget(_ArtworkDim oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.dim != widget.dim) {
+      oldWidget.dim.removeListener(_onTick);
+      widget.dim.addListener(_onTick);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.dim.removeListener(_onTick);
+    super.dispose();
+  }
+
+  RenderImage? _findRenderImage() {
+    RenderImage? found;
+    void visit(Element element) {
+      if (found != null) return;
+      final renderObject = element is RenderObjectElement ? element.renderObject : null;
+      if (renderObject is RenderImage) {
+        found = renderObject;
+        return;
+      }
+      element.visitChildElements(visit);
+    }
+
+    context.visitChildElements(visit);
+    return found;
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    final image = widget.imageTint ? _findRenderImage() : null;
+    if (image == null) {
+      // Placeholder (or the image's own placeholder frame): rebuild.
+      setState(() {});
+      return;
+    }
+    final tint = _dimTint(widget.dim);
+    // Same values the Image widget below is built with for this tint.
+    image
+      ..color = tint
+      ..colorBlendMode = tint == null ? null : BlendMode.srcATop;
+    // Once the dim settles, rebuild once so the Image's own config carries
+    // the final tint: an image frame arriving later rebuilds the Image from
+    // that config and would otherwise drop the tint.
+    if (!widget.dim.isAnimating) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_dimTint(widget.dim));
 }
 
 class OptimizedMediaImage extends StatefulWidget {
@@ -309,6 +387,7 @@ class _OptimizedMediaImageState extends State<OptimizedMediaImage> {
 
     return _withArtworkDim(
       widget.artworkDim,
+      imageTint: true,
       (tint) => Image(
         image: provider,
         width: widget.width,
@@ -502,6 +581,7 @@ class _OptimizedMediaImageState extends State<OptimizedMediaImage> {
     if (DevicePerformance.isReduced) {
       return _withArtworkDim(
         widget.artworkDim,
+        imageTint: true,
         (tint) => Image(
           image: resizedProvider,
           width: widget.width,
@@ -778,6 +858,7 @@ class _FadeInNetworkImageState extends State<_FadeInNetworkImage> with SingleTic
   Widget build(BuildContext context) {
     return _withArtworkDim(
       widget.artworkDim,
+      imageTint: true,
       (tint) => Image(
         image: widget.image,
         width: widget.width,

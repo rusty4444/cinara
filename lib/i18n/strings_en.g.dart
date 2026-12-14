@@ -1673,6 +1673,12 @@ class Translations$settings$en {
 	/// en: 'Blur the spotlight artwork behind the rows on Home and in collections'
 	String get tvBlurredRowsBackdropDescription => 'Blur the spotlight artwork behind the rows on Home and in collections';
 
+	/// en: 'Smooth Focus Movement'
+	String get tvSmoothFocus => 'Smooth Focus Movement';
+
+	/// en: 'Keep moving between tiles fluid: blur the rows backdrop once per artwork and change the spotlight only when you pause'
+	String get tvSmoothFocusDescription => 'Keep moving between tiles fluid: blur the rows backdrop once per artwork and change the spotlight only when you pause';
+
 	/// en: 'Compact TV Rows'
 	String get tvCompactRows => 'Compact TV Rows';
 
@@ -9102,6 +9108,8 @@ extension on Translations {
 			'settings.optimisticWatchActionsDescription' => 'Show Mark as Watched and Continue Watching removals straight away, and undo them if the server refuses',
 			'settings.tvBlurredRowsBackdrop' => 'Blurred Backdrop Behind Rows',
 			'settings.tvBlurredRowsBackdropDescription' => 'Blur the spotlight artwork behind the rows on Home and in collections',
+			'settings.tvSmoothFocus' => 'Smooth Focus Movement',
+			'settings.tvSmoothFocusDescription' => 'Keep moving between tiles fluid: blur the rows backdrop once per artwork and change the spotlight only when you pause',
 			'settings.tvCompactRows' => 'Compact TV Rows',
 			'settings.tvCompactRowsDescription' => 'Use slightly smaller cards so one more fits in each row, and end long rows with View All',
 			'settings.liveTvHeaderTimeControls' => 'Guide Time Controls in Header',

@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import '../media/ids.dart';
 import '../focus/focusable_action_bar.dart';
+import '../focus/smooth_focus.dart';
 import '../media/library_query.dart';
 import '../media/media_item.dart';
 import '../mixins/deletion_aware.dart';
@@ -402,6 +403,9 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
     // music hero does (now_playing_screen.dart).
     final flattenPoster = usePoster && DevicePerformance.isReduced;
     final blurBehindGrid = PlatformDetector.isTV() && !usePoster && rowsBackdropBlurEnabled();
+    // Smooth Focus Movement: a blurred copy of the art, kept between frames,
+    // instead of a backdrop filter re-blurred on every grid focus step.
+    final cachedBlur = blurBehindGrid && SmoothFocus.enabled;
 
     Widget art = flattenPoster
         ? ColoredBox(color: theme.colorScheme.surfaceContainerHighest)
@@ -415,6 +419,9 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
             width: size.width,
             height: height,
             fallbackColor: theme.colorScheme.surfaceContainerHighest,
+            overlayBuilder: cachedBlur
+                ? (context, artwork) => CachedRowsBlur(top: height * 0.5, sigma: 18, artwork: artwork)
+                : null,
           );
     if (usePoster && !flattenPoster) {
       art = ClipRect(
@@ -463,7 +470,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
                 // TV: the grid scrolls over the lower half of the art; blur it
                 // there like the Home shelves (a poster fallback is already
                 // blurred).
-                if (blurBehindGrid) RowsBackdropBlur(top: height * 0.5, sigma: 18),
+                if (blurBehindGrid && !cachedBlur) RowsBackdropBlur(top: height * 0.5, sigma: 18),
                 scrim,
               ],
             ),

@@ -414,6 +414,11 @@ class MediaImageHelper {
   /// cache key; the disk cache keeps serving the original bytes.
   /// [logoToneRemapMixed] forwards the [ToneMappedLogoImage.remapMixed]
   /// policy.
+  /// Replaces the network provider in widget tests and benchmarks (no HTTP
+  /// or disk cache there); the bounded decode and tone mapping still apply.
+  @visibleForTesting
+  static ImageProvider Function(String imageUrl)? debugServerArtworkProviderOverride;
+
   static ImageProvider serverArtworkProvider({
     required String imageUrl,
     required int memWidth,
@@ -421,12 +426,14 @@ class MediaImageHelper {
     Color? logoToneTarget,
     bool logoToneRemapMixed = true,
   }) {
-    final provider = CachedNetworkImageProvider(
-      imageUrl,
-      cacheKey: _serverArtworkCacheKey(imageUrl),
-      cacheManager: PlexImageCacheManager.instance,
-      headers: const {'User-Agent': 'Plezy'},
-    );
+    final provider =
+        debugServerArtworkProviderOverride?.call(imageUrl) ??
+        CachedNetworkImageProvider(
+          imageUrl,
+          cacheKey: _serverArtworkCacheKey(imageUrl),
+          cacheManager: PlexImageCacheManager.instance,
+          headers: const {'User-Agent': 'Plezy'},
+        );
     final bounded = boundedDecode(provider, memWidth: memWidth, memHeight: memHeight);
     if (logoToneTarget == null) return bounded;
     return ToneMappedLogoImage(bounded, target: logoToneTarget, remapMixed: logoToneRemapMixed);

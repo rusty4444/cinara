@@ -1132,6 +1132,12 @@ class SettingsService extends BaseSharedPreferencesService {
   /// TV Home/collections: blur the spotlight artwork behind the shelves.
   static const tvBlurredRowsBackdrop = BoolPref('tv_blurred_rows_backdrop', defaultValue: true);
 
+  /// TV browsing: blur the rows backdrop once per artwork instead of every
+  /// frame, wait a little longer for focus to rest before swapping the
+  /// spotlight, and glide grids with the rails' easing. Off restores the
+  /// previous live blur and timings (for A/B comparison on the TV).
+  static const tvSmoothFocus = BoolPref('tv_smooth_focus', defaultValue: true);
+
   /// TV rails: slightly smaller cards so one more fits, and a View All tile
   /// at the end of rows whose items run past the screen edge.
   static const tvCompactRows = BoolPref('tv_compact_rows', defaultValue: true);
@@ -1727,6 +1733,7 @@ class SettingsService extends BaseSharedPreferencesService {
     watchlistTrailerPreview,
     watchlistTrailerPreviewMuted,
     tvBlurredRowsBackdrop,
+    tvSmoothFocus,
     tvCompactRows,
     liveTvHeaderTimeControls,
     recentlyAddedNewestFirst,

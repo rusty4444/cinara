@@ -115,6 +115,13 @@ class AppearanceSettingsScreen extends StatelessWidget {
               ),
             if (PlatformDetector.isTV())
               SettingSwitchTile(
+                pref: SettingsService.tvSmoothFocus,
+                icon: Symbols.animation_rounded,
+                title: t.settings.tvSmoothFocus,
+                subtitle: t.settings.tvSmoothFocusDescription,
+              ),
+            if (PlatformDetector.isTV())
+              SettingSwitchTile(
                 pref: SettingsService.tvCompactRows,
                 icon: Symbols.view_column_rounded,
                 title: t.settings.tvCompactRows,

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/connection/connection.dart';
 import 'package:plezy/focus/covered_route_focus_boundary.dart';
 import 'package:plezy/focus/input_mode_tracker.dart';
+import 'package:plezy/focus/smooth_focus.dart';
 import 'package:plezy/connection/connection_registry.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/focus/focusable_action_bar.dart';
@@ -592,7 +593,8 @@ void main() {
     client.continueWatching = [continueItem];
     await discoverProvider.load();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    // Past the spotlight's settle delay (Smooth Focus Movement).
+    await tester.pump(SmoothFocus.spotlightSettleDelay + const Duration(milliseconds: 50));
     await tester.pump();
 
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'tv_browse_rail');
