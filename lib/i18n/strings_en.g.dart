@@ -1497,6 +1497,33 @@ class Translations$settings$en {
 	/// en: 'Show only favorite channels when opening Live TV'
 	String get liveTvDefaultFavoritesDescription => 'Show only favorite channels when opening Live TV';
 
+	/// en: 'Colour-code the guide'
+	String get liveTvColourCodeGuide => 'Colour-code the guide';
+
+	/// en: 'Tint programmes by category: movies, sport, news and kids'
+	String get liveTvColourCodeGuideDescription => 'Tint programmes by category: movies, sport, news and kids';
+
+	/// en: 'Cinema extras'
+	String get cinemaExtras => 'Cinema extras';
+
+	/// en: 'Play prerolls before movies'
+	String get plexPlayPrerolls => 'Play prerolls before movies';
+
+	/// en: 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only'
+	String get plexPlayPrerollsDescription => 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only';
+
+	/// en: 'Cinema trailers before movies'
+	String get plexCinemaTrailers => 'Cinema trailers before movies';
+
+	/// en: 'None'
+	String get plexCinemaTrailersOff => 'None';
+
+	/// en: '1 trailer'
+	String get plexCinemaTrailersOne => '1 trailer';
+
+	/// en: '${count} trailers'
+	String plexCinemaTrailersCount({required Object count}) => '${count} trailers';
+
 	/// en: 'General'
 	String get general => 'General';
 
@@ -2632,6 +2659,18 @@ class Translations$videoControls$en {
 
 	/// en: 'Skip Credits'
 	String get skipCredits => 'Skip Credits';
+
+	/// en: 'Skip'
+	String get skipPreroll => 'Skip';
+
+	/// en: 'Skip all'
+	String get skipAllPrerolls => 'Skip all';
+
+	/// en: 'Before your movie'
+	String get prerollLabel => 'Before your movie';
+
+	/// en: 'This preroll could not be played'
+	String get prerollUnavailable => 'This preroll could not be played';
 
 	/// en: 'Next Episode'
 	String get nextEpisode => 'Next Episode';
@@ -4081,6 +4120,21 @@ class Translations$liveTv$en {
 
 	/// en: 'NEW'
 	String get premiereBadge => 'NEW';
+
+	/// en: 'Movie'
+	String get categoryMovie => 'Movie';
+
+	/// en: 'Sport'
+	String get categorySports => 'Sport';
+
+	/// en: 'News'
+	String get categoryNews => 'News';
+
+	/// en: 'Kids'
+	String get categoryKids => 'Kids';
+
+	/// en: 'Programme categories'
+	String get categoryLegend => 'Programme categories';
 
 	/// en: 'Reload Guide'
 	String get reloadGuide => 'Reload Guide';
@@ -8785,6 +8839,15 @@ extension on Translations {
 			'settings.showLibrariesInlineDescription' => 'List each library in the sidebar instead of under a Libraries heading',
 			'settings.liveTvDefaultFavorites' => 'Default to Favorite Channels',
 			'settings.liveTvDefaultFavoritesDescription' => 'Show only favorite channels when opening Live TV',
+			'settings.liveTvColourCodeGuide' => 'Colour-code the guide',
+			'settings.liveTvColourCodeGuideDescription' => 'Tint programmes by category: movies, sport, news and kids',
+			'settings.cinemaExtras' => 'Cinema extras',
+			'settings.plexPlayPrerolls' => 'Play prerolls before movies',
+			'settings.plexPlayPrerollsDescription' => 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only',
+			'settings.plexCinemaTrailers' => 'Cinema trailers before movies',
+			'settings.plexCinemaTrailersOff' => 'None',
+			'settings.plexCinemaTrailersOne' => '1 trailer',
+			'settings.plexCinemaTrailersCount' => ({required Object count}) => '${count} trailers',
 			'settings.general' => 'General',
 			'settings.generalDescription' => 'Language, startup, and window behavior',
 			'settings.languageAndRegion' => 'Language & Region',
@@ -8794,6 +8857,8 @@ extension on Translations {
 			'settings.homeScreen' => 'Home Screen',
 			'settings.navigation' => 'Navigation',
 			'settings.window' => 'Window',
+			_ => null,
+		} ?? switch (path) {
 			'settings.liveTv' => 'Live TV',
 			'settings.player' => 'Player',
 			'settings.videoAndDisplay' => 'Video & Display',
@@ -8803,8 +8868,6 @@ extension on Translations {
 			'settings.seekAndTiming' => 'Seek & Timing',
 			'settings.behavior' => 'Behavior',
 			'settings.gestures' => 'Gestures',
-			_ => null,
-		} ?? switch (path) {
 			'settings.gestureBrightnessSwipe' => 'Brightness Swipe',
 			'settings.gestureBrightnessSwipeDescription' => 'Swipe up or down on the left edge to adjust brightness',
 			'settings.gestureVolumeSwipe' => 'Volume Swipe',
@@ -9176,6 +9239,10 @@ extension on Translations {
 			'videoControls.searchLanguages' => 'Search languages...',
 			'videoControls.skipIntro' => 'Skip Intro',
 			'videoControls.skipCredits' => 'Skip Credits',
+			'videoControls.skipPreroll' => 'Skip',
+			'videoControls.skipAllPrerolls' => 'Skip all',
+			'videoControls.prerollLabel' => 'Before your movie',
+			'videoControls.prerollUnavailable' => 'This preroll could not be played',
 			'videoControls.nextEpisode' => 'Next Episode',
 			'videoControls.subtitleTrack' => ({required Object n}) => 'Track ${n}',
 			'videoControls.subtitleFile' => ({required Object name}) => 'Subtitle ${name}',
@@ -9304,6 +9371,8 @@ extension on Translations {
 			'profiles.delete' => 'Delete',
 			'profiles.signOut' => 'Sign out',
 			'profiles.signOutPlexTitle' => 'Sign out of Plex?',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.signOutPlexMessage' => ({required Object displayName}) => 'Remove ${displayName} and all Plex Home users? Sign back in anytime.',
 			'profiles.signOutPlexDeleteDownloads' => 'Also delete downloads',
 			'profiles.signOutPlexDeleteDownloadsDescription' => 'Otherwise they stay on this device and come back when you sign back in to this account.',
@@ -9317,8 +9386,6 @@ extension on Translations {
 			'profiles.removeConnectionMessage' => ({required Object displayName, required Object connectionLabel}) => 'Remove ${displayName}\'s access to ${connectionLabel}. Other profiles keep it.',
 			'profiles.deleteProfileTitle' => 'Delete profile?',
 			'profiles.deleteProfileMessage' => ({required Object displayName}) => 'Remove ${displayName} and its connections. Servers stay available.',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.profileNameLabel' => 'Profile name',
 			'profiles.pinProtectionLabel' => 'PIN protection',
 			'profiles.pinManagedByPlex' => 'PIN managed by Plex. Edit on plex.tv.',
@@ -9816,6 +9883,13 @@ extension on Translations {
 			'liveTv.unknownChannel' => 'Unknown channel',
 			'liveTv.live' => 'LIVE',
 			'liveTv.premiereBadge' => 'NEW',
+			'liveTv.categoryMovie' => 'Movie',
+			'liveTv.categorySports' => 'Sport',
+			_ => null,
+		} ?? switch (path) {
+			'liveTv.categoryNews' => 'News',
+			'liveTv.categoryKids' => 'Kids',
+			'liveTv.categoryLegend' => 'Programme categories',
 			'liveTv.reloadGuide' => 'Reload Guide',
 			'liveTv.searchGuide' => 'Search Guide',
 			'liveTv.searchHint' => 'Search channels & programs',
@@ -9831,8 +9905,6 @@ extension on Translations {
 			'liveTv.daytime' => 'Daytime',
 			'liveTv.evening' => 'Evening',
 			'liveTv.lateNight' => 'Late Night',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.whatsOn' => 'What\'s On',
 			'liveTv.watchChannel' => 'Watch Channel',
 			'liveTv.favorites' => 'Favorites',
@@ -10327,6 +10399,8 @@ extension on Translations {
 			'companionRemote.errors.connectionLost' => 'Connection lost',
 			'companionRemote.closedBeforeAuth' => 'The connection closed before authentication',
 			'videoSettings.playbackSpeed' => 'Playback Speed',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.normalSpeed' => 'Normal',
 			'videoSettings.sleepTimerActive' => ({required Object duration}) => 'Active (${duration})',
 			'videoSettings.zoom' => 'Zoom',
@@ -10345,8 +10419,6 @@ extension on Translations {
 			'videoSettings.performanceOverlay' => 'Performance Overlay',
 			'videoSettings.audioOutputDolbyAtmos' => 'Dolby Atmos',
 			'videoSettings.audioOutputDolbyAudio' => 'Dolby Audio',
-			_ => null,
-		} ?? switch (path) {
 			'videoSettings.audioOutputSurround' => 'Surround',
 			'videoSettings.audioOutputSpatial' => 'Spatial Audio',
 			'videoSettings.audioOutputStereo' => 'Stereo',

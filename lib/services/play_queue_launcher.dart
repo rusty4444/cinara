@@ -429,7 +429,13 @@ class PlexPlayQueueLauncher extends MediaListPlaybackLauncher {
     if (navigateForTesting != null) {
       await navigateForTesting!(itemToPlay);
     } else {
-      await navigateToVideoPlayer(context, metadata: itemToPlay, resolveWatchState: !stripResumeOffset);
+      // The queue decides what plays first; no cinema extras on top (#970).
+      await navigateToVideoPlayer(
+        context,
+        metadata: itemToPlay,
+        resolveWatchState: !stripResumeOffset,
+        skipCinemaExtras: true,
+      );
     }
 
     return const PlayQueueSuccess();

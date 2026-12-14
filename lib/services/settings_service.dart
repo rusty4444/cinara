@@ -959,6 +959,22 @@ class SettingsService extends BaseSharedPreferencesService {
   /// per machine, so reset-only in the registry.
   static const audioOutputDevice = StringPref('audio_output_device', defaultValue: 'auto');
   static const liveTvDefaultFavorites = BoolPref('live_tv_default_favorites');
+
+  /// Tint Live TV guide cells by programme category, with a legend (#3290).
+  static const liveTvColourCodeGuide = BoolPref('live_tv_colour_code_guide', defaultValue: true);
+
+  /// Play the Plex server's configured pre-roll before a movie (#970). The
+  /// server resolves it itself (`extrasPrefixCount` on the play queue).
+  static const plexPlayPrerolls = BoolPref('plex_play_prerolls');
+
+  /// Cinema trailers the Plex server prefixes before a movie, 0–5 (#970).
+  static final plexCinemaTrailerCount = IntPref(
+    'plex_cinema_trailer_count',
+    transform: (v) => v.clamp(0, maxCinemaTrailers),
+  );
+
+  /// Upper bound of [plexCinemaTrailerCount].
+  static const maxCinemaTrailers = 5;
   static const matchRefreshRate = BoolPref('match_refresh_rate');
   static const matchDynamicRange = BoolPref('match_dynamic_range');
   static const appLocale = _AppLocalePref();
@@ -1689,6 +1705,9 @@ class SettingsService extends BaseSharedPreferencesService {
     cellularQualityPreset,
     musicQualityPreset,
     liveTvDefaultFavorites,
+    liveTvColourCodeGuide,
+    plexPlayPrerolls,
+    plexCinemaTrailerCount,
     matchRefreshRate,
     matchDynamicRange,
     displaySwitchDelay,
@@ -1758,6 +1777,7 @@ class SettingsService extends BaseSharedPreferencesService {
     'library_density' => (LibraryDensity.min, LibraryDensity.max),
     'automotive_ui_scale' => (AutomotiveUiScale.min, AutomotiveUiScale.max),
     'remembered_brightness_level' => (-1, 1),
+    'plex_cinema_trailer_count' => (0, maxCinemaTrailers),
     _ => null,
   };
 

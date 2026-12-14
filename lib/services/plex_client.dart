@@ -81,6 +81,7 @@ import 'api_cache.dart';
 import 'plex_api_cache.dart';
 import 'plex_constants.dart';
 import 'plex_lyrics_parser.dart';
+import 'plex_transcode_subtitle_decision.dart';
 import 'plex_mappers.dart';
 import 'plex_playback_mapper.dart';
 import 'playback_initialization_types.dart';
@@ -324,6 +325,16 @@ bool _shouldFallbackPlexItemLookup(Object error) => error is MediaServerHttpExce
 /// the numeric provider id that provider-scoped DVR routes (such as the
 /// subscription mapping endpoint) are mounted under.
 typedef PlexEpgProvider = ({String identifier, String gridEndpoint, String? id});
+
+/// One transcode decision round trip: the start path, its outcome, whether
+/// the requested container was honoured, and which subtitle streams the
+/// server said it will burn into the picture (#2813).
+typedef _TranscodeDecisionResult = ({
+  String? startPath,
+  TranscodeDecisionOutcome outcome,
+  bool containerHonored,
+  Set<int> burnedSubtitleStreamIds,
+});
 
 class _PlexMediaProviderState {
   const _PlexMediaProviderState({
@@ -2982,12 +2993,48 @@ class PlexClient
         withholdDirectPlay: withholdDirectPlay,
       );
 
-      final primary = await _runTranscodeDecision(
-        startEndpoint: _plexVideoHlsStartEndpoint,
-        allParams: paramsFor(useTsFallbackTarget: false),
-        isOriginal: preset.isOriginal,
-        requiredContainer: _plexHlsVodContainer,
-      );
+      // #2813: a decision that burns a subtitle the client did not ask for
+      // (a stale server-side part selection) is re-asked once with the
+      // part's selection cleared, so a track the client renders itself is
+      // never also welded into the picture.
+      final requestedBurnStreamId = _selectedInternalSubtitleForHls(selectedSubtitleTrack)?.id;
+      var clearedStaleBurn = false;
+      Future<_TranscodeDecisionResult> decide({required bool useTsFallbackTarget}) async {
+        Future<_TranscodeDecisionResult> run() => _runTranscodeDecision(
+          startEndpoint: _plexVideoHlsStartEndpoint,
+          allParams: paramsFor(useTsFallbackTarget: useTsFallbackTarget),
+          isOriginal: preset.isOriginal,
+          requiredContainer: useTsFallbackTarget ? _plexHlsVodTsContainer : _plexHlsVodContainer,
+        );
+        var result = await run();
+        var unrequested = unrequestedBurnedSubtitleStreamIds(
+          result.burnedSubtitleStreamIds,
+          requestedBurnStreamId: requestedBurnStreamId,
+        );
+        if (unrequested.isEmpty) return result;
+        if (partId != null && !clearedStaleBurn) {
+          clearedStaleBurn = true;
+          appLogger.i(
+            'Transcode subtitles: decision burns unrequested stream(s) $unrequested; '
+            'clearing the part subtitle selection and re-asking',
+          );
+          if (await selectStreams(partId, subtitleStreamID: 0)) {
+            // Re-aim a requested burn: clearing dropped the selection it needs.
+            await selectSubtitleStreamForBurn(partId: partId, track: selectedSubtitleTrack);
+            result = await run();
+            unrequested = unrequestedBurnedSubtitleStreamIds(
+              result.burnedSubtitleStreamIds,
+              requestedBurnStreamId: requestedBurnStreamId,
+            );
+          }
+        }
+        if (unrequested.isNotEmpty) {
+          appLogger.w('Transcode subtitles: server still burns unrequested stream(s) $unrequested');
+        }
+        return result;
+      }
+
+      final primary = await decide(useTsFallbackTarget: false);
       if (primary.containerHonored) {
         return (startPath: primary.startPath, outcome: primary.outcome);
       }
@@ -2997,12 +3044,7 @@ class PlexClient
       // exactly the corruption mode of issue #1859 — so re-ask with the
       // TS/H.264 fallback profile before giving up.
       appLogger.i('Retrying transcode decision with the TS fallback profile');
-      final fallback = await _runTranscodeDecision(
-        startEndpoint: _plexVideoHlsStartEndpoint,
-        allParams: paramsFor(useTsFallbackTarget: true),
-        isOriginal: preset.isOriginal,
-        requiredContainer: _plexHlsVodTsContainer,
-      );
+      final fallback = await decide(useTsFallbackTarget: true);
       if (fallback.containerHonored) {
         return (startPath: fallback.startPath, outcome: fallback.outcome);
       }
@@ -3091,7 +3133,7 @@ class PlexClient
   /// otherwise. PMS applies whatever transcode target the client profile
   /// names, so a mismatch means the server substituted a container the
   /// player never negotiated — the caller must not open that stream.
-  Future<({String? startPath, TranscodeDecisionOutcome outcome, bool containerHonored})> _runTranscodeDecision({
+  Future<_TranscodeDecisionResult> _runTranscodeDecision({
     required String startEndpoint,
     required Map<String, String> allParams,
     required bool isOriginal,
@@ -3113,12 +3155,17 @@ class PlexClient
 
     if (decisionResponse.statusCode != 200) {
       appLogger.w('Transcode decision returned ${decisionResponse.statusCode}');
-      return (startPath: null, outcome: TranscodeDecisionOutcome.failed, containerHonored: true);
+      return (
+        startPath: null,
+        outcome: TranscodeDecisionOutcome.failed,
+        containerHonored: true,
+        burnedSubtitleStreamIds: const <int>{},
+      );
     }
 
     final outcome = _parseTranscodeDecisionOutcome(decisionResponse.data, isOriginal: isOriginal);
     if (outcome == TranscodeDecisionOutcome.failed) {
-      return (startPath: null, outcome: outcome, containerHonored: true);
+      return (startPath: null, outcome: outcome, containerHonored: true, burnedSubtitleStreamIds: const <int>{});
     }
 
     var containerHonored = true;
@@ -3134,6 +3181,7 @@ class PlexClient
       startPath: _buildTranscodeStartPathFromParams(allParams, endpoint: startEndpoint),
       outcome: outcome,
       containerHonored: containerHonored,
+      burnedSubtitleStreamIds: burnedSubtitleStreamIdsFromDecision(decisionResponse.data),
     );
   }
 

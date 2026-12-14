@@ -25,6 +25,7 @@ import '../services/playback_launch_observer.dart';
 import '../services/playback_coordinator.dart';
 import '../services/music/music_playback_service.dart';
 import 'app_logger.dart';
+import 'cinema_extras_launch.dart';
 import 'dialogs.dart';
 import 'global_key_utils.dart';
 import 'platform_detector.dart';
@@ -321,6 +322,7 @@ Future<bool?> navigateToVideoPlayer(
   bool strictMediaSelection = false,
   bool explicitStartPolicy = false,
   PlaybackLaunchObserver? launchObserver,
+  bool skipCinemaExtras = false,
 }) async {
   final watchTogether = isOffline || watchTogetherCopy == null ? null : context.read<WatchTogetherProvider?>();
   // A launch for the Watch Together room is stale once the room moved on.
@@ -331,6 +333,17 @@ Future<bool?> navigateToVideoPlayer(
   if (!launchCurrent()) return null;
   if (resolveWatchState) {
     metadata = context.readFreshWatchState(metadata);
+  }
+  // Plex pre-roll and cinema trailers (#970) for a movie started on its own;
+  // a queue launch, an in-player advance or a positioned start has none.
+  if (!skipCinemaExtras && !usePushReplacement && initialPosition == null && launchObserver == null) {
+    await playCinemaExtrasBeforeMovie(
+      context,
+      metadata,
+      isOffline: isOffline,
+      inWatchTogether: watchTogetherCopy != null,
+    );
+    if (!context.mounted || !launchCurrent()) return null;
   }
   final navigator = Navigator.of(context);
   final sourceRoute = ModalRoute.of(context);

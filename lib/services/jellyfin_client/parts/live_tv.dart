@@ -110,6 +110,16 @@ mixin _JellyfinLiveTvMethods on _JellyfinClientInternals {
       channelCallSign: json['ChannelCallSign'] as String? ?? json['ChannelName'] as String?,
       live: json['IsLive'] as bool?,
       premiere: json['IsPremiere'] as bool?,
+      flaggedCategory: categoryFromFlags(
+        isKids: json['IsKids'] as bool?,
+        isSports: json['IsSports'] as bool?,
+        isNews: json['IsNews'] as bool?,
+        isMovie: json['IsMovie'] as bool?,
+      ),
+      genres: [
+        for (final genre in (json['Genres'] as List?) ?? const [])
+          if (genre is String) genre,
+      ],
       subscriptionId: recording ? '$_jfTimerRuleKeyPrefix$timerId' : null,
       grandparentSubscriptionId: recording && seriesTimerId != null && seriesTimerId.isNotEmpty
           ? '$_jfSeriesRuleKeyPrefix$seriesTimerId'

@@ -1,6 +1,9 @@
 import '../i18n/strings.g.dart';
 import '../utils/json_utils.dart';
 import '../media/ids.dart';
+import 'livetv_program_category.dart';
+
+export 'livetv_program_category.dart';
 
 /// Represents an EPG program entry (what's on a channel at a given time)
 class LiveTvProgram {
@@ -36,6 +39,16 @@ class LiveTvProgram {
   final String? liveDvrKey;
   final String? providerIdentifier;
 
+  /// Genre tags (Plex `Genre[].tag`), used to colour-code the guide.
+  final List<String> genres;
+
+  /// Category the backend flagged directly (Jellyfin `IsKids`/`IsSports`/
+  /// `IsNews`/`IsMovie`); wins over [genres] when present.
+  final LiveTvProgramCategory? flaggedCategory;
+
+  /// Broad category for guide colour coding (#3290).
+  LiveTvProgramCategory get category => flaggedCategory ?? classifyLiveTvProgram(type: type, genres: genres);
+
   LiveTvProgram({
     this.key,
     this.ratingKey,
@@ -62,6 +75,8 @@ class LiveTvProgram {
     this.serverName,
     this.liveDvrKey,
     this.providerIdentifier,
+    this.genres = const [],
+    this.flaggedCategory,
   });
 
   factory LiveTvProgram.fromJson(Map<String, dynamic> json, {Map<String, dynamic>? mediaOverride}) {
@@ -114,7 +129,16 @@ class LiveTvProgram {
       premiere: pickBool('premiere'),
       subscriptionId: json['subscriptionID']?.toString(),
       grandparentSubscriptionId: json['grandparentSubscriptionID']?.toString(),
+      genres: _genreTags(json['Genre']),
     );
+  }
+
+  static List<String> _genreTags(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final entry in raw)
+        if (entry is Map && entry['tag'] is String) entry['tag'] as String,
+    ];
   }
 
   LiveTvProgram copyWith({ServerId? serverId, String? serverName, String? liveDvrKey, String? providerIdentifier}) {
@@ -144,6 +168,8 @@ class LiveTvProgram {
       serverName: serverName ?? this.serverName,
       liveDvrKey: liveDvrKey ?? this.liveDvrKey,
       providerIdentifier: providerIdentifier ?? this.providerIdentifier,
+      genres: genres,
+      flaggedCategory: flaggedCategory,
     );
   }
 
