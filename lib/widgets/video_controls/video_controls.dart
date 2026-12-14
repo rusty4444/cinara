@@ -1503,18 +1503,21 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                         ),
                       ),
                     ),
-                  // Skip intro/credits button (auto-dismisses after 7s, then only shows with controls)
-                  ListenableBuilder(
-                    listenable: widget.chromeController,
-                    builder: (context, _) {
-                      if (!widget.chromeController.infoOverlayVisible) {
-                        return const SizedBox.shrink();
-                      }
-                      return Positioned(
-                        left: 32,
-                        right: 32,
-                        bottom: 28,
-                        child: IgnorePointer(
+                  // Now Playing Info card. Keep the Positioned outermost: a
+                  // non-positioned child (the hidden card's SizedBox.shrink)
+                  // makes this Stack size itself to that child, collapsing
+                  // the whole controls layer to 0x0 so no click reaches it.
+                  Positioned(
+                    left: 32,
+                    right: 32,
+                    bottom: 28,
+                    child: ListenableBuilder(
+                      listenable: widget.chromeController,
+                      builder: (context, _) {
+                        if (!widget.chromeController.infoOverlayVisible) {
+                          return const SizedBox.shrink();
+                        }
+                        return IgnorePointer(
                           child: NowPlayingInfoOverlay(
                             player: widget.player,
                             metadata: widget.metadata,
@@ -1523,10 +1526,11 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                             liveChannelName: widget.liveChannelName,
                             isTranscoding: widget.isLive || widget.isOfflinePlayback ? null : widget.isTranscoding,
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
+                  // Skip intro/credits button (auto-dismisses after 7s, then only shows with controls)
                   if (_isSkipMarkerButtonVisible)
                     AnimatedPositioned(
                       duration: const Duration(milliseconds: 200),
