@@ -864,6 +864,12 @@ class Translations$settings$en {
 	/// en: 'Segment the seek bar at chapter boundaries'
 	String get showChapterMarkersOnTimelineDescription => 'Segment the seek bar at chapter boundaries';
 
+	/// en: 'Seek preview thumbnails'
+	String get seekPreviewThumbnails => 'Seek preview thumbnails';
+
+	/// en: 'Show preview thumbnails above the seek bar while scrubbing'
+	String get seekPreviewThumbnailsDescription => 'Show preview thumbnails above the seek bar while scrubbing';
+
 	/// en: 'Show controls on pause'
 	String get showOsdOnPause => 'Show controls on pause';
 
@@ -2548,6 +2554,9 @@ class Translations$videoControls$en {
 
 	/// en: 'Search Subtitles'
 	String get searchSubtitles => 'Search Subtitles';
+
+	/// en: 'Subtitle Appearance'
+	String get subtitleAppearance => 'Subtitle Appearance';
 
 	/// en: 'Language'
 	String get language => 'Language';
@@ -8517,6 +8526,8 @@ extension on Translations {
 			'settings.resumeMusicOnLaunchDescription' => 'Reopen the last song paused where it left off when the app starts',
 			'settings.showChapterMarkersOnTimeline' => 'Show chapter markers on seek bar',
 			'settings.showChapterMarkersOnTimelineDescription' => 'Segment the seek bar at chapter boundaries',
+			'settings.seekPreviewThumbnails' => 'Seek preview thumbnails',
+			'settings.seekPreviewThumbnailsDescription' => 'Show preview thumbnails above the seek bar while scrubbing',
 			'settings.showOsdOnPause' => 'Show controls on pause',
 			'settings.showOsdOnPauseDescription' => 'Show the playback controls when pausing and clear the display when resuming',
 			'settings.specialsOrdering' => 'Specials in episode order',
@@ -8744,10 +8755,10 @@ extension on Translations {
 			'settings.scopeAspectRatio' => 'Aspect Ratio',
 			'settings.scopeZoom' => 'Zoom',
 			'settings.scopeSyncOffsets' => 'Audio & Subtitle Sync',
-			'settings.playerScopeOff' => 'Don\'t save',
-			'settings.playerScopeGlobal' => 'Everywhere',
 			_ => null,
 		} ?? switch (path) {
+			'settings.playerScopeOff' => 'Don\'t save',
+			'settings.playerScopeGlobal' => 'Everywhere',
 			'settings.playerScopeLibrary' => 'Per library',
 			'settings.playerScopeTitle' => 'Per show or movie',
 			'settings.exportDialogTitle' => 'Export Plezy settings',
@@ -9091,6 +9102,7 @@ extension on Translations {
 			'videoControls.noQueueItems' => 'No items in queue',
 			'videoControls.noAudioDevicesAvailable' => 'No audio devices available',
 			'videoControls.searchSubtitles' => 'Search Subtitles',
+			'videoControls.subtitleAppearance' => 'Subtitle Appearance',
 			'videoControls.language' => 'Language',
 			'videoControls.noSubtitlesFound' => 'No subtitles found',
 			'videoControls.subtitleDownloaded' => 'Subtitle downloaded',
@@ -9257,11 +9269,11 @@ extension on Translations {
 			'profiles.noConnectionsHint' => 'No connections — add one to use this profile.',
 			'profiles.noConnections' => 'No connections',
 			'profiles.plexHomeAccount' => 'Plex Home account',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.plexAccountChip' => ({required Object account}) => 'Plex account: ${account}',
 			'profiles.plexAccountUserChip' => ({required Object user, required Object account}) => '${user} via ${account}',
 			'profiles.connectionDefault' => 'Default',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.connectionAs' => ({required Object displayName}) => 'as ${displayName}',
 			'profiles.makeDefault' => 'Make default',
 			'profiles.removeConnection' => 'Remove',
@@ -9771,11 +9783,11 @@ extension on Translations {
 			'liveTv.record' => 'Record',
 			'liveTv.recordEpisode' => 'Record Episode',
 			'liveTv.recordSeries' => 'Record Series',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordOptions' => 'Record Options',
 			'liveTv.saveTo' => 'Save to',
 			'liveTv.recordings' => 'Recordings',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.scheduledRecordings' => 'Scheduled',
 			'liveTv.recordingRules' => 'Recording Rules',
 			'liveTv.noScheduledRecordings' => 'Nothing scheduled to record',
@@ -10285,11 +10297,11 @@ extension on Translations {
 			'performanceOverlay.aspect' => 'Aspect',
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV Source',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.dvPath' => 'DV Path',
 			'performanceOverlay.dvRouteDecoder' => 'Dolby Vision decoder',
 			'performanceOverlay.dvRouteDecoderP81' => 'Dolby Vision decoder (P7→8.1)',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRouteBaseLayer' => 'Base layer',
 			'performanceOverlay.dvRouteBaseLayerHdr10' => 'HDR10 base layer',
 			'performanceOverlay.dvRouteBaseLayerHlg' => 'HLG base layer',

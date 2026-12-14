@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player_videohole/video_player.dart' as vh;
 
 import 'player/platform/player_tizen.dart';
+import 'tizen_subtitle_style.dart';
 
 /// Hosts the native player's hole-punch [vh.VideoPlayer] for a [PlayerTizen] and draws
 /// the text captions the native player decodes from the selected subtitle track.
@@ -89,7 +90,7 @@ class _Captions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([player.captionsVisible, controller]),
+      listenable: Listenable.merge([player.captionsVisible, player.subtitleStyle, controller]),
       builder: (context, _) {
         if (!player.captionsVisible.value) return const SizedBox.shrink();
         final v = controller.value;
@@ -101,27 +102,51 @@ class _Captions extends StatelessWidget {
         }
         final text = caption.text.trim();
         if (text.isEmpty) return const SizedBox.shrink();
-        final height = MediaQuery.sizeOf(context).height;
-        return Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: height * 0.06, left: 48, right: 48),
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: height * 0.045,
-                height: 1.2,
-                shadows: const [
-                  Shadow(blurRadius: 4, color: Colors.black),
-                  Shadow(offset: Offset(2, 2), blurRadius: 2, color: Colors.black),
-                ],
-              ),
-            ),
-          ),
-        );
+        return TizenCaptionOverlay(text: text, style: player.subtitleStyle.value);
       },
+    );
+  }
+}
+
+/// Renders a single Tizen caption cue using [TizenSubtitleStyle].
+///
+/// Exposed directly so widget tests can verify size, placement, background box,
+/// color, border, bold, and italic mapping without a native videohole player.
+class TizenCaptionOverlay extends StatelessWidget {
+  const TizenCaptionOverlay({super.key, required this.text, required this.style});
+
+  final String text;
+  final TizenSubtitleStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    final placement = style.resolvePlacement(height);
+    final bgColor = style.resolveBackgroundColor();
+    final textWidget = Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: style.resolveTextColor(),
+        fontSize: style.resolveFontSize(height),
+        fontWeight: style.bold ? FontWeight.bold : FontWeight.normal,
+        fontStyle: style.italic ? FontStyle.italic : FontStyle.normal,
+        height: 1.2,
+        shadows: style.resolveShadows(),
+      ),
+    );
+
+    return Padding(
+      padding: placement.padding,
+      child: Align(
+        alignment: placement.alignment,
+        child: bgColor != null
+            ? DecoratedBox(
+                decoration: BoxDecoration(color: bgColor, borderRadius: const BorderRadius.all(Radius.circular(6))),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: textWidget),
+              )
+            : textWidget,
+      ),
     );
   }
 }

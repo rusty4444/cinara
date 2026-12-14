@@ -271,6 +271,12 @@ class PlaybackSettingsScreen extends StatelessWidget {
         subtitle: t.settings.showChapterMarkersOnTimelineDescription,
       ),
       SettingSwitchTile(
+        pref: SettingsService.showSeekPreviewThumbnails,
+        icon: Symbols.photo_library_rounded,
+        title: t.settings.seekPreviewThumbnails,
+        subtitle: t.settings.seekPreviewThumbnailsDescription,
+      ),
+      SettingSwitchTile(
         pref: SettingsService.showOsdOnPause,
         icon: Symbols.pause_presentation_rounded,
         title: t.settings.showOsdOnPause,

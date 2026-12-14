@@ -77,6 +77,9 @@ class DebouncedSeekAccumulator {
 
   Duration? get pendingPosition => _pendingPosition;
 
+  /// Whether a pending preview target has not yet been dispatched via [seek].
+  bool get hasUncommittedSeek => _pendingPosition != null && _pendingPosition != _lastFlushedPosition;
+
   /// Retire the pinned target when the playhead lands somewhere this
   /// accumulator did not put it. A null [target] is a jump whose destination
   /// the backend kept to itself, which is always foreign by definition.
