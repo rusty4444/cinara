@@ -87,6 +87,7 @@ import 'database/download_operations.dart';
 import 'database/tvos_database_recovery_store.dart';
 import 'screens/video_player_screen.dart';
 import 'utils/app_logger.dart';
+import 'utils/frame_stats_reporter.dart';
 import 'utils/certificate_trust.dart';
 import 'utils/managed_http_client.dart';
 import 'utils/media_server_http_client.dart';
@@ -181,6 +182,9 @@ void _bootstrapApp() {
 
   // Off the critical path: the version label only decorates a diagnostic.
   unawaited(_primeDiagnosticsVersion());
+
+  // LAN-logging builds only (REMOTE_LOG_URL): periodic FrameStats lines.
+  FrameStatsReporter.maybeStart();
 
   AndroidExitDiagnostics.markStartupPhase(AndroidStartupPhase.runApp);
   runApp(
