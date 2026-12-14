@@ -87,6 +87,8 @@ import '../widgets/watchlist_source_chooser.dart';
 import 'libraries/state_messages.dart';
 import '../widgets/overlay_sheet.dart';
 import '../widgets/media_details_sheet.dart';
+import '../widgets/full_text_side_panel.dart';
+import '../widgets/season_watch_progress.dart';
 import '../widgets/placeholder_container.dart';
 import '../mixins/watch_state_aware.dart';
 import '../mixins/deletion_aware.dart';
@@ -2816,42 +2818,47 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                   onLongPress: () => _showSeasonTabContextMenu(index, position: tapPosition),
                   onSecondaryTapDown: (details) => tapPosition = details.globalPosition,
                   onSecondaryTap: () => _showSeasonTabContextMenu(index, position: tapPosition),
-                  child: FocusableTabChip(
-                    label: season.title!,
-                    isSelected: index == _selectedSeasonIndex,
-                    topImage: topImage,
-                    focusNode: _seasonTabFocusNodes.length > index ? _seasonTabFocusNodes[index] : null,
-                    onSelect: () {
-                      if (index == _selectedSeasonIndex) return;
-                      _selectSeason(index);
-                    },
-                    onNavigateLeft: index > 0
-                        ? () {
-                            final newIndex = index - 1;
-                            _selectSeason(newIndex);
-                            _seasonTabFocusNodes[newIndex].requestFocus();
-                            _scrollSeasonTabIntoView(newIndex);
-                          }
-                        : null,
-                    onNavigateRight: index < _seasons.length - 1
-                        ? () {
-                            final newIndex = index + 1;
-                            _selectSeason(newIndex);
-                            _seasonTabFocusNodes[newIndex].requestFocus();
-                            _scrollSeasonTabIntoView(newIndex);
-                          }
-                        : null,
-                    onNavigateDown: () {
-                      if (PlatformDetector.isTV()) {
-                        _tvDetailRailKey.currentState?.requestFocus();
-                        return;
-                      }
-                      _firstEpisodeFocusNode.requestFocus();
-                    },
-                    onLongPress: () => _showSeasonTabContextMenu(index),
-                    onBack: () {
-                      Navigator.of(context).maybePop();
-                    },
+                  child: Builder(
+                    // Its own build context: the watch-progress lookup subscribes
+                    // to the store, which HorizontalScrollWithArrows' builder cannot.
+                    builder: (chipContext) => FocusableTabChip(
+                      label: season.title!,
+                      isSelected: index == _selectedSeasonIndex,
+                      topImage: topImage,
+                      progress: _seasonWatchProgress(chipContext, index),
+                      focusNode: _seasonTabFocusNodes.length > index ? _seasonTabFocusNodes[index] : null,
+                      onSelect: () {
+                        if (index == _selectedSeasonIndex) return;
+                        _selectSeason(index);
+                      },
+                      onNavigateLeft: index > 0
+                          ? () {
+                              final newIndex = index - 1;
+                              _selectSeason(newIndex);
+                              _seasonTabFocusNodes[newIndex].requestFocus();
+                              _scrollSeasonTabIntoView(newIndex);
+                            }
+                          : null,
+                      onNavigateRight: index < _seasons.length - 1
+                          ? () {
+                              final newIndex = index + 1;
+                              _selectSeason(newIndex);
+                              _seasonTabFocusNodes[newIndex].requestFocus();
+                              _scrollSeasonTabIntoView(newIndex);
+                            }
+                          : null,
+                      onNavigateDown: () {
+                        if (PlatformDetector.isTV()) {
+                          _tvDetailRailKey.currentState?.requestFocus();
+                          return;
+                        }
+                        _firstEpisodeFocusNode.requestFocus();
+                      },
+                      onLongPress: () => _showSeasonTabContextMenu(index),
+                      onBack: () {
+                        Navigator.of(context).maybePop();
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -3576,8 +3583,10 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       );
     }
     // Session-fresh hero: server snapshot resolved against the watch-state
-    // store (onWatchStateChanged rebuilds on relevant events).
-    final metadata = _fresh(_metadata);
+    // store (onWatchStateChanged rebuilds on relevant events). Subscribing to
+    // the item's own patch also rebuilds for optimistic marks, which are not
+    // events until the server has accepted them.
+    final metadata = context.withFreshWatchState(_metadata);
     final isShow = metadata.isShow;
     final isMobile = PlatformDetector.isMobile(context);
     final isTv = PlatformDetector.isTV();
@@ -3990,6 +3999,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
               onActivateItem: _handleTvDetailRailItemActivated,
               trailingForHub: _tvDetailTrailingState,
               leadingItemForHub: _tvDetailLeadingItemForHub,
+              headerAccessoryForHub: _tvDetailSeasonProgressAccessory,
               onRetryHub: _retryTvDetailHub,
               onNavigateUp: _focusTvDetailActionRow,
               onBack: _popMediaDetailIfBackNotSuppressed,
@@ -4254,8 +4264,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         : _withProbedRatings(_fresh(focusedEpisode));
     final description = _tvDetailDescription(metadata, hideSpoilers: hideSpoilers);
     final genres = metadata.genres ?? const <String>[];
+    // A right-hand side panel (Plezy 3.0 style), so long overviews read as a
+    // column beside the artwork; Up/Down page it and Back closes it.
+    appLogger.i('Overview side panel: opening TV details for ${item.kind.name} (${description?.length ?? 0} chars)');
     unawaited(
       OverlaySheetController.of(context).show<void>(
+        alignment: Alignment.centerRight,
+        constraints: tvSidePanelConstraints(MediaQuery.sizeOf(context)),
         builder: (_) =>
             MediaDetailsSheet(item: item, description: description, genres: genres, hideSpoilers: hideSpoilers),
       ),
@@ -4530,6 +4545,33 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   double _tvDetailWidePosterScaleForHub(MediaHub hub) {
     return _isTvDetailEpisodeHub(hub) || hub.id == _tvDetailExtrasHubId ? _tvDetailEpisodeThumbnailScale : 1.0;
+  }
+
+  /// Watch progress of the season at [index], resolved against the watch-state
+  /// store so marks show at once. The selected season counts its loaded
+  /// episodes when they are all present.
+  SeasonWatchProgress? _seasonWatchProgress(BuildContext context, int index) {
+    if (index < 0 || index >= _seasons.length) return null;
+    final season = context.withFreshWatchState(_seasons[index]);
+    final episodes = index == _selectedSeasonIndex
+        ? [for (final episode in _episodes) context.withFreshWatchState(episode)]
+        : null;
+    return SeasonWatchProgress.of(season, loadedEpisodes: episodes);
+  }
+
+  /// "3/10" and a thin bar beside each season header in the TV detail rail.
+  Widget? _tvDetailSeasonProgressAccessory(BuildContext context, MediaHub hub, bool isActive, double scale) {
+    if (!hub.id.startsWith(_tvDetailSeasonHubIdPrefix)) return null;
+    final index = int.tryParse(hub.id.substring(_tvDetailSeasonHubIdPrefix.length));
+    if (index == null) return null;
+    final progress = _seasonWatchProgress(context, index);
+    if (progress == null) return null;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    return SeasonProgressSummary(
+      progress: progress,
+      color: isActive ? onSurface : onSurface.withValues(alpha: 0.54),
+      scale: scale,
+    );
   }
 
   List<MediaHub> _tvDetailHubs(MediaItem metadata) {

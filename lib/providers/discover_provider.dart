@@ -21,6 +21,7 @@ import '../utils/global_key_utils.dart';
 import '../utils/media_hub_ordering.dart';
 import '../utils/merged_recent_hubs.dart';
 import '../utils/watch_state_notifier.dart';
+import '../utils/pending_continue_watching_removals.dart';
 import '../utils/library_content_notifier.dart';
 import '../utils/refresh_pacer.dart';
 import 'hidden_libraries_provider.dart';
@@ -992,7 +993,9 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   }
 
   void _replaceOnDeck(List<MediaItem> onDeck, {required bool hasMore}) {
-    _onDeck = onDeck;
+    // Rows removed optimistically stay hidden until the server has applied
+    // the removal, even if a refetch raced it.
+    _onDeck = PendingContinueWatchingRemovals.instance.filter(onDeck);
     _hasMoreContinueWatching = hasMore;
     ++_commitRevision;
   }
