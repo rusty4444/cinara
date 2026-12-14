@@ -1153,6 +1153,8 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       onNavigateToSidebar: _navigateToSidebar,
       tallPosterScale: TvBrowseRailLayout.compactTallPosterScale,
       widePosterScale: TvBrowseRailLayout.compactEpisodeThumbnailScale,
+
+      compactRows: true,
     );
   }
 
@@ -1184,6 +1186,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       resolveSpotlight: () => _spotlight.resolve(browseHubs),
       resolveClient: _getMediaClientForItem,
       hideSpoilers: hideSpoilers,
+      compactRows: true,
       foreground: Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,

@@ -141,6 +141,34 @@ class TvBrowseRailLayout {
 
   static bool isPersonHub(MediaHub hub) => hub.type == 'person';
 
+  /// Extra cards a compact TV row fits, from the "Compact TV rows" setting.
+  static int extraVisibleCardsFor({required bool compactRows}) => compactRows ? 1 : 0;
+
+  /// Shrinks [cardWidth] so [extraVisibleCards] more cards fit across
+  /// [usableWidth] than fit at [cardWidth]. Never grows a card.
+  static double compactCardWidth({
+    required double cardWidth,
+    required double usableWidth,
+    required double itemGap,
+    int extraVisibleCards = 0,
+  }) {
+    if (extraVisibleCards <= 0 || usableWidth <= 0 || cardWidth <= 0) return cardWidth;
+    final visibleCards = (usableWidth + itemGap) / (cardWidth + itemGap);
+    final compact = ((usableWidth + itemGap) / (visibleCards + extraVisibleCards)) - itemGap;
+    return compact.clamp(1.0, cardWidth).toDouble();
+  }
+
+  /// Whether [hub]'s items run past the right edge of a [viewportWidth] row
+  /// (ignoring any trailing slot), so a View All tile belongs at its end.
+  static bool itemsOverflowViewport({
+    required MediaHub hub,
+    required TvBrowseRailLayoutMetrics metrics,
+    required double viewportWidth,
+  }) {
+    if (hub.items.isEmpty) return false;
+    return estimatedMaxScrollExtent(hub: hub, metrics: metrics, viewportWidth: viewportWidth, hasTrailing: false) > 0;
+  }
+
   static double cardWidthFor({
     required double availableWidth,
     required int density,
@@ -170,6 +198,7 @@ class TvBrowseRailLayout {
     double tallPosterScale = 1.0,
     double widePosterScale = 1.0,
     bool hasLeading = false,
+    int extraVisibleCards = 0,
   }) {
     final focusExtra = FocusTheme.focusBorderWidth * 2 * scale;
     final railEdgePadding = focusExtra + (12 * scale);
@@ -199,7 +228,12 @@ class TvBrowseRailLayout {
       horizontalPadding: railEdgePadding * 2,
       itemGap: itemGap,
     );
-    final cardWidth = baseCardWidth * (useWideLayout ? widePosterScale : tallPosterScale);
+    final cardWidth = compactCardWidth(
+      cardWidth: baseCardWidth * (useWideLayout ? widePosterScale : tallPosterScale),
+      usableWidth: availableWidth - (railEdgePadding * 2),
+      itemGap: itemGap,
+      extraVisibleCards: extraVisibleCards,
+    );
     final posterWidth = fullCardLayout ? cardWidth : cardWidth - (6 * scale);
     final posterHeight = (isPersonHub || isSquareHub)
         ? posterWidth
@@ -236,6 +270,7 @@ class TvBrowseRailLayout {
     GridSpacing gridSpacing = GridSpacing.tight,
     double tallPosterScale = 1.0,
     double widePosterScale = 1.0,
+    int extraVisibleCards = 0,
   }) {
     var maxHeight = 0.0;
     for (final hub in hubs) {
@@ -249,6 +284,7 @@ class TvBrowseRailLayout {
         gridSpacing: gridSpacing,
         tallPosterScale: tallPosterScale,
         widePosterScale: widePosterScaleForHub?.call(hub) ?? widePosterScale,
+        extraVisibleCards: extraVisibleCards,
       );
       if (metrics.height > maxHeight) maxHeight = metrics.height;
     }
@@ -312,6 +348,7 @@ class TvBrowseRailLayout {
     GridSpacing gridSpacing = GridSpacing.tight,
     double tallPosterScale = 1.0,
     double widePosterScale = 1.0,
+    int extraVisibleCards = 0,
   }) {
     if (hubs.isEmpty) return 0;
 
@@ -331,6 +368,7 @@ class TvBrowseRailLayout {
       gridSpacing: gridSpacing,
       tallPosterScale: tallPosterScale,
       widePosterScale: widePosterScale,
+      extraVisibleCards: extraVisibleCards,
     );
 
     final sectionHeight = hubSectionHeightFor(scale: scale, activeRailHeight: railHeight);
@@ -402,6 +440,11 @@ class TvBrowseRail extends StatefulWidget {
   /// itself, so sidebar flips never rebuild the rail — only the bleed layer.
   final double? backgroundBleedLeft;
 
+  /// Applies the "Compact TV rows" setting: one more card per row, and a
+  /// View All tile ending rows whose items run past the screen edge. Off for
+  /// rails (the detail page) that size themselves elsewhere.
+  final bool compactRows;
+
   const TvBrowseRail({
     super.key,
     required this.hubs,
@@ -432,6 +475,7 @@ class TvBrowseRail extends StatefulWidget {
     this.widePosterScaleForHub,
     this.showTitleImpliedForHub,
     this.backgroundBleedLeft,
+    this.compactRows = false,
   });
 
   @override
@@ -465,6 +509,10 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
   // update — hands every unchanged card its identical widget, so only cards
   // whose item actually changed rebuild. Keyed by [_hubKey].
   final Map<String, SliverChildMemo<MediaItem>> _cardMemos = {};
+
+  /// Hubs (by key) whose items run past the row edge with compact rows on;
+  /// they end with a View All tile even when the server reports no more.
+  Set<String> _overflowViewAllHubKeys = const {};
 
   int _hubIndex = 0;
   int _itemIndex = 0;
@@ -1238,6 +1286,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
         SettingsService.episodePosterMode,
         SettingsService.tvFullCardLayout,
         SettingsService.gridSpacing,
+        SettingsService.tvCompactRows,
       ],
       builder: (context) => LayoutBuilder(
         builder: (context, constraints) {
@@ -1255,6 +1304,8 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
           final episodePosterMode = svc.read(SettingsService.episodePosterMode);
           final fullCardLayout = svc.read(SettingsService.tvFullCardLayout);
           final gridSpacing = svc.read(SettingsService.gridSpacing);
+          final compactRows = widget.compactRows && svc.read(SettingsService.tvCompactRows);
+          final extraVisibleCards = TvBrowseRailLayout.extraVisibleCardsFor(compactRows: compactRows);
           final modes = [for (final hub in widget.hubs) widget.episodePosterModeForHub?.call(hub) ?? episodePosterMode];
           final wideScales = [
             for (final hub in widget.hubs) widget.widePosterScaleForHub?.call(hub) ?? widget.widePosterScale,
@@ -1272,8 +1323,20 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
                 tallPosterScale: widget.tallPosterScale,
                 widePosterScale: wideScales[i],
                 hasLeading: _hasLeadingFor(widget.hubs[i]),
+                extraVisibleCards: extraVisibleCards,
               ),
           ];
+          _overflowViewAllHubKeys = !compactRows
+              ? const {}
+              : {
+                  for (var i = 0; i < widget.hubs.length; i++)
+                    if (TvBrowseRailLayout.itemsOverflowViewport(
+                      hub: widget.hubs[i],
+                      metrics: metricsByHub[i],
+                      viewportWidth: railViewportWidth,
+                    ))
+                      _hubKey(widget.hubs[i]),
+                };
           final sectionHeights = [
             for (final metrics in metricsByHub)
               TvBrowseRailLayout.hubSectionHeightFor(scale: scale, activeRailHeight: metrics.height),
@@ -2049,8 +2112,15 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
 
   /// Resolve the trailing-slot state for [hub], defaulting to the legacy
   /// "[MediaHub.more] → View All" behavior when no resolver was supplied.
-  TvRailTrailing _trailingFor(MediaHub hub) =>
-      widget.trailingForHub?.call(hub) ?? (hub.more ? TvRailTrailing.viewAll : TvRailTrailing.none);
+  /// With compact rows, a row whose items run past the edge also ends with
+  /// View All when nothing else claims the slot.
+  TvRailTrailing _trailingFor(MediaHub hub) {
+    final resolved = widget.trailingForHub?.call(hub) ?? (hub.more ? TvRailTrailing.viewAll : TvRailTrailing.none);
+    if (resolved == TvRailTrailing.none && _overflowViewAllHubKeys.contains(_hubKey(hub))) {
+      return TvRailTrailing.viewAll;
+    }
+    return resolved;
+  }
 
   /// The full-size options card occupying a hub's leading slot. Opens the
   /// context menu for the hub's leading item (e.g. the season an episode hub

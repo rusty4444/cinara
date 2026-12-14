@@ -328,6 +328,7 @@ class _LibraryRecommendedTabState extends BaseLibraryTabState<MediaHub, LibraryR
     final tvHubs = items.where((hub) => hub.items.isNotEmpty).toList();
     return TvSpotlightScaffold(
       hubs: tvHubs,
+      compactRows: true,
       spotlightListenable: _spotlight,
       resolveSpotlight: () => _spotlight.resolve(tvHubs),
       resolveClient: (spotlight) =>
@@ -353,6 +354,7 @@ class _LibraryRecommendedTabState extends BaseLibraryTabState<MediaHub, LibraryR
                 onBack: widget.onBack,
                 tallPosterScale: TvBrowseRailLayout.compactTallPosterScale,
                 widePosterScale: TvBrowseRailLayout.compactEpisodeThumbnailScale,
+                compactRows: true,
               ),
             ),
     );

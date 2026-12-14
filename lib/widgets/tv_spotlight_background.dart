@@ -22,6 +22,7 @@ import 'settings_builder.dart';
 import 'media_rating_badge.dart';
 import 'optimized_media_image.dart' show ClearLogoImage, blurArtwork;
 import 'rasterized_gradient.dart';
+import 'rows_backdrop_blur.dart';
 
 class TvSpotlightBackground extends StatelessWidget {
   final MediaItem? item;
@@ -38,6 +39,10 @@ class TvSpotlightBackground extends StatelessWidget {
   /// Optional caller-owned fact appended to the existing metadata line.
   final Widget? metadataTrailing;
 
+  /// When set, the artwork is blurred from this distance below the top down
+  /// (the shelves' region), with a graduated edge. Null leaves it sharp.
+  final double? rowsBlurTop;
+
   const TvSpotlightBackground({
     super.key,
     required this.item,
@@ -51,6 +56,7 @@ class TvSpotlightBackground extends StatelessWidget {
     this.localArtworkPathResolver,
     this.allowNetwork = true,
     this.metadataTrailing,
+    this.rowsBlurTop,
   });
 
   double _scale(BuildContext context) => TvLayoutConstants.scaleOf(context);
@@ -92,6 +98,7 @@ class TvSpotlightBackground extends StatelessWidget {
             RepaintBoundary(
               child: cornerBackdrop ? _buildCornerBackdrop(backdropSize, backdrop) : blurArtwork(backdrop),
             ),
+            if (rowsBlurTop case final blurTop?) RowsBackdropBlur(top: blurTop, sigma: 18 * _scale(context)),
             _buildHorizontalScrim(bgColor),
             RasterizedGradient(
               gradient: LinearGradient(

@@ -502,6 +502,7 @@ class ExploreScreenState extends State<ExploreScreen>
     final tvHubs = [for (final rowHub in rowHubs) rowHub.hub];
     return TvSpotlightScaffold(
       hubs: tvHubs,
+      compactRows: true,
       spotlightListenable: _spotlight,
       resolveSpotlight: () => _spotlight.resolve(tvHubs),
       resolveClient: (spotlight) => context.tryGetMediaClientForServer(serverIdOrNull(spotlight?.serverId)),
@@ -546,6 +547,7 @@ class ExploreScreenState extends State<ExploreScreen>
                 onBack: _navigateToSidebar,
                 tallPosterScale: TvBrowseRailLayout.compactTallPosterScale,
                 widePosterScale: TvBrowseRailLayout.compactEpisodeThumbnailScale,
+                compactRows: true,
               ),
             ),
           TvToolbarOverlay(child: _buildTvToolbar(sources)),

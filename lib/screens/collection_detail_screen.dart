@@ -30,6 +30,7 @@ import '../utils/snackbar_helper.dart';
 import '../widgets/app_bar_back_button.dart';
 import '../widgets/collapsible_text.dart';
 import '../widgets/cycling_media_backdrop.dart';
+import '../widgets/rows_backdrop_blur.dart';
 import '../widgets/optimized_media_image.dart';
 import '../widgets/rasterized_gradient.dart';
 import '../i18n/strings.g.dart';
@@ -399,6 +400,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
     // tier exists to avoid. Fall back to the flat surface there, the way the
     // music hero does (now_playing_screen.dart).
     final flattenPoster = usePoster && DevicePerformance.isReduced;
+    final blurBehindGrid = PlatformDetector.isTV() && !usePoster && rowsBackdropBlurEnabled();
 
     Widget art = flattenPoster
         ? ColoredBox(color: theme.colorScheme.surfaceContainerHighest)
@@ -453,7 +455,17 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
             return Transform.translate(offset: Offset(0, -offset), child: child);
           },
           child: RepaintBoundary(
-            child: Stack(fit: StackFit.expand, children: [art, scrim]),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                art,
+                // TV: the grid scrolls over the lower half of the art; blur it
+                // there like the Home shelves (a poster fallback is already
+                // blurred).
+                if (blurBehindGrid) RowsBackdropBlur(top: height * 0.5, sigma: 18),
+                scrim,
+              ],
+            ),
           ),
         ),
       ),

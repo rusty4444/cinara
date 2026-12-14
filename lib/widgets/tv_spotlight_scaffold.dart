@@ -13,6 +13,8 @@ import '../utils/debouncer.dart';
 import '../utils/layout_constants.dart';
 import '../utils/formatters.dart';
 import 'tv_browse_rail.dart';
+import 'rows_backdrop_blur.dart';
+import 'settings_builder.dart';
 import 'tv_spotlight_background.dart';
 
 class TvSpotlightController extends ValueNotifier<MediaItem?> {
@@ -70,6 +72,7 @@ class TvSpotlightScaffold extends StatelessWidget {
     required this.resolveClient,
     required this.foreground,
     this.hideSpoilers,
+    this.compactRows = false,
   });
 
   final List<MediaHub> hubs;
@@ -79,8 +82,19 @@ class TvSpotlightScaffold extends StatelessWidget {
   final Widget foreground;
   final bool? hideSpoilers;
 
+  /// Matches [TvBrowseRail.compactRows] on the foreground rail so the
+  /// estimated rail height (and the spotlight above it) stays in step.
+  final bool compactRows;
+
   @override
   Widget build(BuildContext context) {
+    return SettingsBuilder(
+      prefs: const [SettingsService.tvCompactRows, SettingsService.tvBlurredRowsBackdrop],
+      builder: _buildScaffold,
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final settings = SettingsService.instance;
     final scale = TvLayoutConstants.scaleForSize(size);
@@ -97,6 +111,9 @@ class TvSpotlightScaffold extends StatelessWidget {
             gridSpacing: settings.read(SettingsService.gridSpacing),
             tallPosterScale: TvBrowseRailLayout.compactTallPosterScale,
             widePosterScale: TvBrowseRailLayout.compactEpisodeThumbnailScale,
+            extraVisibleCards: TvBrowseRailLayout.extraVisibleCardsFor(
+              compactRows: compactRows && settings.read(SettingsService.tvCompactRows),
+            ),
           );
     final spotlightTop = (size.height * 0.075).clamp(64.0 * scale, 120.0 * scale).toDouble();
     final minimumSpotlightBottom = railHeight + (8 * scale);
@@ -107,6 +124,11 @@ class TvSpotlightScaffold extends StatelessWidget {
     final maxSpotlightBottom = (size.height - spotlightTop - (96 * scale)).clamp(0.0, double.infinity).toDouble();
     final spotlightBottom = desiredSpotlightBottom > maxSpotlightBottom ? maxSpotlightBottom : desiredSpotlightBottom;
     final spotlightLeft = (24 * scale).clamp(18.0, 40.0).toDouble();
+    // The rail is bottom-aligned, so its region starts railHeight above the
+    // bottom edge; blur from a little above that so the headers sit on it too.
+    final rowsBlurTop = railHeight > 0 && rowsBackdropBlurEnabled()
+        ? (size.height - railHeight - (8 * scale)).clamp(0.0, size.height).toDouble()
+        : null;
 
     return Material(
       color: Theme.of(context).scaffoldBackgroundColor,
@@ -132,6 +154,7 @@ class TvSpotlightScaffold extends StatelessWidget {
                         contentBottom: spotlightBottom,
                         contentLeft: spotlightLeft + foregroundLeft,
                         targetWidthPx: (size.width * MediaQuery.devicePixelRatioOf(context)).ceil(),
+                        rowsBlurTop: rowsBlurTop,
                       );
                     },
                   ),
@@ -157,6 +180,7 @@ class _CatalogSpotlightBackground extends StatefulWidget {
     required this.contentBottom,
     required this.contentLeft,
     required this.targetWidthPx,
+    this.rowsBlurTop,
   });
 
   final MediaItem? item;
@@ -166,6 +190,7 @@ class _CatalogSpotlightBackground extends StatefulWidget {
   final double contentBottom;
   final double contentLeft;
   final int targetWidthPx;
+  final double? rowsBlurTop;
 
   @override
   State<_CatalogSpotlightBackground> createState() => _CatalogSpotlightBackgroundState();
@@ -260,6 +285,7 @@ class _CatalogSpotlightBackgroundState extends State<_CatalogSpotlightBackground
       contentLeft: widget.contentLeft,
       compact: true,
       metadataTrailing: _buildNextEpisodeMetadata(context),
+      rowsBlurTop: widget.rowsBlurTop,
     );
     if (accentColor == null) return background;
     return Theme(
