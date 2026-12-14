@@ -55,10 +55,13 @@ jobs:
         include:
           - api: "6.0"
             rootstrap: IOT-Headed-6.0-NativeAppDevelopment-CLI
+            rootstrap_dir: tizen-6.0/iot-headed/rootstraps/iot-headed-6.0-device.core
           - api: "6.5"
             rootstrap: IOT-Headed-6.5-NativeAppDevelopment-CLI
+            rootstrap_dir: tizen-6.5/iot-headed/rootstraps/iot-headed-6.5-device.core
           - api: "10.0"
             rootstrap: TIZEN-10.0-NativeAppDevelopment-CLI
+            rootstrap_dir: tizen-10.0/tizen/rootstraps/tizen-10.0-device.core
     steps:
       - uses: actions/checkout@v4
 
@@ -139,6 +142,11 @@ jobs:
             echo tizen | gnome-keyring-daemon --unlock &&
             scripts/tizen/build.sh ${{ matrix.api }} plezy
           "
+
+      - name: Verify TPK against target rootstrap
+        run: |
+          scripts/tizen/verify_tpk.sh build/tizen/plezy-tizen-*-api${{ matrix.api }}.tpk \
+            "$HOME/tizen-studio/platforms/${{ matrix.rootstrap_dir }}"
 
       - name: Upload TPK
         uses: actions/upload-artifact@v4

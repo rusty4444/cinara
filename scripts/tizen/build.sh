@@ -27,8 +27,25 @@ esac
 # version attribute accepts.
 APP_VERSION="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' "$ROOT/pubspec.yaml")"
 
+PUBSPEC="$ROOT/pubspec.yaml"
 cp "$MANIFEST" "$MANIFEST.orig"
-trap 'mv "$MANIFEST.orig" "$MANIFEST"' EXIT
+cp "$PUBSPEC" "$PUBSPEC.orig"
+trap 'mv "$MANIFEST.orig" "$MANIFEST"; mv "$PUBSPEC.orig" "$PUBSPEC"' EXIT
+
+# sqlite3's build hook would otherwise bundle its prebuilt linux-arm library,
+# which needs glibc 2.34 - newer than Tizen 6.x TVs ship. Load the TV's own
+# libsqlite3 instead. Applied only for this build so other platforms keep the
+# bundled library.
+if ! grep -q '^hooks:' "$PUBSPEC"; then
+  cat >> "$PUBSPEC" <<'YAML'
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: system
+      name: /usr/lib/libsqlite3.so.0
+YAML
+fi
 sed -i.bak -E \
   -e "s/api-version=\"[0-9.]+\"/api-version=\"$API_VERSION\"/" \
   -e "s/(<manifest [^>]*) version=\"[0-9.]+\"/\1 version=\"$APP_VERSION\"/" \
