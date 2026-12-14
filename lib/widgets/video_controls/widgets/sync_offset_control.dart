@@ -10,7 +10,7 @@ import '../../../mpv/mpv.dart';
 import '../../../services/player_sync_offsets.dart';
 import '../../../services/scoped_player_prefs.dart';
 import '../../../theme/mono_tokens.dart';
-import '../../../utils/formatters.dart';
+import '../../../utils/sync_offset_labels.dart';
 import '../../../utils/app_logger.dart';
 import '../../../utils/latest_async_write.dart';
 
@@ -264,11 +264,18 @@ class _SyncOffsetControlState extends State<SyncOffsetControl> {
           ),
           const SizedBox(width: 12),
           SizedBox(
-            width: 80,
-            child: Text(
-              formatSyncOffset(_currentOffset),
-              style: const TextStyle(fontSize: 16, fontWeight: .bold),
-              textAlign: TextAlign.center,
+            width: 128,
+            // Direction words ("0.3 s later") instead of a signed number; the
+            // longest label scales down rather than wrapping.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                formatSyncOffsetDirection(_currentOffset),
+                key: const ValueKey('sync_offset_label'),
+                style: const TextStyle(fontSize: 16, fontWeight: .bold),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+              ),
             ),
           ),
           const SizedBox(width: 8),
