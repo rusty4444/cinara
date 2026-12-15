@@ -19,6 +19,12 @@
   <a href="#licence">Licence</a>
 </p>
 
+<p align="center">
+  <a href="https://buymeacoffee.com/rusty4" target="_blank">
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50">
+  </a>
+</p>
+
 > [!NOTE]
 > Cinara is an independent fork of [Plezy](https://github.com/edde746/plezy) 2.x for Samsung Smart TVs running Tizen
 > 6.0 or later, built with [flutter-tizen](https://github.com/flutter-tizen/flutter-tizen). It is not affiliated with or
