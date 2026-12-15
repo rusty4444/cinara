@@ -3598,6 +3598,15 @@ class Translations$discover$en {
 	/// en: 'Cast'
 	String get cast => 'Cast';
 
+	/// en: 'Reviews'
+	String get reviews => 'Reviews';
+
+	/// en: 'Fresh'
+	String get reviewFresh => 'Fresh';
+
+	/// en: 'Rotten'
+	String get reviewRotten => 'Rotten';
+
 	/// en: 'Trailers & Extras'
 	String get extras => 'Trailers & Extras';
 
@@ -9792,6 +9801,9 @@ extension on Translations {
 			'discover.playEpisode' => ({required Object season, required Object episode}) => 'S${season}E${episode}',
 			'discover.overview' => 'Overview',
 			'discover.cast' => 'Cast',
+			'discover.reviews' => 'Reviews',
+			'discover.reviewFresh' => 'Fresh',
+			'discover.reviewRotten' => 'Rotten',
 			'discover.extras' => 'Trailers & Extras',
 			'discover.studio' => 'Studio',
 			'discover.rating' => 'Rating',
@@ -10121,11 +10133,11 @@ extension on Translations {
 			'explore.detail.ended' => 'Ended',
 			'explore.detail.addedOn' => ({required Object date}) => 'Added ${date}',
 			'explore.detail.yourRating' => 'Your rating',
+			_ => null,
+		} ?? switch (path) {
 			'explore.detail.budget' => 'Budget',
 			'explore.detail.revenue' => 'Box office',
 			'explore.detail.contentAdvisory' => 'Age guidance',
-			_ => null,
-		} ?? switch (path) {
 			'explore.detail.tags' => 'Tags',
 			'explore.detail.revealSpoilerTags' => 'Show spoiler tags',
 			'explore.detail.links' => 'Links',
@@ -10635,11 +10647,11 @@ extension on Translations {
 			'companionRemote.session.minimize' => 'Minimize',
 			'companionRemote.session.manualAddressHint' => 'Manual connection address:',
 			'companionRemote.pairing.discoveryDescription' => 'Cinara devices with the same Plex account appear here',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.pairing.hostAddressHint' => '192.168.1.100:48632',
 			'companionRemote.pairing.connecting' => 'Connecting...',
 			'companionRemote.pairing.searchingForDevices' => 'Looking for devices...',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.pairing.noDevicesFound' => 'No devices found on your network',
 			'companionRemote.pairing.noDevicesHint' => 'Open Cinara on desktop and use the same Wi-Fi',
 			'companionRemote.pairing.availableDevices' => 'Available Devices',

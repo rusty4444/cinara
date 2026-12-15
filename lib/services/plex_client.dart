@@ -21,6 +21,7 @@ import '../media/media_backend.dart';
 import '../media/media_hub.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
+import '../media/media_review.dart';
 import '../media/media_library.dart';
 import '../media/media_person.dart';
 import '../media/media_playlist.dart';
@@ -4812,6 +4813,25 @@ class PlexClient
       librarySectionTitle: libraryTitle ?? folder.libraryTitle,
     );
     return raw.map((m) => _classifyFolderRow(PlexMappers.mediaItem(m))).toList();
+  }
+
+  /// Plex-specific: critic reviews for a film or show, as Plex shows them
+  /// under Cast. Fetched separately so the cached detail response stays lean;
+  /// failures return an empty list and the section stays hidden.
+  Future<List<MediaReview>> fetchReviews(String ratingKey) async {
+    if (isOfflineMode) return const [];
+    try {
+      final response = await _getWithFailover(
+        '/library/metadata/${Uri.encodeComponent(ratingKey)}',
+        queryParameters: {'includeReviews': 1},
+      );
+      final reviews = MediaReview.listFromPlex(_getFirstMetadataJson(response));
+      appLogger.i('Plex reviews: ${reviews.length} for $ratingKey');
+      return reviews;
+    } catch (e) {
+      appLogger.d('Plex reviews unavailable for $ratingKey', error: e);
+      return const [];
+    }
   }
 
   /// Plex-specific: extras (trailers, behind-the-scenes) for a media item.

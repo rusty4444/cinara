@@ -141,6 +141,12 @@ class TvBrowseRailLayout {
 
   static bool isPersonHub(MediaHub hub) => hub.type == 'person';
 
+  /// Hub type for text cards (critic reviews) drawn by
+  /// [TvBrowseRail.customCardForHub]; laid out like a wide (16:9) row.
+  static const String reviewHubType = 'review';
+
+  static bool isReviewHub(MediaHub hub) => hub.type == reviewHubType;
+
   /// Extra cards a compact TV row fits, from the "Compact TV rows" setting.
   static int extraVisibleCardsFor({required bool compactRows}) => compactRows ? 1 : 0;
 
@@ -207,17 +213,21 @@ class TvBrowseRailLayout {
     // with the rest of the rail metrics (#2226).
     final itemGap = fullCardLayout ? fullCardItemGapForScale(scale) : gridSpacing.gridGap * scale;
     final isPersonHub = TvBrowseRailLayout.isPersonHub(hub);
+    final isReviewHub = TvBrowseRailLayout.isReviewHub(hub);
     final emptyEpisodeThumbnailHub =
         hub.items.isEmpty && hub.type == 'episode' && episodePosterMode == EpisodePosterMode.episodeThumbnail;
     final hasWide =
-        !isPersonHub &&
-        (emptyEpisodeThumbnailHub || hub.items.any((item) => item.usesWideAspectRatio(episodePosterMode)));
-    final hasTall = !isPersonHub && hub.items.any((item) => !item.usesWideAspectRatio(episodePosterMode));
+        isReviewHub ||
+        (!isPersonHub &&
+            (emptyEpisodeThumbnailHub || hub.items.any((item) => item.usesWideAspectRatio(episodePosterMode))));
+    final hasTall =
+        !isPersonHub && !isReviewHub && hub.items.any((item) => !item.usesWideAspectRatio(episodePosterMode));
     final isMixedHub = hasWide && hasTall;
     final useWideLayout = hasWide && (!hasTall || episodePosterMode == EpisodePosterMode.episodeThumbnail);
     // Music hubs render square album/artist artwork (person hubs are already square).
     final isSquareHub =
         !isPersonHub &&
+        !isReviewHub &&
         hub.items.isNotEmpty &&
         hub.items.every((item) => item.cardShape(episodePosterMode) == CardShape.square);
     final baseCardWidth = cardWidthFor(
@@ -426,6 +436,17 @@ class TvBrowseRail extends StatefulWidget {
   final VoidCallback? onNavigateToSidebar;
   final VoidCallback? onBack;
   final FutureOr<bool> Function(MediaHub hub, MediaItem item)? onActivateItem;
+
+  /// Draws a card itself instead of the default media/person card (review
+  /// rows); returning null keeps the default card.
+  final Widget? Function(
+    BuildContext context,
+    MediaHub hub,
+    MediaItem item,
+    TvBrowseRailLayoutMetrics metrics,
+    double scale,
+  )?
+  customCardForHub;
   final double tallPosterScale;
   final double widePosterScale;
   final String? initialHubId;
@@ -471,6 +492,7 @@ class TvBrowseRail extends StatefulWidget {
     this.onNavigateToSidebar,
     this.onBack,
     this.onActivateItem,
+    this.customCardForHub,
     this.tallPosterScale = 1.0,
     this.widePosterScale = 1.0,
     this.initialHubId,
@@ -1940,6 +1962,8 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
     required double scale,
     required bool fullCardLayout,
   }) {
+    final custom = widget.customCardForHub?.call(context, hub, item, metrics, scale);
+    if (custom != null) return custom;
     final artworkDim = _artworkDimForHub(context, hubIndex);
     return metrics.isPersonHub
         ? MergeSemantics(
