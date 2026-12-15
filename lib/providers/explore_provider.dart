@@ -46,7 +46,7 @@ class ExploreProvider extends ChangeNotifier with DisposableChangeNotifierMixin 
   static const Duration staleAfter = Duration(minutes: 15);
   static const int rowLimit = 25;
   static const int viewAllPageLimit = 100;
-  static const int viewAllMaxPages = 3;
+  static const int viewAllMaxPages = 10;
 
   /// Watchlist mutations notify optimistically before the API call finishes;
   /// the row refetch waits out the burst so it reads settled server state.
@@ -264,10 +264,17 @@ class ExploreProvider extends ChangeNotifier with DisposableChangeNotifierMixin 
   }
 
   /// Full item list for a fixed row's View All grid.
-  Future<List<MediaItem>> loadAllForRow(CatalogRowId row) async {
+  ///
+  /// [onFirstPage] gets the first page as soon as it lands when more pages
+  /// follow, so a screen can show something while the rest loads.
+  Future<List<MediaItem>> loadAllForRow(CatalogRowId row, {void Function(List<MediaItem> items)? onFirstPage}) async {
     final source = _source;
     if (source == null) return const [];
-    return _loadAllPages(row.name, (page) => source.fetchRow(row, page: page, limit: viewAllPageLimit));
+    return _loadAllPages(
+      row.name,
+      (page) => source.fetchRow(row, page: page, limit: viewAllPageLimit),
+      onFirstPage: onFirstPage,
+    );
   }
 
   /// Full item list for either a fixed row or a provider-defined hub.
@@ -280,9 +287,34 @@ class ExploreProvider extends ChangeNotifier with DisposableChangeNotifierMixin 
     return _loadAllPages(hubId, (page) => hubSource.fetchHub(hubId, page: page, limit: viewAllPageLimit));
   }
 
-  Future<List<MediaItem>> _loadAllPages(String label, Future<CatalogPage> Function(int page) fetchPage) async {
+  Future<List<MediaItem>> _loadAllPages(
+    String label,
+    Future<CatalogPage> Function(int page) fetchPage, {
+    void Function(List<MediaItem> items)? onFirstPage,
+  }) async {
     final items = <MediaItem>[];
-    var page = 1;
+    final first = await fetchPage(1);
+    items.addAll([for (final item in first.items) item.toMediaItem()]);
+    if (!first.hasMore) return items;
+    onFirstPage?.call(List.unmodifiable(items));
+
+    // With a known total the remaining pages are independent: fetch them
+    // together instead of one round trip after another.
+    final total = first.totalResults;
+    if (total != null && first.items.length == viewAllPageLimit) {
+      final pageCount = (total / viewAllPageLimit).ceil();
+      final lastPage = pageCount > viewAllMaxPages ? viewAllMaxPages : pageCount;
+      final rest = await Future.wait([for (var page = 2; page <= lastPage; page++) fetchPage(page)]);
+      for (final result in rest) {
+        items.addAll([for (final item in result.items) item.toMediaItem()]);
+      }
+      if (pageCount > viewAllMaxPages) {
+        appLogger.w('Explore: $label View All truncated at ${items.length} items ($lastPage pages)');
+      }
+      return items;
+    }
+
+    var page = 2;
     while (true) {
       final result = await fetchPage(page);
       items.addAll([for (final item in result.items) item.toMediaItem()]);

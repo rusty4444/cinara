@@ -1,3 +1,4 @@
+import '../../../widgets/cinara_logo.dart';
 import 'dart:async';
 import '../../../media/ids.dart';
 
@@ -1177,7 +1178,7 @@ class GuideTabState extends State<GuideTab>
     // guide Focus stay alive for D-pad navigation) and show a lightweight
     // overlay instead — stale programs stay tappable while it settles.
     if (_isLoading && !_hasLoadedOnce) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CinaraLoadingLogo(size: 140));
     }
 
     return Stack(

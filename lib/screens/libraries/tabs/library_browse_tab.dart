@@ -631,6 +631,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
     final libraryGlobalKey = library.globalKey;
     final (:generation, :epoch) = beginLibraryLoad();
     final firstCharactersGeneration = ++_firstCharactersRequestId;
+    final loadWatch = Stopwatch()..start();
 
     _resetForFullReload();
     _resetTopOfPageState();
@@ -664,18 +665,31 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
         // Plex filters+sorts must resolve before items so saved-sort restoration
         // can match a saved key against the just-loaded sort list, and so the
         // first item fetch already includes the restored sort param.
-        final filtersFuture = client.fetchLibraryFiltersWithValues(library.id, libraryKind: library.kind);
-        final sortsFuture = client.fetchSortOptions(library.id, libraryType: sortLibraryType);
-        // Settle both before reading either so a dual failure can't leave an
-        // unhandled error; the first error propagates as-is.
-        await Future.wait([filtersFuture, sortsFuture]);
-        final filterResult = await filtersFuture;
-        loaded = LoadedFiltersAndSorts(
-          filters: filterResult.filters,
-          sorts: await sortsFuture,
-          cachedValues: filterResult.cachedValues,
-        );
+        //
+        // A section's filter schema and sort list do not change while the
+        // app runs: after the first visit they come from the session cache,
+        // which takes a whole round trip off every later visit.
+        final cache = librarySessionCache;
+        final cacheKey = 'browseMeta|$libraryGlobalKey|$sortLibraryType';
+        final cached = cache?[cacheKey];
+        if (cached is LoadedFiltersAndSorts) {
+          loaded = cached;
+        } else {
+          final filtersFuture = client.fetchLibraryFiltersWithValues(library.id, libraryKind: library.kind);
+          final sortsFuture = client.fetchSortOptions(library.id, libraryType: sortLibraryType);
+          // Settle both before reading either so a dual failure can't leave an
+          // unhandled error; the first error propagates as-is.
+          await Future.wait([filtersFuture, sortsFuture]);
+          final filterResult = await filtersFuture;
+          loaded = LoadedFiltersAndSorts(
+            filters: filterResult.filters,
+            sorts: await sortsFuture,
+            cachedValues: filterResult.cachedValues,
+          );
+          if (loaded.sorts.isNotEmpty) cache?[cacheKey] = loaded;
+        }
       }
+      final metaMs = loadWatch.elapsedMilliseconds;
 
       if (!isCurrentLibraryLoad(generation, libraryGlobalKey)) return;
       setState(() {
@@ -714,7 +728,12 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       }
 
       await Future.wait([
-        _loadItems(loadGeneration: generation, libraryGlobalKey: libraryGlobalKey, epoch: epoch),
+        _loadItems(loadGeneration: generation, libraryGlobalKey: libraryGlobalKey, epoch: epoch).then((_) {
+          appLogger.i(
+            'Library browse ${library.title}: first page in ${loadWatch.elapsedMilliseconds} ms '
+            '(filters and sorts $metaMs ms)',
+          );
+        }),
         _loadFirstCharacters(requestId: firstCharactersGeneration),
       ]);
     } catch (e, stackTrace) {

@@ -1,3 +1,4 @@
+import '../../widgets/cinara_logo.dart';
 import 'dart:async';
 import '../../media/ids.dart';
 
@@ -874,7 +875,7 @@ class _LiveTvScreenState extends State<LiveTvScreen>
 
   Widget _buildLiveTvBody(bool useSideNav) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CinaraLoadingLogo(size: 140));
     }
     if (_error != null) {
       return ErrorStateWidget(

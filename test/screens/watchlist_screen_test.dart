@@ -51,4 +51,27 @@ void main() {
     expect(sorted(WatchlistSort.releaseDate, true), ['C film', 'b film', 'A film']);
     expect(sorted(WatchlistSort.releaseDate, false), ['b film', 'C film', 'A film']);
   });
+
+  test('only a title the source agreed on and then dropped counts as removed', () {
+    final items = [
+      item('Kept', MediaKind.movie),
+      item('Removed', MediaKind.movie),
+      item('Never in snapshot', MediaKind.show),
+      item('Unknown', MediaKind.show),
+    ].map((i) => i.toMediaItem()).toList();
+    final onList = <String, bool?>{'Kept': true, 'Removed': true, 'Never in snapshot': false, 'Unknown': null};
+    bool? lookup(CatalogItem item) => onList[item.title];
+    final known = <String, bool?>{};
+
+    // First pass only records what the source says.
+    expect(takeRemovedWatchlistIds(items, known, lookup), isEmpty);
+
+    onList['Removed'] = false;
+    onList['Unknown'] = false;
+    final removed = takeRemovedWatchlistIds(items, known, lookup);
+    expect(removed, {items[1].id});
+
+    // Reported once: the next change does not report it again.
+    expect(takeRemovedWatchlistIds(items, known, lookup), isEmpty);
+  });
 }

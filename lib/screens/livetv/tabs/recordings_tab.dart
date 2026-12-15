@@ -1,3 +1,4 @@
+import '../../../widgets/cinara_logo.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -242,7 +243,7 @@ class RecordingsTabState extends State<RecordingsTab> with WidgetsBindingObserve
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CinaraLoadingLogo(size: 140));
     }
     if (_serverRecordings.isEmpty && _adminBlocked) {
       return Center(child: _EmptyMessage(text: t.liveTv.dvrAdminRequired));

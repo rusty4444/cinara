@@ -1,3 +1,4 @@
+import '../../widgets/cinara_logo.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -97,7 +98,7 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
               if (profiles.isEmpty)
                 SliverFillRemaining(
                   child: loading
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const Center(child: CinaraLoadingLogo(size: 140))
                       : EmptyStateWidget(
                           message: t.messages.noProfilesAvailable,
                           subtitle: t.messages.contactAdminForProfiles,

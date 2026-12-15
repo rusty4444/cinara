@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/widgets/cinara_logo.dart';
 import 'package:plezy/focus/input_mode_tracker.dart';
 import 'package:plezy/media/media_backend.dart';
 import 'package:plezy/media/media_library.dart';
@@ -262,6 +263,53 @@ void main() {
     expect(loadCalls, 2);
   });
 
+  testWidgets('a section seen before paints its last content at once and refreshes underneath', (tester) async {
+    const movies = MediaLibrary(id: '1', backend: MediaBackend.plex, title: 'Movies', serverId: 's1');
+    const shows = MediaLibrary(id: '2', backend: MediaBackend.plex, title: 'Shows', serverId: 's1');
+    final provider = LibrariesProvider();
+    addTearDown(provider.dispose);
+    await provider.updateLibraryOrder(const [movies, shows]);
+
+    var movieLoads = 0;
+    Completer<List<String>>? gate;
+    Future<List<String>> load(MediaLibrary library) {
+      if (library.id == '2') return Future.value(const ['show']);
+      movieLoads++;
+      if (movieLoads == 1) return Future.value(const ['old movie']);
+      return (gate = Completer<List<String>>()).future;
+    }
+
+    final key = GlobalKey<_ControlledTabState>();
+    Future<void> pumpTab(MediaLibrary library) => tester.pumpWidget(
+      ChangeNotifierProvider<LibrariesProvider>.value(
+        value: provider,
+        child: MaterialApp(
+          home: _ControlledTab(key: key, library: library, isActive: true, load: load),
+        ),
+      ),
+    );
+
+    await pumpTab(movies);
+    await tester.pump();
+    expect(find.text('old movie'), findsOneWidget);
+    await pumpTab(shows);
+    await tester.pump();
+    expect(find.text('show'), findsOneWidget);
+
+    // Back to Movies: the fetch is still in flight, the last content is up.
+    await pumpTab(movies);
+    await tester.pump();
+    expect(movieLoads, 2);
+    expect(find.byType(CinaraLoadingLogo), findsNothing);
+    expect(find.text('old movie'), findsOneWidget);
+
+    gate!.complete(const ['new movie']);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('new movie'), findsOneWidget);
+    expect(find.text('old movie'), findsNothing);
+  });
+
   testWidgets('a failed activation reload leaves the library stale for the next activation', (tester) async {
     const library = MediaLibrary(id: '1', backend: MediaBackend.plex, title: 'Movies', serverId: 's1');
     final provider = LibrariesProvider();
@@ -294,7 +342,10 @@ void main() {
     await pumpTab(isActive: true);
     await tester.pump();
     expect(loadCalls, 2, reason: 'activation attempts the reload');
-    expect(key.currentState!.errorMessage, isNotNull);
+    // The section was seen before, so its last content stays up through the
+    // failed refresh instead of an error state.
+    expect(key.currentState!.errorMessage, isNull);
+    expect(find.text('x'), findsOneWidget);
 
     // The push was never served: showing the tab again must retry rather
     // than treat the failed attempt as having consumed the epoch.
@@ -345,7 +396,7 @@ void main() {
 
     // In place: the old content stays rendered while the fetch runs.
     expect(find.text('old-item'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(CinaraLoadingLogo), findsNothing);
 
     second.complete(const ['new-item']);
     await tester.pump();
@@ -540,7 +591,7 @@ void main() {
     expect(loadCalls, 2, reason: 'exactly one paced pass');
     await tester.pump();
     expect(find.text('item 2'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(CinaraLoadingLogo), findsNothing);
 
     // Another round trip with no new push owes nothing.
     visible.value = false;

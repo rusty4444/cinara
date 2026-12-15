@@ -1,3 +1,4 @@
+import '../widgets/cinara_logo.dart';
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
@@ -545,7 +546,7 @@ class _ArtworkPickerDialogState extends State<ArtworkPickerDialog> {
         content: SizedBox(
           width: 500,
           height: 400,
-          child: _isLoading ? const Center(child: CircularProgressIndicator()) : _buildArtworkContent(),
+          child: _isLoading ? const Center(child: CinaraLoadingLogo(size: 140)) : _buildArtworkContent(),
         ),
         actions: [
           if (_isApplying) const Padding(padding: .all(8), child: LoadingIndicatorBox(size: 24)),

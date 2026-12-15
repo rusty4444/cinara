@@ -250,6 +250,21 @@ enum ScreensaverTimeout {
   Duration? get duration => minutes > 0 ? Duration(minutes: minutes) : null;
 }
 
+/// What the screensaver shows while it is up.
+enum ScreensaverContent {
+  /// Artwork of the titles in Continue Watching.
+  continueWatching,
+
+  /// Artwork of recently added titles.
+  recentlyAdded,
+
+  /// Artwork of unwatched movies and shows picked from the libraries.
+  unwatched,
+
+  /// The Cinara logo and name bouncing slowly around a black screen.
+  cinaraLogo,
+}
+
 const String _bufferSizeMigratedKey = 'buffer_size_migrated_to_auto';
 const String _legacyBufferSizeKey = 'buffer_size';
 const String _legacyDemuxerModeKey = 'demuxer_mode';
@@ -1108,6 +1123,13 @@ class SettingsService extends BaseSharedPreferencesService {
   /// Also fade to the dimmed screensaver when sitting idle on a browse screen.
   static const browseScreensaver = BoolPref('browse_screensaver');
 
+  /// What the screensaver (paused and idle) shows.
+  static const screensaverContent = EnumPref<ScreensaverContent>(
+    'screensaver_content',
+    values: ScreensaverContent.values,
+    defaultValue: ScreensaverContent.recentlyAdded,
+  );
+
   /// Opt-in Watchlist trailer preview in the spotlight backdrop on focus.
   static const watchlistTrailerPreview = BoolPref('watchlist_trailer_preview');
 
@@ -1730,6 +1752,7 @@ class SettingsService extends BaseSharedPreferencesService {
     tvCornerSpotlightBackdrop,
     screensaverTimeout,
     browseScreensaver,
+    screensaverContent,
     watchlistTrailerPreview,
     watchlistTrailerPreviewMuted,
     tvBlurredRowsBackdrop,

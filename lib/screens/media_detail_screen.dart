@@ -1,3 +1,4 @@
+import '../widgets/cinara_logo.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import '../widgets/watchlist_badge.dart';
@@ -3047,7 +3048,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   }
 
   static const Widget _sectionLoading = Center(
-    child: Padding(padding: .all(32), child: CircularProgressIndicator()),
+    child: Padding(padding: .all(32), child: CinaraLoadingLogo(size: 96)),
   );
 
   Widget _sectionEmpty(BuildContext context, String message) {
@@ -3622,7 +3623,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
               ),
               leadingWidth: DesktopAppBarHelper.calculateLeadingWidth(backButton, context: context),
             ),
-            body: const Center(child: CircularProgressIndicator()),
+            body: const Center(child: CinaraLoadingLogo(size: 140)),
           ),
         ),
       );

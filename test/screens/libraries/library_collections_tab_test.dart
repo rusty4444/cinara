@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:plezy/widgets/cinara_logo.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/media/ids.dart';
 import 'package:plezy/media/media_backend.dart';
@@ -140,7 +141,7 @@ void main() {
     // no clearing, no loading state (the P1 regression cleared the grid here).
     expect(find.text('Collection 1'), findsOneWidget);
     expect(find.text('Collection 2'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(CinaraLoadingLogo), findsNothing);
 
     gate.complete();
     gate = null;

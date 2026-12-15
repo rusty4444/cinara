@@ -908,6 +908,24 @@ class Translations$settings$en {
 	/// en: 'Uses the Playback screensaver delay, which is off'
 	String get browseScreensaverDisabledDescription => 'Uses the Playback screensaver delay, which is off';
 
+	/// en: 'Screensaver shows'
+	String get screensaverContent => 'Screensaver shows';
+
+	/// en: 'What the screensaver displays when paused or idle'
+	String get screensaverContentDescription => 'What the screensaver displays when paused or idle';
+
+	/// en: 'Continue Watching'
+	String get screensaverContentContinueWatching => 'Continue Watching';
+
+	/// en: 'Recently added'
+	String get screensaverContentRecentlyAdded => 'Recently added';
+
+	/// en: 'Unwatched from library'
+	String get screensaverContentUnwatched => 'Unwatched from library';
+
+	/// en: 'Bouncing Cinara logo'
+	String get screensaverContentCinaraLogo => 'Bouncing Cinara logo';
+
 	/// en: 'Preview trailers in the Watchlist'
 	String get watchlistTrailerPreview => 'Preview trailers in the Watchlist';
 
@@ -8851,6 +8869,12 @@ extension on Translations {
 			'settings.browseScreensaver' => 'Screensaver when idle',
 			'settings.browseScreensaverDescription' => ({required Object minutes}) => 'Also dim browse screens after ${minutes} minutes without input',
 			'settings.browseScreensaverDisabledDescription' => 'Uses the Playback screensaver delay, which is off',
+			'settings.screensaverContent' => 'Screensaver shows',
+			'settings.screensaverContentDescription' => 'What the screensaver displays when paused or idle',
+			'settings.screensaverContentContinueWatching' => 'Continue Watching',
+			'settings.screensaverContentRecentlyAdded' => 'Recently added',
+			'settings.screensaverContentUnwatched' => 'Unwatched from library',
+			'settings.screensaverContentCinaraLogo' => 'Bouncing Cinara logo',
 			'settings.watchlistTrailerPreview' => 'Preview trailers in the Watchlist',
 			'settings.watchlistTrailerPreviewDescription' => 'Play a Movie Trailers tile\'s trailer behind its description after 2 seconds of focus',
 			'settings.watchlistTrailerPreviewMuted' => 'Mute trailer previews',
@@ -9060,14 +9084,14 @@ extension on Translations {
 			'settings.plexPlayPrerolls' => 'Play prerolls before movies',
 			'settings.plexPlayPrerollsDescription' => 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only',
 			'settings.plexCinemaTrailers' => 'Cinema trailers before movies',
+			_ => null,
+		} ?? switch (path) {
 			'settings.plexCinemaTrailersOff' => 'None',
 			'settings.plexCinemaTrailersOne' => '1 trailer',
 			'settings.plexCinemaTrailersCount' => ({required Object count}) => '${count} trailers',
 			'settings.general' => 'General',
 			'settings.generalDescription' => 'Language, startup, and window behavior',
 			'settings.languageAndRegion' => 'Language & Region',
-			_ => null,
-		} ?? switch (path) {
 			'settings.startup' => 'Startup',
 			'settings.display' => 'Display',
 			'settings.libraryAndCards' => 'Library & Cards',
@@ -9574,14 +9598,14 @@ extension on Translations {
 			'subtitlingStyling.bold' => 'Bold',
 			'subtitlingStyling.italic' => 'Italic',
 			'subtitlingStyling.renderResolution' => 'Render Resolution',
+			_ => null,
+		} ?? switch (path) {
 			'subtitlingStyling.renderResolutionScreen' => 'Screen resolution',
 			'subtitlingStyling.renderResolutionVideo' => 'Video resolution',
 			'mpvConfig.title' => 'mpv.conf',
 			'mpvConfig.description' => 'Advanced video player settings',
 			'mpvConfig.presets' => 'Presets',
 			'mpvConfig.noPresets' => 'No saved presets',
-			_ => null,
-		} ?? switch (path) {
 			'mpvConfig.saveAsPreset' => 'Save as Preset...',
 			'mpvConfig.presetName' => 'Preset Name',
 			'mpvConfig.presetNameHint' => 'Enter a name for this preset',
@@ -10088,14 +10112,14 @@ extension on Translations {
 			'explore.detail.revealSpoilerTags' => 'Show spoiler tags',
 			'explore.detail.links' => 'Links',
 			'explore.detail.watchOn' => 'Watch on',
+			_ => null,
+		} ?? switch (path) {
 			'explore.detail.watchTrailer' => 'Watch trailer',
 			'explore.detail.openOn' => ({required Object site}) => 'Open on ${site}',
 			'explore.detail.trailerUnavailable' => 'Couldn\'t open the trailer on this device',
 			'explore.detail.linkUnavailable' => 'Couldn\'t open this link on this device',
 			'explore.detail.crew' => 'Crew',
 			'explore.detail.ratings' => 'Ratings',
-			_ => null,
-		} ?? switch (path) {
 			'explore.detail.schedule' => 'Schedule',
 			'explore.detail.recommendedByUsers' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Recommended by ${n} user', other: 'Recommended by ${n} users', ), 
 			'explore.detail.recommendedBy' => ({required Object who}) => 'Recommended by ${who}',
@@ -10602,14 +10626,14 @@ extension on Translations {
 			'companionRemote.pairing.noDevicesHint' => 'Open Cinara on desktop and use the same Wi-Fi',
 			'companionRemote.pairing.availableDevices' => 'Available Devices',
 			'companionRemote.pairing.manualConnection' => 'Manual Connection',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start secure connection. Sign in to Plex first.',
 			'companionRemote.pairing.validationHostRequired' => 'Please enter host address',
 			'companionRemote.pairing.validationHostFormat' => 'Format must be IP:port (e.g., 192.168.1.100:48632)',
 			'companionRemote.pairing.connectionTimedOut' => 'Connection timed out. Use the same network on both devices.',
 			'companionRemote.pairing.sessionNotFound' => 'Device not found. Make sure Cinara is running on the host.',
 			'companionRemote.pairing.authFailed' => 'Authentication failed. Both devices need the same Plex account.',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.pairing.failedToConnect' => ({required Object error}) => 'Failed to connect: ${error}',
 			'companionRemote.remote.disconnectConfirm' => 'Do you want to disconnect from the remote session?',
 			'companionRemote.remote.reconnecting' => 'Reconnecting...',

@@ -258,6 +258,19 @@ abstract class BaseLibraryTabState<T, W extends BaseLibraryTab<T>> extends State
     }
   }
 
+  /// Per-[LibrariesProvider] cache of what each library tab last loaded, so
+  /// going back to a section paints at once and refreshes underneath. Scoped
+  /// to the provider: gone with it, and absent where no provider is mounted.
+  static final Expando<Map<String, Object>> _sessionCaches = Expando('libraryTabSessionCache');
+
+  /// The session cache, or null without a [LibrariesProvider].
+  @protected
+  Map<String, Object>? get librarySessionCache {
+    final provider = _librariesProviderOrNull();
+    if (provider == null) return null;
+    return _sessionCaches[provider] ??= <String, Object>{};
+  }
+
   /// Tests and isolated subtrees may pump a tab without a [LibrariesProvider].
   LibrariesProvider? _librariesProviderOrNull() {
     try {
@@ -491,22 +504,53 @@ abstract class BaseLibraryTabState<T, W extends BaseLibraryTab<T>> extends State
   @protected
   Future<void> runLoadTransaction(Future<List<T>> Function() fetch) async {
     if (!mounted) return;
-    final inPlace = _inPlaceReload && hasFocusableContent;
+    var inPlace = _inPlaceReload && hasFocusableContent;
     _inPlaceReload = false;
     final (generation: loadGeneration, :epoch) = beginLibraryLoad();
     final libraryGlobalKey = widget.library.globalKey;
+    final cache = librarySessionCache;
+    final cacheKey = '$runtimeType|$libraryGlobalKey';
+    final watch = Stopwatch()..start();
 
     if (!inPlace) {
-      setState(() {
-        _isLoading = true;
-        _errorMessage = null;
-        _items = []; // Clear items to prevent showing stale data during load
-      });
+      // Seen this section before: show what it held and refresh in place.
+      final cached = cache?[cacheKey];
+      if (cached is List<T> && cached.isNotEmpty) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = null;
+          _items = List<T>.of(cached);
+          _hasLoadedData = true;
+        });
+        tryFocus();
+        final onDataLoaded = widget.onDataLoaded;
+        if (onDataLoaded != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (isCurrentLibraryLoad(loadGeneration, libraryGlobalKey)) onDataLoaded();
+          });
+        }
+        inPlace = true;
+      } else {
+        setState(() {
+          _isLoading = true;
+          _errorMessage = null;
+          _items = []; // Clear items to prevent showing stale data during load
+        });
+      }
     }
 
     try {
       final loadedItems = await fetch();
       if (!isCurrentLibraryLoad(loadGeneration, libraryGlobalKey)) return;
+      appLogger.i(
+        'Library tab $runtimeType: ${loadedItems.length} items in ${watch.elapsedMilliseconds} ms'
+        '${inPlace ? ' (in place)' : ''}',
+      );
+      if (loadedItems.isEmpty) {
+        cache?.remove(cacheKey);
+      } else {
+        cache?[cacheKey] = List<T>.of(loadedItems);
+      }
       final focusedBeforeCommit = FocusManager.instance.primaryFocus;
       final contentOwnedFocus =
           focusedBeforeCommit?.context?.findAncestorStateOfType<BaseLibraryTabState<T, W>>() == this;

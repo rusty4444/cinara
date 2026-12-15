@@ -1,3 +1,4 @@
+import '../../widgets/cinara_logo.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -1070,7 +1071,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
 
     Widget body;
     if (isLoadingLibraries) {
-      body = buildSimpleScroll(body: const Center(child: CircularProgressIndicator()));
+      body = buildSimpleScroll(body: const Center(child: CinaraLoadingLogo(size: 140)));
     } else if (librariesErrorMessage != null && visibleLibraries.isEmpty && selectedLibrary == null) {
       body = buildSimpleScroll(
         body: ErrorStateWidget(

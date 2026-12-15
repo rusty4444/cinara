@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:drift/native.dart';
+import 'package:plezy/widgets/cinara_logo.dart';
 import 'package:plezy/media/ids.dart';
 
 import 'package:flutter/material.dart';
@@ -710,7 +711,7 @@ void main() {
 
     // The item was published early and the metadata phase is over...
     expect(client.earlyPaints, hasLength(1));
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(CinaraLoadingLogo), findsNothing);
     // ...yet TV shows nothing but the backdrop, because the reveal gate also
     // waits on extras, related hubs, seasons and the first episode page — none
     // of which have started, since they run after the on-deck lookup settles.
@@ -1948,7 +1949,7 @@ void main() {
 
       // On-deck is still in flight, but the item has landed.
       expect(client.earlyPaints, hasLength(1));
-      expect(find.byType(CircularProgressIndicator), findsNothing, reason: 'painted without waiting for on-deck');
+      expect(find.byType(CinaraLoadingLogo), findsNothing, reason: 'painted without waiting for on-deck');
 
       // Settling with no on-deck must not drop the episode-derived fallback
       // that `_ensureFallbackOnDeckEpisode` supplies.
@@ -2000,7 +2001,7 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await tester.pump();
         expect(
-          find.byType(CircularProgressIndicator),
+          find.byType(CinaraLoadingLogo),
           findsNothing,
           reason: 'playback return must not raise the full-screen loader',
         );
@@ -3165,7 +3166,7 @@ void main() {
             ..onDeckGate = Completer<void>()
             ..onDeckEpisode = episode;
       await pumpProfileNavigator(tester, (_) => mediaDetailRoute(metadata: show), client: client);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(CinaraLoadingLogo), findsOneWidget);
 
       deleteExact(show.id);
       await settleDetail(tester);

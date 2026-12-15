@@ -1,3 +1,4 @@
+import '../../widgets/cinara_logo.dart';
 import 'package:flutter/material.dart';
 import '../../media/ids.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -340,7 +341,7 @@ class FolderTreeViewState extends State<FolderTreeView> {
   @override
   Widget build(BuildContext context) {
     if (_isLoadingRoot) {
-      return const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()));
+      return const SliverFillRemaining(hasScrollBody: false, child: Center(child: CinaraLoadingLogo(size: 140)));
     }
 
     if (_errorMessage != null) {

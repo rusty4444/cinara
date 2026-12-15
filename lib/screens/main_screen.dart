@@ -447,6 +447,8 @@ class _MainScreenState extends State<MainScreen>
   List<String> _screensaverArtPaths = const [];
   MediaServerClient? _screensaverClient;
   bool _loadingScreensaverArt = false;
+  ScreensaverContent? _screensaverArtContent;
+  ValueListenable<ScreensaverContent>? _screensaverContentListenable;
   bool _isRouteCovered = false;
   RouteObserver<PageRoute<dynamic>>? _profileRouteObserver;
   bool _lastHasLiveTv = false;
@@ -590,6 +592,8 @@ class _MainScreenState extends State<MainScreen>
     _browseScreensaverListenable?.addListener(_syncScreensaverEligibility);
     _screensaverTimeoutListenable = SettingsService.instanceOrNull?.listenable(SettingsService.screensaverTimeout);
     _screensaverTimeoutListenable?.addListener(_syncScreensaverEligibility);
+    _screensaverContentListenable = SettingsService.instanceOrNull?.listenable(SettingsService.screensaverContent);
+    _screensaverContentListenable?.addListener(_onScreensaverContentChanged);
     PlaybackCoordinator.instance.videoSessionActive.addListener(_syncScreensaverEligibility);
     _screensaver.active.addListener(_onBrowseScreensaverActiveChanged);
     _currentTab = _defaultTabForMode(_isOffline);
@@ -1097,6 +1101,7 @@ class _MainScreenState extends State<MainScreen>
     _showWatchlistListenable?.removeListener(_handleCatalogSourcesChanged);
     _browseScreensaverListenable?.removeListener(_syncScreensaverEligibility);
     _screensaverTimeoutListenable?.removeListener(_syncScreensaverEligibility);
+    _screensaverContentListenable?.removeListener(_onScreensaverContentChanged);
     PlaybackCoordinator.instance.videoSessionActive.removeListener(_syncScreensaverEligibility);
     _screensaver.active.removeListener(_onBrowseScreensaverActiveChanged);
     _screensaver.dispose();
@@ -1223,35 +1228,38 @@ class _MainScreenState extends State<MainScreen>
     );
   }
 
-  void _onBrowseScreensaverActiveChanged() {
-    if (!_screensaver.active.value || _isOffline || _screensaverArtPaths.isNotEmpty || _loadingScreensaverArt) {
-      return;
-    }
-    unawaited(_loadScreensaverArt());
+  void _onScreensaverContentChanged() {
+    // A different choice needs different artwork the next time it starts.
+    if (mounted) setState(() => _screensaverArtPaths = const []);
+    _screensaverArtContent = null;
   }
 
-  Future<void> _loadScreensaverArt() async {
+  void _onBrowseScreensaverActiveChanged() {
+    final content = screensaverContentSetting();
+    if (!_screensaver.active.value || _isOffline || _loadingScreensaverArt) return;
+    if (content == ScreensaverContent.cinaraLogo) return;
+    if (_screensaverArtPaths.isNotEmpty && _screensaverArtContent == content) return;
+    unawaited(_loadScreensaverArt(content));
+  }
+
+  Future<void> _loadScreensaverArt(ScreensaverContent content) async {
     _loadingScreensaverArt = true;
     try {
       final manager = context.read<MultiServerProvider>().serverManager;
       final client = manager.onlineClients.values.firstOrNull;
       if (client == null) return;
-      final hubs = await client.fetchGlobalHubs(limit: 10, includePlaybackHubs: false);
+      final paths = await loadScreensaverArtPaths(client, content);
       if (!mounted) return;
-      // One backdrop per title makes the slideshow; posters only as a fallback.
-      final paths = <String>{
-        for (final hub in hubs)
-          for (final item in hub.items) ?screensaverArtPathsForItem(item).firstOrNull,
-      }.take(15).toList();
-      appLogger.i('Screensaver(browse): library slideshow with ${paths.length} images');
+      appLogger.i('Screensaver(browse): ${content.name} slideshow with ${paths.length} images');
       if (paths.isNotEmpty) {
         setState(() {
           _screensaverClient = client;
           _screensaverArtPaths = paths;
+          _screensaverArtContent = content;
         });
       }
     } catch (e) {
-      appLogger.d('Screensaver(browse): failed to load library art: $e');
+      appLogger.d('Screensaver(browse): failed to load ${content.name} art: $e');
     } finally {
       _loadingScreensaverArt = false;
     }
@@ -2180,7 +2188,12 @@ class _MainScreenState extends State<MainScreen>
         fit: StackFit.expand,
         children: [
           _buildContent(context, useSideNav),
-          ScreensaverOverlay(controller: _screensaver, artPaths: _screensaverArtPaths, client: _screensaverClient),
+          ScreensaverOverlay(
+            controller: _screensaver,
+            artPaths: _screensaverArtPaths,
+            client: _screensaverClient,
+            bouncingLogo: screensaverContentSetting() == ScreensaverContent.cinaraLogo,
+          ),
         ],
       ),
     );

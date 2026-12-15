@@ -6,7 +6,7 @@
     10.0 -> Tizen 10.0 TVs (2026)
   scripts/tizen/build.sh rewrites it for each TPK it builds.
 -->
-<manifest package="net.samrusselltech.cinara" version="2.30.0" api-version="6.5" xmlns="http://tizen.org/ns/packages">
+<manifest package="net.samrusselltech.cinara" version="2.31.0" api-version="6.5" xmlns="http://tizen.org/ns/packages">
     <profile name="tv"/>
     <ui-application appid="net.samrusselltech.cinara" exec="Runner.dll" type="dotnet" multiple="false" nodisplay="false" taskmanage="true">
         <label>Cinara</label>

@@ -228,4 +228,57 @@ void main() {
       expect(screensaverArtPathsForItem(episode), ['/art/ep', '/art/show', '/thumb/ep']);
     });
   });
+
+  group('Bouncing Cinara logo', () {
+    test('bounceCoordinate runs 0..range and back', () {
+      expect(bounceCoordinate(0, 100), 0);
+      expect(bounceCoordinate(40, 100), 40);
+      expect(bounceCoordinate(100, 100), 100);
+      expect(bounceCoordinate(130, 100), 70);
+      expect(bounceCoordinate(200, 100), 0);
+      expect(bounceCoordinate(250, 100), 50);
+      expect(bounceCoordinate(50, 0), 0);
+    });
+
+    testWidgets('moves over time, stays on screen, and shows no clock', (tester) async {
+      tester.view.physicalSize = const Size(1920, 1080);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = IdleScreensaverController(label: 'test');
+      addTearDown(controller.dispose);
+      controller.updateEligibility(eligible: true, timeout: const Duration(minutes: 1));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ScreensaverOverlay(
+              controller: controller,
+              bouncingLogo: true,
+              fadeDuration: const Duration(milliseconds: 100),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(controller.isActive, isTrue);
+
+      final logo = find.byKey(const ValueKey('screensaver-bouncing-logo'));
+      expect(logo, findsOneWidget);
+      expect(find.byType(BouncingCinaraLogo), findsOneWidget);
+      const screen = Rect.fromLTWH(0, 0, 1920, 1080);
+      final seen = <Offset>{};
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(seconds: 5));
+        final rect = tester.getRect(logo);
+        expect(screen.contains(rect.topLeft) && screen.contains(rect.bottomRight - const Offset(0.01, 0.01)), isTrue);
+        seen.add(rect.topLeft);
+      }
+      expect(seen.length, greaterThan(30));
+      // Black screen with only the logo: no clock text.
+      expect(find.byType(Text), findsNothing);
+
+      controller.recordActivity();
+      await tester.pump(const Duration(milliseconds: 300));
+    });
+  });
 }

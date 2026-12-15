@@ -1295,6 +1295,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   final ValueNotifier<bool> _isExiting = ValueNotifier<bool>(false);
   final IdleScreensaverController _screensaver = IdleScreensaverController(label: 'player');
   ValueListenable<ScreensaverTimeout>? _screensaverTimeoutListenable;
+
+  /// Slideshow for the user's screensaver choice (see [ScreensaverContent]);
+  /// until it loads, or if it comes back empty, the paused title's own art.
+  List<String> _screensaverArtPaths = const [];
+  MediaServerClient? _screensaverArtClient;
+  ScreensaverContent? _screensaverArtContent;
+  bool _loadingScreensaverArt = false;
   final PlayerChromeController _chromeController = PlayerChromeController(
     initiallyVisible: playerChromeStartsVisible(isTv: PlatformDetector.isTV()),
   );
@@ -1520,6 +1527,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     _screenFocusNode.addListener(_onScreenFocusChanged);
     _screensaverTimeoutListenable = SettingsService.instanceOrNull?.listenable(SettingsService.screensaverTimeout);
     _screensaverTimeoutListenable?.addListener(_syncScreensaverEligibility);
+    _screensaver.active.addListener(_onScreensaverActiveChanged);
     HardwareKeyboard.instance.addHandler(_primeInitializationNavigationFocus);
 
     appLogger.d('VideoPlayerScreen initialized for: ${_currentMetadata.title}');
@@ -2577,6 +2585,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     _screenFocusNode.removeListener(_onScreenFocusChanged);
     _screensaverTimeoutListenable?.removeListener(_syncScreensaverEligibility);
+    _screensaver.active.removeListener(_onScreensaverActiveChanged);
     HardwareKeyboard.instance.removeHandler(_primeInitializationNavigationFocus);
     _screensaver.dispose();
     _screenFocusNode.dispose();
@@ -2680,6 +2689,31 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
         }
       });
     }
+  }
+
+  void _onScreensaverActiveChanged() {
+    if (!mounted || !_screensaver.active.value || _loadingScreensaverArt) return;
+    final content = screensaverContentSetting();
+    if (content == ScreensaverContent.cinaraLogo || _screensaverArtContent == content) return;
+    final client = context.tryGetMediaClientForServer(serverIdOrNull(_currentMetadata.serverId));
+    if (client == null) return;
+    _loadingScreensaverArt = true;
+    unawaited(() async {
+      try {
+        final paths = await loadScreensaverArtPaths(client, content);
+        if (!mounted) return;
+        appLogger.i('Screensaver(player): ${content.name} slideshow with ${paths.length} images');
+        setState(() {
+          _screensaverArtClient = client;
+          _screensaverArtPaths = paths;
+          _screensaverArtContent = content;
+        });
+      } catch (e) {
+        appLogger.d('Screensaver(player): failed to load ${content.name} art: $e');
+      } finally {
+        _loadingScreensaverArt = false;
+      }
+    }());
   }
 
   void _syncScreensaverEligibility() {

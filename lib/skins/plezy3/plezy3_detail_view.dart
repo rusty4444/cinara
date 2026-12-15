@@ -1,3 +1,4 @@
+import '../../widgets/cinara_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -298,7 +299,7 @@ class _Plezy3DetailViewState extends State<Plezy3DetailView> {
   List<Widget> _episodes() {
     if (widget.episodes.isEmpty) {
       if (widget.isLoadingEpisodes) {
-        return const [Center(child: CircularProgressIndicator(color: Plezy3Colors.text))];
+        return const [Center(child: CinaraLoadingLogo(size: 96))];
       }
       return const [];
     }

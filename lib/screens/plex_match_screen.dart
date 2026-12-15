@@ -1,3 +1,4 @@
+import '../widgets/cinara_logo.dart';
 import 'package:flutter/material.dart';
 import '../media/ids.dart';
 import 'package:flutter/services.dart';
@@ -140,7 +141,7 @@ class _PlexMatchScreenState extends State<PlexMatchScreen> with ControllerDispos
           sliver: SliverToBoxAdapter(child: _buildSearchForm(context)),
         ),
         if (_isSearching || _results == null)
-          const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()))
+          const SliverFillRemaining(hasScrollBody: false, child: Center(child: CinaraLoadingLogo(size: 140)))
         else if (_results!.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,

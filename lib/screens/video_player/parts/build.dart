@@ -401,9 +401,14 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
               // Dimmed OLED screensaver after N minutes paused (#401)
               ScreensaverOverlay(
                 controller: _screensaver,
-                artPaths: screensaverArtPathsForItem(_currentMetadata),
-                client: context.tryGetMediaClientForServer(serverIdOrNull(_currentMetadata.serverId)),
+                artPaths: _screensaverArtPaths.isNotEmpty && _screensaverArtContent == screensaverContentSetting()
+                    ? _screensaverArtPaths
+                    : screensaverArtPathsForItem(_currentMetadata),
+                client: _screensaverArtPaths.isNotEmpty && _screensaverArtContent == screensaverContentSetting()
+                    ? _screensaverArtClient
+                    : context.tryGetMediaClientForServer(serverIdOrNull(_currentMetadata.serverId)),
                 title: _currentMetadata.displayTitle,
+                bouncingLogo: screensaverContentSetting() == ScreensaverContent.cinaraLogo,
               ),
               // Black overlay during exit (no spinner - just covers transparency)
               VideoPlayerExitOverlay(isExiting: _isExiting),

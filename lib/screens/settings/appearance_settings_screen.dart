@@ -51,6 +51,15 @@ class AppearanceSettingsScreen extends StatelessWidget {
             if (PlatformDetector.isAutomotive()) _displayScaleSelector(),
             if (Platform.isAndroid) _visualEffectsSelector(context),
             _browseScreensaverToggle(),
+            SettingSelectionTile<ScreensaverContent>(
+              pref: SettingsService.screensaverContent,
+              icon: Symbols.wallpaper_slideshow_rounded,
+              title: t.settings.screensaverContent,
+              subtitleBuilder: (v) => '${screensaverContentLabel(v)} · ${t.settings.screensaverContentDescription}',
+              options: ScreensaverContent.values
+                  .map((v) => DialogOption(value: v, title: screensaverContentLabel(v)))
+                  .toList(),
+            ),
           ],
         ),
 

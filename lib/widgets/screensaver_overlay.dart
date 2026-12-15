@@ -4,13 +4,88 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../media/library_query.dart';
 import '../media/media_item.dart';
+import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
+import '../services/settings_service.dart';
 import '../utils/app_logger.dart';
+import 'cinara_logo.dart';
 import 'cycling_media_backdrop.dart';
 import 'system_clock.dart';
+
+/// How many images one screensaver slideshow holds.
+const int screensaverArtLimit = 15;
+
+/// The user's choice of what the screensaver shows.
+ScreensaverContent screensaverContentSetting() =>
+    SettingsService.instanceOrNull?.read(SettingsService.screensaverContent) ?? ScreensaverContent.recentlyAdded;
+
+/// Artwork for the screensaver slideshow from [client], per [content]: one
+/// backdrop per title (posters only as a fallback). Empty for
+/// [ScreensaverContent.cinaraLogo], which shows no artwork.
+Future<List<String>> loadScreensaverArtPaths(
+  MediaServerClient client,
+  ScreensaverContent content, {
+  math.Random? random,
+}) async {
+  final List<MediaItem> items;
+  switch (content) {
+    case ScreensaverContent.cinaraLogo:
+      return const [];
+    case ScreensaverContent.continueWatching:
+      items = await client.fetchContinueWatching(count: 30);
+    case ScreensaverContent.recentlyAdded:
+      final hubs = await client.fetchGlobalHubs(limit: 10, includePlaybackHubs: false);
+      items = [for (final hub in hubs) ...hub.items];
+    case ScreensaverContent.unwatched:
+      items = await _unwatchedLibraryItems(client, random ?? math.Random());
+  }
+  return <String>{
+    for (final item in items) ?screensaverArtPathsForItem(item).firstOrNull,
+  }.take(screensaverArtLimit).toList();
+}
+
+/// A shuffled pick of unwatched movies and shows across [client]'s video
+/// libraries. Asks for a random page where the server can sort that way.
+Future<List<MediaItem>> _unwatchedLibraryItems(MediaServerClient client, math.Random random) async {
+  final libraries = [
+    for (final library in await client.fetchLibraries())
+      if (library.kind == MediaKind.movie || library.kind == MediaKind.show) library,
+  ].take(4);
+  final picked = <MediaItem>[];
+  for (final library in libraries) {
+    Future<List<MediaItem>> page(LibrarySort? sort) async => (await client.fetchLibraryPagedContent(
+      library.id,
+      query: LibraryQuery(limit: 60, sort: sort),
+      libraryKind: library.kind,
+    )).items;
+    List<MediaItem> items;
+    try {
+      items = await page(const LibrarySort(field: 'random'));
+    } catch (_) {
+      try {
+        items = await page(null);
+      } catch (e) {
+        appLogger.d('Screensaver: unwatched lookup for ${library.title} failed: $e');
+        continue;
+      }
+    }
+    picked.addAll(items.where((item) => !item.isWatched));
+  }
+  return picked..shuffle(random);
+}
+
+/// Position along one axis of something travelling [distance] back and forth
+/// across [range] (the DVD-logo bounce): 0..range..0, repeating.
+double bounceCoordinate(double distance, double range) {
+  if (range <= 0) return 0;
+  final wrapped = distance % (2 * range);
+  return wrapped <= range ? wrapped : 2 * range - wrapped;
+}
 
 /// Distinct artwork paths of [item] for the screensaver: its own backdrops,
 /// then the show's, then posters as a last resort.
@@ -145,6 +220,7 @@ class ScreensaverOverlay extends StatefulWidget {
     this.artPaths = const [],
     this.client,
     this.title,
+    this.bouncingLogo = false,
     this.now = DateTime.now,
     this.fadeDuration = const Duration(milliseconds: 800),
     this.rotationInterval = const Duration(seconds: 30),
@@ -155,6 +231,10 @@ class ScreensaverOverlay extends StatefulWidget {
   final List<String> artPaths;
   final MediaServerClient? client;
   final String? title;
+
+  /// Show the Cinara logo bouncing around a black screen instead of artwork
+  /// and the clock.
+  final bool bouncingLogo;
   final DateTime Function() now;
   final Duration fadeDuration;
   final Duration rotationInterval;
@@ -334,74 +414,164 @@ class _ScreensaverOverlayState extends State<ScreensaverOverlay> with TickerProv
         child: ColoredBox(
           key: const ValueKey('screensaver-screen'),
           color: Colors.black,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (hasArtwork)
-                AnimatedBuilder(
-                  animation: _drift,
-                  builder: (context, child) => Transform.translate(
-                    offset: drift(1),
-                    child: Transform.scale(scale: 1.1, child: child),
-                  ),
-                  child: Opacity(
-                    opacity: 0.3,
-                    child: CyclingMediaBackdrop(
-                      mediaKey: 'screensaver:${widget.artPaths.first}',
-                      imagePaths: widget.artPaths,
-                      client: widget.client,
-                      width: size.width,
-                      height: size.height,
-                      fallbackColor: Colors.black,
-                      rotationInterval: widget.rotationInterval,
-                      fadeDuration: const Duration(seconds: 2),
-                    ),
-                  ),
-                ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(radius: 1.2, colors: [Colors.transparent, Color(0xCC000000)]),
-                ),
-              ),
-              AnimatedBuilder(
-                animation: _drift,
-                builder: (context, child) => Align(
-                  alignment: Alignment.bottomRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 64, bottom: 56),
-                    child: Transform.translate(offset: -drift(1.5), child: child),
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
+          child: widget.bouncingLogo
+              ? const BouncingCinaraLogo()
+              : Stack(
+                  fit: StackFit.expand,
                   children: [
-                    SystemClock(
-                      now: widget.now,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.6),
-                        fontSize: 32,
-                        fontWeight: FontWeight.w300,
-                      ),
-                    ),
-                    if (title != null && title.isNotEmpty)
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: size.width * 0.45),
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 15),
+                    if (hasArtwork)
+                      AnimatedBuilder(
+                        animation: _drift,
+                        builder: (context, child) => Transform.translate(
+                          offset: drift(1),
+                          child: Transform.scale(scale: 1.1, child: child),
+                        ),
+                        child: Opacity(
+                          opacity: 0.3,
+                          child: CyclingMediaBackdrop(
+                            mediaKey: 'screensaver:${widget.artPaths.first}',
+                            imagePaths: widget.artPaths,
+                            client: widget.client,
+                            width: size.width,
+                            height: size.height,
+                            fallbackColor: Colors.black,
+                            rotationInterval: widget.rotationInterval,
+                            fadeDuration: const Duration(seconds: 2),
+                          ),
                         ),
                       ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(radius: 1.2, colors: [Colors.transparent, Color(0xCC000000)]),
+                      ),
+                    ),
+                    AnimatedBuilder(
+                      animation: _drift,
+                      builder: (context, child) => Align(
+                        alignment: Alignment.bottomRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 64, bottom: 56),
+                          child: Transform.translate(offset: -drift(1.5), child: child),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          SystemClock(
+                            now: widget.now,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.6),
+                              fontSize: 32,
+                              fontWeight: FontWeight.w300,
+                            ),
+                          ),
+                          if (title != null && title.isNotEmpty)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: size.width * 0.45),
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.right,
+                                style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 15),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
         ),
       ),
+    );
+  }
+}
+
+/// The Cinara logo and name drifting across a black screen and bouncing off
+/// its edges, DVD-player style. Slow on purpose; nothing rests in one place,
+/// which is what an OLED screensaver is for. Centred and still when the
+/// platform asks for reduced motion.
+class BouncingCinaraLogo extends StatefulWidget {
+  const BouncingCinaraLogo({super.key, this.speed = const Offset(46, 31), this.logoSize = 150});
+
+  /// Logical pixels per second along each axis.
+  final Offset speed;
+  final double logoSize;
+
+  @override
+  State<BouncingCinaraLogo> createState() => _BouncingCinaraLogoState();
+}
+
+class _BouncingCinaraLogoState extends State<BouncingCinaraLogo> with SingleTickerProviderStateMixin {
+  final ValueNotifier<Duration> _elapsed = ValueNotifier<Duration>(Duration.zero);
+  late final Ticker _ticker = createTicker((elapsed) => _elapsed.value = elapsed);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduceMotion) {
+      _ticker.stop();
+    } else if (!_ticker.isActive) {
+      _ticker.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _elapsed.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final logoSize = widget.logoSize;
+    final wordmarkHeight = logoSize * 0.3;
+    final markSize = Size(
+      math.max(logoSize, wordmarkHeight * kCinaraWordmarkAspectRatio),
+      logoSize + logoSize * 0.12 + wordmarkHeight,
+    );
+    // Its own layer: moving it only recomposites, the logo is not repainted.
+    final mark = RepaintBoundary(
+      child: SizedBox.fromSize(
+        size: markSize,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            CinaraLoadingLogo(size: logoSize),
+            Image.asset(
+              kCinaraWordmarkAsset,
+              height: wordmarkHeight,
+              width: wordmarkHeight * kCinaraWordmarkAspectRatio,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final rangeX = math.max(0.0, constraints.maxWidth - markSize.width);
+        final rangeY = math.max(0.0, constraints.maxHeight - markSize.height);
+        if (reduceMotion) return Center(child: mark);
+        return ValueListenableBuilder<Duration>(
+          valueListenable: _elapsed,
+          builder: (context, elapsed, child) {
+            final seconds = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+            // Start part-way across so it does not begin in the corner.
+            final x = bounceCoordinate(rangeX * 0.3 + seconds * widget.speed.dx, rangeX);
+            final y = bounceCoordinate(rangeY * 0.6 + seconds * widget.speed.dy, rangeY);
+            return Stack(
+              children: [Positioned(key: const ValueKey('screensaver-bouncing-logo'), left: x, top: y, child: child!)],
+            );
+          },
+          child: mark,
+        );
+      },
     );
   }
 }

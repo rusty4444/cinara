@@ -11,7 +11,6 @@ import '../focus/locked_hub_controller.dart';
 import '../focus/smooth_focus.dart';
 import '../i18n/strings.g.dart';
 import '../media/catalog_item_ref.dart';
-import '../media/episode_collection.dart';
 import '../media/media_item_merge.dart';
 import '../media/ids.dart';
 import '../media/media_hub.dart';
@@ -36,7 +35,6 @@ import '../services/catalog/plex_catalog_source.dart';
 import 'trailer_player_screen.dart';
 import 'watchlist_trailer_preview.dart';
 import '../utils/media_navigation_helper.dart';
-import '../utils/video_player_navigation.dart';
 import '../utils/app_logger.dart';
 import '../utils/debouncer.dart';
 import '../utils/platform_detector.dart';
@@ -126,6 +124,26 @@ List<MediaItem> sortWatchlist(List<MediaItem> items, WatchlistSort sort, {requir
   return [for (final e in indexed) e.$2];
 }
 
+/// Ids of [items] that just left the watchlist: the source said they were on
+/// it at the last check ([known], updated in place) and now says they are
+/// not. An entry the snapshot never agreed on is left alone, so a snapshot
+/// older than the list cannot drop titles that are really there.
+Set<String> takeRemovedWatchlistIds(
+  List<MediaItem> items,
+  Map<String, bool?> known,
+  bool? Function(CatalogItem item) isOnWatchlist,
+) {
+  final removed = <String>{};
+  for (final item in items) {
+    final catalog = item.catalogItem;
+    if (catalog == null) continue;
+    final now = isOnWatchlist(catalog);
+    if (known[item.id] == true && now == false) removed.add(item.id);
+    known[item.id] = now;
+  }
+  return removed;
+}
+
 /// Tabs across the top of the watchlist, using the libraries' chip strip.
 enum WatchlistTab { watchlist, shows, movies }
 
@@ -148,6 +166,18 @@ class WatchlistScreenState extends State<WatchlistScreen>
         TabVisibilityAware,
         FocusableTab {
   late ExploreProvider _explore;
+
+  /// The whole watchlist as last loaded, in the source's order.
+  List<MediaItem> _items = const [];
+
+  /// Watchlist membership per item id at the last check (see
+  /// [takeRemovedWatchlistIds]) and the titles removed in this session, which
+  /// a reload must not bring back while the service catches up.
+  final Map<String, bool?> _membership = {};
+  final Map<String, DateTime> _recentlyRemoved = {};
+  CatalogSource? _boundSource;
+  Timer? _reloadTimer;
+  int _loadGeneration = 0;
   List<MediaHub> _hubs = const [];
   Map<WatchlistShelf, List<MediaItem>> _grouped = const {};
   bool _loading = true;
@@ -205,6 +235,8 @@ class WatchlistScreenState extends State<WatchlistScreen>
     }
     _previewLifecycle?.dispose();
     _preview.dispose();
+    _reloadTimer?.cancel();
+    _boundSource?.watchlistChanges.removeListener(_onWatchlistChanged);
     disposeTabNavigation();
     for (final node in _chipNodes) {
       node.dispose();
@@ -351,38 +383,158 @@ class WatchlistScreenState extends State<WatchlistScreen>
     _actionBarKey.currentState?.requestFocusOnFirst();
   }
 
-  Future<void> _load() async {
+  /// Follow the active source's watchlist so a removal (card menu, details
+  /// page, another screen) leaves this screen at once.
+  void _bindSource() {
+    final source = _explore.activeSource;
+    if (identical(source, _boundSource)) return;
+    _boundSource?.watchlistChanges.removeListener(_onWatchlistChanged);
+    _boundSource = source;
+    _membership.clear();
+    _recentlyRemoved.clear();
+    source?.watchlistChanges.addListener(_onWatchlistChanged);
+    if (source != null && source.supportsWatchlist) unawaited(source.ensureWatchlistLoaded());
+  }
+
+  bool? _isOnWatchlist(CatalogItem item) => _boundSource?.isOnWatchlist(item.kind, item.ids);
+
+  void _onWatchlistChanged() {
+    if (!mounted) return;
+    // The membership snapshot landing (first load, or a reload of it) is not
+    // a change to the watchlist: nothing to refetch then.
+    final unknownBefore = {
+      for (final item in _items)
+        if (item.catalogItem != null && _membership[item.id] == null) item.id,
+    };
+    final removed = takeRemovedWatchlistIds(_items, _membership, _isOnWatchlist);
+    final snapshotLanded = _loading || unknownBefore.any((id) => _membership[id] != null);
+    if (removed.isNotEmpty) {
+      final now = DateTime.now();
+      for (final id in removed) {
+        _recentlyRemoved[id] = now;
+      }
+      appLogger.i('Watchlist: ${removed.length} title(s) removed, updating the list');
+      _trailerGeneration++;
+      _apply([
+        for (final item in _items)
+          if (!removed.contains(item.id)) item,
+      ]);
+      // A grid card that just left took focus with it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_tabVisible || _tab == WatchlistTab.watchlist) return;
+        if (ModalRoute.of(context)?.isCurrent == false) return;
+        if (FocusManager.instance.primaryFocus?.context == null) _focusContent();
+      });
+    }
+    // Additions (and the service's own view of a removal) come from a quiet
+    // reload once the change has reached the service.
+    if (snapshotLanded && removed.isEmpty) return;
+    _reloadTimer?.cancel();
+    _reloadTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) unawaited(_load());
+    });
+  }
+
+  /// Titles removed moments ago that a reload still returned.
+  List<MediaItem> _withoutRecentlyRemoved(List<MediaItem> items) {
+    final cutoff = DateTime.now().subtract(const Duration(minutes: 2));
+    _recentlyRemoved.removeWhere((_, at) => at.isBefore(cutoff));
+    if (_recentlyRemoved.isEmpty) return items;
+    return [
+      for (final item in items)
+        if (!_recentlyRemoved.containsKey(item.id) ||
+            (item.catalogItem != null && _isOnWatchlist(item.catalogItem!) == true))
+          item,
+    ];
+  }
+
+  /// Show [items] as the watchlist (shelves, grids, trailers row).
+  void _apply(List<MediaItem> items) {
+    final grouped = groupWatchlist(items, now: DateTime.now());
+    final trailerItems = [
+      for (final item in (grouped[WatchlistShelf.recentMovies] ?? const <MediaItem>[]).take(_trailerLookupLimit))
+        if (_trailers[item.id] case final trailer?) _trailerItem(item, trailer),
+    ];
     setState(() {
-      _loading = true;
+      _items = items;
+      _grouped = grouped;
+      _hubs = [
+        for (final shelf in WatchlistShelf.values)
+          if (grouped[shelf]!.isNotEmpty)
+            MediaHub(
+              id: 'watchlist:${shelf.name}',
+              identifier: 'watchlist.${shelf.name}',
+              title: _title(shelf),
+              type: 'mixed',
+              items: grouped[shelf]!,
+              size: grouped[shelf]!.length,
+            ),
+        // Keep the trailers row (already looked up) through a refresh.
+        if (trailerItems.isNotEmpty) _trailersHub(trailerItems),
+      ];
+      _loading = false;
       _error = null;
     });
-    try {
-      final items = await _explore.loadAllForRow(CatalogRowId.watchlist);
-      final grouped = groupWatchlist(items, now: DateTime.now());
-      if (!mounted) return;
+  }
+
+  static MediaItem _trailerItem(MediaItem item, ({String url, String? thumb}) trailer) =>
+      item.copyWith(kind: MediaKind.clip, thumbPath: trailer.thumb ?? item.artPath ?? item.thumbPath);
+
+  MediaHub _trailersHub(List<MediaItem> items) => MediaHub(
+    id: _trailersHubId,
+    identifier: 'watchlist.trailers',
+    title: t.watchlist.trailers,
+    type: 'mixed',
+    items: items,
+    size: items.length,
+  );
+
+  /// Loads the watchlist. With a list already on screen the load is quiet:
+  /// the list stays up and is swapped when the fresh one lands. The first
+  /// load shows its first page as soon as that arrives.
+  Future<void> _load() async {
+    _reloadTimer?.cancel();
+    final generation = ++_loadGeneration;
+    _bindSource();
+    final quiet = _items.isNotEmpty;
+    if (!quiet) {
       setState(() {
-        _grouped = grouped;
-        _hubs = [
-          for (final shelf in WatchlistShelf.values)
-            if (grouped[shelf]!.isNotEmpty)
-              MediaHub(
-                id: 'watchlist:${shelf.name}',
-                identifier: 'watchlist.${shelf.name}',
-                title: _title(shelf),
-                type: 'mixed',
-                items: grouped[shelf]!,
-                size: grouped[shelf]!.length,
-              ),
-        ];
-        _loading = false;
-        _loadedAt = DateTime.now();
+        _loading = true;
+        _error = null;
       });
+    }
+    final watch = Stopwatch()..start();
+    try {
+      final items = await _explore.loadAllForRow(
+        CatalogRowId.watchlist,
+        onFirstPage: quiet
+            ? null
+            : (firstPage) {
+                if (!mounted || generation != _loadGeneration) return;
+                appLogger.i('Watchlist: first ${firstPage.length} titles in ${watch.elapsedMilliseconds} ms');
+                _apply(_withoutRecentlyRemoved(firstPage));
+                final first = _spotlight.resolve(_hubs);
+                if (first != null) unawaited(_hydrate(first));
+              },
+      );
+      if (!mounted || generation != _loadGeneration) return;
+      appLogger.i(
+        'Watchlist: ${items.length} titles in ${watch.elapsedMilliseconds} ms${quiet ? ' (quiet refresh)' : ''}',
+      );
+      final shown = _withoutRecentlyRemoved(items);
+      _apply(shown);
+      _loadedAt = DateTime.now();
+      // Record membership as loaded so only later changes count as removals.
+      takeRemovedWatchlistIds(shown, _membership, _isOnWatchlist);
+      _membership.removeWhere((id, _) => !shown.any((item) => item.id == id));
       final first = _spotlight.resolve(_hubs);
       if (first != null) unawaited(_hydrate(first));
-      unawaited(_loadTrailers(grouped[WatchlistShelf.recentMovies] ?? const []));
+      unawaited(_loadTrailers(_grouped[WatchlistShelf.recentMovies] ?? const []));
     } catch (e, st) {
       appLogger.w('Watchlist: load failed', error: e, stackTrace: st);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
+      // A failed quiet refresh keeps the list that is on screen.
+      if (_items.isNotEmpty) return;
       setState(() {
         _loading = false;
         _error = e.toString();
@@ -435,22 +587,13 @@ class WatchlistScreenState extends State<WatchlistScreen>
     // frame, else the movie's background art. Same id keeps the spotlight.
     final withTrailers = [
       for (final item in candidates)
-        if (found[item.id] case final trailer?)
-          item.copyWith(kind: MediaKind.clip, thumbPath: trailer.thumb ?? item.artPath ?? item.thumbPath),
+        if (found[item.id] case final trailer?) _trailerItem(item, trailer),
     ];
     setState(() {
       _hubs = [
         for (final hub in _hubs)
           if (hub.id != _trailersHubId) hub,
-        if (withTrailers.isNotEmpty)
-          MediaHub(
-            id: _trailersHubId,
-            identifier: 'watchlist.trailers',
-            title: t.watchlist.trailers,
-            type: 'mixed',
-            items: withTrailers,
-            size: withTrailers.length,
-          ),
+        if (withTrailers.isNotEmpty) _trailersHub(withTrailers),
       ];
     });
   }
@@ -469,60 +612,37 @@ class WatchlistScreenState extends State<WatchlistScreen>
     return true;
   }
 
-  /// Selecting a watchlist title plays the copy on your server: a movie
-  /// resumes, a show plays its On Deck episode (else the first unwatched).
-  /// Titles not on any server fall back to the catalog detail page.
-  Future<bool> _playFromLibrary(MediaItem item) async {
+  /// Selecting a watchlist title opens its details: the page of the copy on
+  /// your server when there is one (Play, seasons, versions), otherwise the
+  /// catalog page. Returns false when the item is not a catalog title.
+  Future<bool> _openDetails(MediaItem item) async {
     final catalog = item.catalogItem;
     if (catalog == null) return false;
     if (_launching) return true;
     _launching = true;
     try {
-      await _preview.stop(reason: 'opening video player');
+      await _preview.stop(reason: 'opening details');
       if (!mounted) return true;
-      final List<MediaItem> copies;
+      MediaItem? copy;
       try {
-        copies = mergeLibraryCopies(const [], (await context.read<CatalogLibraryMatcher>().match(catalog)).items);
+        copy = mergeLibraryCopies(
+          const [],
+          (await context.read<CatalogLibraryMatcher>().match(catalog)).items,
+        ).firstOrNull;
       } catch (e) {
         appLogger.w('Watchlist: library match for ${catalog.title} failed: $e');
-        return false;
       }
       if (!mounted) return true;
-      if (copies.isEmpty) {
-        appLogger.i('Watchlist: ${catalog.title} is not on a server; opening details');
-        return false;
-      }
-      final copy = copies.first;
-      final MediaItem? target = copy.kind == MediaKind.show ? await _episodeToPlay(copy) : copy;
-      if (!mounted) return true;
-      if (target == null) {
+      if (copy == null) {
+        appLogger.i('Watchlist: ${catalog.title} is not on a server; opening catalog details');
+        await navigateToMediaItem(context, item);
+      } else {
+        appLogger.i('Watchlist: opening details for ${copy.title} on server ${copy.serverId}');
         await navigateToMediaItemDetails(context, copy);
-        return true;
       }
-      appLogger.i('Watchlist: playing ${target.title} from server ${target.serverId}');
-      await navigateToVideoPlayer(context, metadata: target, isLaunchCurrent: () => mounted);
       return true;
     } finally {
       _launching = false;
-    }
-  }
-
-  Future<MediaItem?> _episodeToPlay(MediaItem show) async {
-    final serverId = serverIdOrNull(show.serverId);
-    final client = context.tryGetMediaClientForServer(serverId);
-    if (client == null || serverId == null) return null;
-    MediaItem onServer(MediaItem e) => e.serverId == null ? e.copyWith(serverId: serverId) : e;
-    try {
-      final onDeck = (await client.fetchItemWithOnDeck(show.id)).onDeckEpisode;
-      if (onDeck != null) return onServer(onDeck);
-      final episodes = (await client.fetchPlayableDescendants(
-        show.id,
-      )).where((e) => e.kind == MediaKind.episode).toList()..sort(compareEpisodesSpecialsLast);
-      final episode = firstUnwatchedEpisode(episodes) ?? episodes.firstOrNull;
-      return episode == null ? null : onServer(episode);
-    } catch (e) {
-      appLogger.w('Watchlist: next episode for ${show.title} failed: $e');
-      return null;
     }
   }
 
@@ -669,7 +789,7 @@ class WatchlistScreenState extends State<WatchlistScreen>
               item: item,
               focusNode: index == 0 ? _firstGridNode : null,
               onTap: () => unawaited(() async {
-                if (!await _playFromLibrary(item) && mounted) await navigateToMediaItem(this.context, item);
+                if (!await _openDetails(item) && mounted) await navigateToMediaItem(this.context, item);
               }()),
               onNavigateLeft: index % columns == 0 ? _navigateToSidebar : null,
               onNavigateUp: index < columns ? focusTabBar : null,
@@ -731,7 +851,7 @@ class WatchlistScreenState extends State<WatchlistScreen>
                     hub.id == _trailersHubId ? item.id : null,
                     hub.id == _trailersHubId ? _trailers[item.id]?.url : null,
                   ),
-                  onActivateItem: (hub, item) => hub.id == _trailersHubId ? _playTrailer(item) : _playFromLibrary(item),
+                  onActivateItem: (hub, item) => hub.id == _trailersHubId ? _playTrailer(item) : _openDetails(item),
                   onNavigateUp: focusTabBar,
                   onNavigateToSidebar: _navigateToSidebar,
                   onBack: _navigateToSidebar,

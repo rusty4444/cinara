@@ -1,3 +1,4 @@
+import '../widgets/cinara_logo.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -346,7 +347,7 @@ class ExploreScreenState extends State<ExploreScreen>
     if (searchIsActive) {
       content = scroll([_buildSearchResults()]);
     } else if (rowHubs.isEmpty && explore.isLoading) {
-      content = scroll(const [SliverFillRemaining(child: Center(child: CircularProgressIndicator()))]);
+      content = scroll(const [SliverFillRemaining(child: Center(child: CinaraLoadingLogo(size: 140)))]);
     } else if (rowHubs.isEmpty && explore.state == ExploreLoadState.error) {
       content = scroll([
         SliverFillRemaining(
@@ -511,7 +512,7 @@ class ExploreScreenState extends State<ExploreScreen>
         clipBehavior: Clip.none,
         children: [
           if (tvHubs.isEmpty && _explore.isLoading)
-            const Center(child: CircularProgressIndicator())
+            const Center(child: CinaraLoadingLogo(size: 140))
           else if (tvHubs.isEmpty && _explore.state == ExploreLoadState.error)
             Center(
               child: ErrorStateWidget(

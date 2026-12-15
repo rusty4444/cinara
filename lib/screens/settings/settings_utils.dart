@@ -24,6 +24,13 @@ String screensaverTimeoutLabel(settings.ScreensaverTimeout timeout) => switch (t
   _ => t.settings.minutesUnit(minutes: timeout.minutes.toString()),
 };
 
+String screensaverContentLabel(settings.ScreensaverContent content) => switch (content) {
+  settings.ScreensaverContent.continueWatching => t.settings.screensaverContentContinueWatching,
+  settings.ScreensaverContent.recentlyAdded => t.settings.screensaverContentRecentlyAdded,
+  settings.ScreensaverContent.unwatched => t.settings.screensaverContentUnwatched,
+  settings.ScreensaverContent.cinaraLogo => t.settings.screensaverContentCinaraLogo,
+};
+
 String themeModeLabel(settings.ThemeMode mode) => switch (mode) {
   settings.ThemeMode.system => t.settings.systemTheme,
   settings.ThemeMode.light => t.settings.lightTheme,
