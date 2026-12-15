@@ -267,7 +267,7 @@ class GamepadService with WindowListener {
 
   void start() async {
     // Tizen remotes and paired controllers deliver key events directly.
-    if (kTizenBuild) return;
+    if (kLinuxTvBuild) return;
     appLogger.i('GamepadService: Starting on ${Platform.operatingSystem}');
 
     try {

@@ -10,9 +10,11 @@ import 'player_state.dart';
 import 'player_streams.dart';
 import 'platform/player_linux.dart';
 import 'platform/player_tizen.dart';
+import 'platform/player_webos.dart';
 import 'platform/player_windows.dart';
 import 'video_decoder_hold.dart';
 import '../../utils/tizen_build.dart';
+import '../../utils/webos_build.dart';
 
 export 'player_base.dart';
 export 'video_decoder_hold.dart';
@@ -414,7 +416,10 @@ abstract class Player {
   /// software ones, where DV reshaping can actually happen (see
   /// MpvPlayerCore.initialVideoOutput; #2010).
   factory Player({bool? useExoPlayer, bool hardwareDecoding = true}) {
-    // Checked before Linux: dart:io reports Tizen as Linux.
+    // Checked before Linux: dart:io reports Tizen and webOS as Linux.
+    if (kWebosBuild) {
+      return PlayerWebos();
+    }
     if (kTizenBuild) {
       return PlayerTizen();
     }
@@ -451,6 +456,9 @@ abstract class Player {
   /// `PlaybackCoordinator`), and the video core only exists while the video
   /// player screen is open.
   factory Player.audio({bool exclusiveAudio = true}) {
+    if (kWebosBuild) {
+      return PlayerWebos(audioOnly: true);
+    }
     if (kTizenBuild) {
       return PlayerTizen(audioOnly: true);
     }
