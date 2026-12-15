@@ -81,9 +81,9 @@ void main() {
 
         expect(captured.url.queryParameters['client_id'], clientId);
         expect(captured.headers['simkl-api-key'], clientId);
-        expect(captured.url.queryParameters['app-name'], 'plezy');
+        expect(captured.url.queryParameters['app-name'], 'cinara');
         expect(captured.url.queryParameters['app-version'], appVersion);
-        expect(captured.headers['user-agent'], 'plezy/$appVersion');
+        expect(captured.headers['user-agent'], 'cinara/$appVersion');
         expect(captured.headers['authorization'], 'Bearer ${session.accessToken}');
       });
     }

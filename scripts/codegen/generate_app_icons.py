@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Generate the Supporter alternate app icons for iOS, tvOS, Android and the in-app picker.
 
+Cinara ships no alternate icons yet (Plezy's alternates are covered by TRADEMARKS.md and were
+removed), so ICONS is empty; add a source directory and its id to bring one back. The default
+icon on every platform comes from scripts/codegen/generate_cinara_icons.py.
+
 Sources, one directory per icon under assets/app_icons/source/<id>/ (not bundled into the app):
 
 * icon.svg, background.svg, foreground.svg: the approved designs from plezy-design/logos
@@ -70,31 +74,7 @@ TVOS_DEFAULT_STACK = ROOT / "tvos/Runner/Assets.xcassets/AppIcon.brandassets/App
 ANDROID_DEFAULT_BANNER = ANDROID_RES / "drawable-xxxhdpi/tv_banner.png"
 
 # Picker order; the default icon is not part of this set.
-ICONS = [
-    "midnight",
-    "ember",
-    "paper",
-    "oled",
-    "line",
-    "ocean",
-    "ultraviolet",
-    "matcha",
-    "sunset",
-    "gold",
-    "titanium",
-    "glass",
-    "crt",
-    "vhs",
-    "synthwave",
-    "pixel",
-    "neon",
-    "sticker",
-    "ticket",
-    "pop",
-    "strata",
-    "facet",
-    "tilde",
-]
+ICONS: list[str] = []
 
 CANVAS = 1024
 # The foreground canvas spans 1.25x the height of a wide tile.

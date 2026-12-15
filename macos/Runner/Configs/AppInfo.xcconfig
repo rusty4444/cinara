@@ -1,6 +1,6 @@
 
-PRODUCT_NAME = Plezy
+PRODUCT_NAME = Cinara
 
-PRODUCT_BUNDLE_IDENTIFIER = com.edde746.plezy
+PRODUCT_BUNDLE_IDENTIFIER = net.samrusselltech.cinara
 
 PRODUCT_COPYRIGHT = Copyright © 2025 edde746

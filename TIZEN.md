@@ -1,6 +1,6 @@
 # Cinara on Samsung Tizen TVs
 
-Cinara is an independent, personal-use fork of [Plezy](https://github.com/edde746/plezy) for Samsung Smart TVs running
+Cinara is an independent fork of [Plezy](https://github.com/edde746/plezy) for Samsung Smart TVs running
 Tizen 6.0 or later, built with [flutter-tizen](https://github.com/flutter-tizen/flutter-tizen). It is not affiliated
 with or endorsed by the Plezy project. Plezy's code is GPL-3.0, and this fork is too. See [TRADEMARKS.md](TRADEMARKS.md)
 before distributing a build. This page covers the platform port; the [README](README.md) lists Cinara's features.
@@ -22,7 +22,7 @@ before distributing a build. This page covers the platform port; the [README](RE
   ([flutter-tizen/plugins#1206](https://github.com/flutter-tizen/plugins/issues/1206)). The native player has no such
   restriction and plays direct-play MKV and MP4, including HEVC and AC3.
 - **Codecs.** The player plays what the TV's hardware decoders support. Direct play of DTS, TrueHD or unusual containers
-  may fail. Plezy decides direct play versus transcode as if mpv were playing, so if a file will not start, use the
+  may fail. Cinara (like Plezy) decides direct play versus transcode as if mpv were playing, so if a file will not start, use the
   quality menu to force a transcode.
 - **Transcoded streams are HLS.** Not yet verified with the native player under a public certificate. Direct play
   works.
@@ -61,8 +61,8 @@ A retail Samsung TV only installs packages signed with a **Samsung certificate**
 3. Either sign the build in CI by adding these repository secrets:
    `SAMSUNG_AUTHOR_P12` and `SAMSUNG_DISTRIBUTOR_P12` (base64-encoded `.p12` files), plus `SAMSUNG_AUTHOR_PASSWORD` and
    `SAMSUNG_DISTRIBUTOR_PASSWORD`. Artefacts are then named `…-samsung`.
-   Or re-sign a `…-generic` artefact locally: `tizen package -t tpk -s <your-profile> -- plezy-tizen-…tpk`.
-4. Install it: `sdb connect <tv-ip>` and then `sdb install plezy-tizen-…tpk`. Alternatively, run
+   Or re-sign a `…-generic` artefact locally: `tizen package -t tpk -s <your-profile> -- cinara-…tpk`.
+4. Install it: `sdb connect <tv-ip>` and then `sdb install cinara-…tpk`. Alternatively, run
    `flutter-tizen install -d <tv-ip>` from a local build.
 
 ## Building locally

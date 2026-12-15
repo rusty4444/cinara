@@ -1,7 +1,7 @@
 // Review screenshots of the Plezy 3 skin at 1920×1080.
 //
 // Every scene builds (and is checked) on each run. PNGs are written only when
-// PLEZY_SKIN_SHOTS is set, to that directory or, for "1", docs/skin-plezy3:
+// PLEZY_SKIN_SHOTS is set, to that directory or, for "1", docs/skin-modern:
 //
 //   PLEZY_SKIN_SHOTS=1 flutter test test/skins/plezy3_skin_screenshots_test.dart
 //
@@ -36,7 +36,7 @@ final _boundaryKey = GlobalKey();
 String? get _outputDir {
   final value = Platform.environment['PLEZY_SKIN_SHOTS'];
   if (value == null || value.isEmpty) return null;
-  return value == '1' ? 'docs/skin-plezy3' : value;
+  return value == '1' ? 'docs/skin-modern' : value;
 }
 
 /// The `lib/` directory of [package], from the package config `flutter test`

@@ -573,10 +573,21 @@ void main() {
       expect(redirect.url.host, 'api.simkl.com');
       expect(redirect.followRedirects, isFalse);
       expect(redirect.headers['authorization'], 'Bearer access');
+      // client_id is the build's own Simkl app (empty in tests), so compare by name.
+      expect(redirect.url.queryParametersAll.keys.take(7), [
+        'to',
+        'imdb',
+        'tmdb',
+        'type',
+        'mal',
+        'anilist',
+        'client_id',
+      ]);
       expect(
         redirect.url.query,
-        startsWith('to=simkl&imdb=tt0877057&tmdb=13916&type=tv&mal=1535&anilist=1535&client_id='),
+        startsWith('to=simkl&imdb=tt0877057&tmdb=13916&type=tv&mal=1535&anilist=1535&client_id'),
       );
+      expect(redirect.url.queryParameters['client_id'], SimklConstants.v2ClientId);
       expect(ratings, [
         _rating('simkl', 9.0, votes: 4200),
         _rating('imdb', 9.0, votes: 410000),

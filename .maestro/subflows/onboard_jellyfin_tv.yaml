@@ -1,10 +1,10 @@
-appId: com.edde746.plezy
+appId: net.samrusselltech.cinara
 ---
 - retry:
     maxRetries: 1
     commands:
       - launchApp:
-          appId: com.edde746.plezy
+          appId: net.samrusselltech.cinara
           clearState: true
           permissions:
             all: allow

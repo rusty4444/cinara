@@ -20,10 +20,9 @@
 </p>
 
 > [!NOTE]
-> Cinara is an independent, personal-use fork of [Plezy](https://github.com/edde746/plezy) 2.x for Samsung Smart TVs
-> running Tizen 6.0 or later, built with [flutter-tizen](https://github.com/flutter-tizen/flutter-tizen). It is not
-> affiliated with or endorsed by the Plezy project. Thanks to Plezy's author and contributors for the app this is built
-> on.
+> Cinara is an independent fork of [Plezy](https://github.com/edde746/plezy) 2.x for Samsung Smart TVs running Tizen
+> 6.0 or later, built with [flutter-tizen](https://github.com/flutter-tizen/flutter-tizen). It is not affiliated with or
+> endorsed by the Plezy project. Thanks to Plezy's author and contributors for the app this is built on.
 
 ## About
 
@@ -33,7 +32,7 @@ Plex, Jellyfin and Emby and adds TV-specific features, performance work and a ne
 
 Upstream Plezy 3.0 is a ground-up rewrite (Kotlin Multiplatform and SwiftUI) with no Flutter code, so Cinara stays on
 the 2.x codebase. Useful 2.x pull requests from upstream are brought across, and selected ideas from 3.0 have been
-rebuilt here, including an optional Plezy 3 style skin.
+rebuilt here, including an optional Modern skin based on Plezy 3.0's TV design.
 
 ## Brand
 
@@ -45,8 +44,9 @@ rebuilt here, including an optional Plezy 3 style skin.
   </tr>
 </table>
 
-- **Name.** The app is called Cinara everywhere: the TV launcher, every screen and all 23 translations, and the name
-  Plex and Jellyfin show for this device. The optional "Plezy 3" skin keeps its name.
+- **Name.** The app is called Cinara everywhere: the TV launcher, every screen and all 23 translations, the name Plex
+  and Jellyfin show for this device, the app ID (`net.samrusselltech.cinara`), the `cinara://` link scheme and the
+  release files.
 - **App icon.** The neon glitch ring with a play button, on a black rounded tile with cleaned, anti-aliased edges.
 - **In-app logo.** A transparent version of the mark on the sign-in and About screens.
 - **Loading animation.** The logo breathes, a scanline sweeps down it and it glitches into green and magenta every
@@ -132,26 +132,49 @@ Changes on top of Plezy 2.x. Anything that changes the app's behaviour has a set
 - **Subtitle fix.** A stale subtitle selection on the server no longer forces a burned-in subtitle the app can render
   itself.
 
-### Optional Plezy 3 skin
+### Optional Modern skin
 
 A full alternative look based on Plezy 3.0's TV design: its own dark theme, navigation rail, Home, detail page, library
-bar and player controls. Switch under **Appearance → Interface Style**; Classic stays the default. The skin scales to
-the screen size each TV reports.
+bar and player controls. Switch under **Appearance → Interface Style → Modern**; Classic stays the default. The skin
+scales to the screen size each TV reports.
 
 <p>
-  <img src="docs/skin-plezy3/home.png" width="49%" alt="Plezy 3 skin: Home" />
-  <img src="docs/skin-plezy3/detail.png" width="49%" alt="Plezy 3 skin: detail page" />
+  <img src="docs/skin-modern/home.png" width="49%" alt="Modern skin: Home" />
+  <img src="docs/skin-modern/detail.png" width="49%" alt="Modern skin: detail page" />
 </p>
 
-More screenshots are in [docs/skin-plezy3](docs/skin-plezy3/README.md). They're test captures with placeholder
+More screenshots are in [docs/skin-modern](docs/skin-modern/README.md). They're test captures with placeholder
 artwork.
 
 ### Inherited from Plezy
 
 Everything else comes from Plezy 2.x: Plex, Jellyfin and Emby servers, profiles and Plex Home users, libraries and
 collections, music, Live TV and DVR, Explore and requests, Watch Together, tracker integrations (Trakt, Simkl,
-MyAnimeList, AniList) and extensive customisation. See [upstream Plezy](https://github.com/edde746/plezy) for the full
-list.
+MyAnimeList, AniList, MDBList) and extensive customisation. See [upstream Plezy](https://github.com/edde746/plezy) for
+the full list.
+
+### Services that need your own keys
+
+Plezy runs a server and registers apps with Discord and the trackers for its own builds; a fork may not use them (see
+[TRADEMARKS.md](TRADEMARKS.md)). Cinara ships none of those keys, so these features are off and their settings hidden
+until a build supplies its own:
+
+| Feature | Build setting |
+| --- | --- |
+| Trakt sign-in | `CINARA_TRAKT_CLIENT_ID`, `CINARA_TRAKT_CLIENT_SECRET` |
+| Simkl sign-in | `CINARA_SIMKL_CLIENT_ID` |
+| MDBList sign-in | `CINARA_MDBLIST_CLIENT_ID` |
+| AniList sign-in | `CINARA_SERVER_URL` |
+| MyAnimeList sign-in | `CINARA_SERVER_URL`, `CINARA_MAL_CLIENT_ID` |
+| Log upload, Discord posters | `CINARA_SERVER_URL` |
+| Discord Rich Presence | `CINARA_DISCORD_APP_ID` |
+| Crash reports | `ENABLE_SENTRY=true`, `CINARA_SENTRY_DSN` |
+| Desktop in-app updates | `ENABLE_UPDATE_CHECK=true`, `CINARA_APPCAST_URL` |
+| Donation link | `ENABLE_DONATIONS=true`, `CINARA_DONATION_URL` |
+
+Pass each with `--dart-define=NAME=value`. For `CINARA_SERVER_URL`, run your own copy of [`server/`](server/), which
+is the tracker sign-in proxy, log store and poster host. Watch Together uses the public
+[Open Watch Party](https://openwatch.party) relays, or your own.
 
 ## Installing
 
@@ -167,7 +190,12 @@ Pick the package that matches your TV:
 | `api6.5` | 2022 to 2025 models (Tizen 6.5 to 9.0) |
 | `api10.0` | 2026 models (Tizen 10.0) |
 
-Tested on a 2024 Samsung UA98DU9000 (Tizen 9.0) and a 2025 Samsung QA77S85F, using the `api6.5` build.
+Release files are named `cinara-<version>-api<version>.tpk`. Tested on a 2024 Samsung UA98DU9000 (Tizen 9.0) and a
+2025 Samsung QA77S85F, using the `api6.5` build.
+
+> [!NOTE]
+> Builds before 2.30.0 used the app ID `com.rusty4444.plezytizen`. Cinara 2.30.0 and later use
+> `net.samrusselltech.cinara`, so they install as a separate app: sign in again, then remove the old one.
 
 > [!TIP]
 > Samsung's launcher caches an app's icon by version. If you install a build with a new icon over an older one at the
@@ -184,7 +212,15 @@ scripts/tizen/build.sh 6.5 <security-profile>
 ```
 
 After changing translations, run `dart run slang`. After changing model classes, run `scripts/codegen.sh`. Run the
-tests with `flutter test`.
+tests with `flutter test`. `scripts/codegen/generate_cinara_icons.py` regenerates every platform's icon from
+`assets/cinara_icon.png`, `assets/cinara_logo.png` and `docs/brand/cinara-title.png`.
+
+## Other platforms
+
+The Android, Android TV, iOS, tvOS, macOS, Windows and Linux projects from Plezy are still here and carry Cinara's
+name, app ID, link scheme and icons, but only the Samsung Tizen build is tested. Ports are welcome: start with the
+platform's own build steps in [CONTRIBUTING.md](CONTRIBUTING.md), and register your own store listings and signing
+identities. The Windows MSIX publisher in `windows/build-msix.ps1` is a placeholder until a Store reservation exists.
 
 ## Keeping up with upstream
 
@@ -201,9 +237,10 @@ Upstream 2.x pull requests are cherry-picked onto an integration branch and test
 Cinara is licensed under [GPL-3.0](LICENSE), the same licence as Plezy. The licence covers the code, not the Plezy name
 or logo; see [TRADEMARKS.md](TRADEMARKS.md).
 
-This fork is for personal use. Some internal identifiers still carry the old name, such as the app ID
-(`com.rusty4444.plezytizen`), the `plezy://` link scheme and the alternate app icons. They would need changing before
-any public distribution.
+As TRADEMARKS.md asks of a fork, Cinara has its own name, icons, app IDs, `cinara://` link scheme and release file
+names, and uses none of the Plezy project's services or app registrations. Internal identifiers users never see stay
+as they are, which TRADEMARKS.md allows and which keeps upstream changes easy to merge: the Dart package name `plezy`,
+the `com.edde746.plezy` Kotlin package, native channel names and some source file names.
 
 ## Acknowledgements
 

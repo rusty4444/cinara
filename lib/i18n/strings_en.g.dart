@@ -524,14 +524,14 @@ class Translations$settings$en {
 	/// en: 'Interface Style'
 	String get interfaceStyle => 'Interface Style';
 
-	/// en: 'Classic, or the Plezy 3 look with its own dark theme. Applies straight away.'
-	String get interfaceStyleDescription => 'Classic, or the Plezy 3 look with its own dark theme. Applies straight away.';
+	/// en: 'Classic, or the Modern look with its own dark theme. Applies straight away.'
+	String get interfaceStyleDescription => 'Classic, or the Modern look with its own dark theme. Applies straight away.';
 
 	/// en: 'Classic'
 	String get interfaceStyleClassic => 'Classic';
 
-	/// en: 'Plezy 3'
-	String get interfaceStylePlezy3 => 'Plezy 3';
+	/// en: 'Modern'
+	String get interfaceStylePlezy3 => 'Modern';
 
 	/// en: 'Appearance'
 	String get appearance => 'Appearance';
@@ -8723,9 +8723,9 @@ extension on Translations {
 			'settings.language' => 'Language',
 			'settings.theme' => 'Theme',
 			'settings.interfaceStyle' => 'Interface Style',
-			'settings.interfaceStyleDescription' => 'Classic, or the Plezy 3 look with its own dark theme. Applies straight away.',
+			'settings.interfaceStyleDescription' => 'Classic, or the Modern look with its own dark theme. Applies straight away.',
 			'settings.interfaceStyleClassic' => 'Classic',
-			'settings.interfaceStylePlezy3' => 'Plezy 3',
+			'settings.interfaceStylePlezy3' => 'Modern',
 			'settings.appearance' => 'Appearance',
 			'settings.detailPage' => 'Detail Page',
 			'settings.themeSongsEnabled' => 'Play Theme Songs',

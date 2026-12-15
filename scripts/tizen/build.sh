@@ -65,6 +65,6 @@ flutter-tizen "${ARGS[@]}"
 
 OUT_DIR="$ROOT/build/tizen/tpk"
 TPK="$(ls -t "$OUT_DIR"/*.tpk | head -n1)"
-DEST="$ROOT/build/tizen/plezy-tizen-${APP_VERSION}-api${API_VERSION}.tpk"
+DEST="$ROOT/build/tizen/cinara-${APP_VERSION}-api${API_VERSION}.tpk"
 cp "$TPK" "$DEST"
 echo "Built $DEST"

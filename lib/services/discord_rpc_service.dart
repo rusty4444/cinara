@@ -11,6 +11,7 @@ import '../utils/app_logger.dart';
 import '../utils/media_image_helper.dart';
 import '../utils/platform_detector.dart';
 import '../utils/media_server_http_client.dart';
+import 'cinara_build_config.dart';
 import 'plezy_server.dart';
 import 'settings_service.dart';
 
@@ -53,7 +54,7 @@ class _CachedUrl {
 /// video and a "Listening" activity for music tracks. Gracefully handles
 /// Discord not running.
 class DiscordRPCService {
-  static const String _applicationId = '1453773470306402439';
+  static const String _applicationId = CinaraBuildConfig.discordAppId;
   static const String _posterUploadUrl = '$plezyServerBaseUrl/posters';
   static const int _maxPosterUploadBytes = 5 * 1024 * 1024;
 
@@ -102,6 +103,8 @@ class DiscordRPCService {
   final DiscordRPC Function() _rpcFactory;
 
   static bool get isAvailable {
+    // Needs this build's own Discord application.
+    if (!CinaraBuildConfig.hasDiscord) return false;
     if (!PlatformDetector.isDesktopOS()) {
       return false;
     }

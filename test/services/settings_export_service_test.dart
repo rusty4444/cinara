@@ -935,7 +935,7 @@ void main() {
       final path = await SettingsExportService.exportToFile();
 
       expect(path, '/tmp/plezy-settings.json');
-      expect(picker.lastSaveName, matches(RegExp(r'^plezy-settings-\d{8}\.json$')));
+      expect(picker.lastSaveName, matches(RegExp(r'^cinara-settings-\d{8}\.json$')));
       expect(picker.lastSaveExtensions, ['json']);
       final decoded = jsonDecode(utf8.decode(picker.lastSaveBytes!)) as Map<String, dynamic>;
       expect(decoded['appVersion'], '1.2.3');
@@ -965,7 +965,7 @@ void main() {
       expect(memoryResult?.keysImported, 1);
       expect(prefs.getBool('enable_hdr'), isFalse);
 
-      final directory = await Directory.systemTemp.createTemp('plezy-settings-import-');
+      final directory = await Directory.systemTemp.createTemp('cinara-settings-import-');
       addTearDown(() => directory.delete(recursive: true));
       final file = File('${directory.path}/settings.json');
       await file.writeAsBytes(importBytes(enableHdr: true));

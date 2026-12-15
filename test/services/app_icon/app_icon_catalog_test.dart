@@ -16,7 +16,8 @@ void main() {
   test('the default icon comes first and every id is unique', () {
     expect(appIconCatalog.first.id, defaultAppIconId);
     expect(appIconCatalog.map((option) => option.id).toSet(), hasLength(appIconCatalog.length));
-    expect(alternates, hasLength(23));
+    // Cinara ships no alternates yet (Plezy's are covered by TRADEMARKS.md).
+    expect(alternates, isEmpty);
   });
 
   test('Android declares exactly one launcher alias per alternate, next to the default .MainActivity', () {

@@ -126,7 +126,7 @@ jobs:
             echo "$SAMSUNG_DISTRIBUTOR_P12" | base64 -d > "$RUNNER_TEMP/cert/distributor.p12"
             dbus-run-session -- bash -c "
               echo tizen | gnome-keyring-daemon --unlock &&
-              tizen security-profiles add -n plezy -a '$RUNNER_TEMP/cert/author.p12' -p \"\$SAMSUNG_AUTHOR_PASSWORD\" \
+              tizen security-profiles add -n cinara -a '$RUNNER_TEMP/cert/author.p12' -p \"\$SAMSUNG_AUTHOR_PASSWORD\" \
                 -d '$RUNNER_TEMP/cert/distributor.p12' -dp \"\$SAMSUNG_DISTRIBUTOR_PASSWORD\"
             "
             echo "SIGNING=samsung" >> "$GITHUB_ENV"
@@ -135,8 +135,8 @@ jobs:
             # signs; re-sign with your Samsung certificate before installing.
             dbus-run-session -- bash -c "
               echo tizen | gnome-keyring-daemon --unlock &&
-              tizen certificate -a plezy -p plezyci -f plezy &&
-              tizen security-profiles add -n plezy -a \$HOME/tizen-studio-data/keystore/author/plezy.p12 -p plezyci
+              tizen certificate -a cinara -p cinaraci -f cinara &&
+              tizen security-profiles add -n cinara -a \$HOME/tizen-studio-data/keystore/author/cinara.p12 -p cinaraci
             "
             echo "SIGNING=generic" >> "$GITHUB_ENV"
           fi
@@ -146,19 +146,19 @@ jobs:
           export PATH="$GITHUB_WORKSPACE/.flutter-tizen/bin:$PATH:$HOME/tizen-studio/tools/ide/bin"
           dbus-run-session -- bash -c "
             echo tizen | gnome-keyring-daemon --unlock &&
-            scripts/tizen/build.sh ${{ matrix.api }} plezy
+            scripts/tizen/build.sh ${{ matrix.api }} cinara
           "
 
       - name: Verify TPK against target rootstrap
         run: |
-          scripts/tizen/verify_tpk.sh build/tizen/plezy-tizen-*-api${{ matrix.api }}.tpk \
+          scripts/tizen/verify_tpk.sh build/tizen/cinara-*-api${{ matrix.api }}.tpk \
             "$HOME/tizen-studio/platforms/${{ matrix.rootstrap_dir }}"
 
       - name: Upload TPK
         uses: actions/upload-artifact@v4
         with:
-          name: plezy-tizen-api${{ matrix.api }}-${{ env.SIGNING }}
-          path: build/tizen/plezy-tizen-*.tpk
+          name: cinara-api${{ matrix.api }}-${{ env.SIGNING }}
+          path: build/tizen/cinara-*.tpk
           if-no-files-found: error
 
   release:

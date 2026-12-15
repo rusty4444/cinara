@@ -1,3 +1,5 @@
+import '../../cinara_build_config.dart';
+
 /// MAL `/anime/ranking` types used by the Explore catalog rows.
 enum MalRankingType {
   airing,
@@ -14,7 +16,7 @@ enum MalRankingType {
 class MalConstants {
   MalConstants._();
 
-  static const String clientId = '463b1c92992505e4bdfcef6aab3aedbe';
+  static const String clientId = CinaraBuildConfig.malClientId;
 
   static const String apiBase = 'https://api.myanimelist.net/v2';
   static const String tokenUrl = 'https://myanimelist.net/v1/oauth2/token';
