@@ -1289,6 +1289,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
       prefs: const [
         SettingsService.libraryDensity,
         SettingsService.episodePosterMode,
+        SettingsService.continueWatchingThumbnails,
         SettingsService.tvFullCardLayout,
         SettingsService.gridSpacing,
         SettingsService.tvCompactRows,
@@ -1306,12 +1307,16 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
           final availableWidth = (width - horizontalInset).clamp(1.0, double.infinity).toDouble();
           final railViewportWidth = (availableWidth + interactionExpansion).clamp(1.0, double.infinity).toDouble();
           final density = svc.read(SettingsService.libraryDensity);
-          final episodePosterMode = svc.read(SettingsService.episodePosterMode);
+          final episodePosterMode = svc.cardEpisodePosterMode();
           final fullCardLayout = svc.read(SettingsService.tvFullCardLayout);
           final gridSpacing = svc.read(SettingsService.gridSpacing);
           final compactRows = widget.compactRows && svc.read(SettingsService.tvCompactRows);
           final extraVisibleCards = TvBrowseRailLayout.extraVisibleCardsFor(compactRows: compactRows);
-          final modes = [for (final hub in widget.hubs) widget.episodePosterModeForHub?.call(hub) ?? episodePosterMode];
+          final modes = [
+            for (final hub in widget.hubs)
+              widget.episodePosterModeForHub?.call(hub) ??
+                  svc.cardEpisodePosterMode(continueWatching: _isContinueWatchingHub(hub)),
+          ];
           final wideScales = [
             for (final hub in widget.hubs) widget.widePosterScaleForHub?.call(hub) ?? widget.widePosterScale,
           ];

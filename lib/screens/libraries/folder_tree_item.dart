@@ -247,7 +247,7 @@ class _FolderTreeItemState extends State<FolderTreeItem> with ContextMenuTapMixi
   Widget _buildMediaRow(BuildContext context) {
     final indentation = widget.depth * 24.0;
     final svc = SettingsService.instance;
-    final episodePosterMode = svc.read(SettingsService.episodePosterMode);
+    final episodePosterMode = svc.cardEpisodePosterMode();
     final hideSpoilers = svc.read(SettingsService.hideSpoilers);
     final showUnwatchedCount = svc.read(SettingsService.showUnwatchedCount);
     final expandIcon = widget.isExpanded ? Symbols.keyboard_arrow_down_rounded : Symbols.keyboard_arrow_right_rounded;
@@ -396,6 +396,7 @@ class _FolderTreeItemState extends State<FolderTreeItem> with ContextMenuTapMixi
         : SettingsBuilder(
             prefs: const [
               SettingsService.episodePosterMode,
+              SettingsService.continueWatchingThumbnails,
               SettingsService.hideSpoilers,
               SettingsService.showUnwatchedCount,
               SettingsService.showWatchedIndicators,

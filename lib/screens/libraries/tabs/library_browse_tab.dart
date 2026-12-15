@@ -1894,7 +1894,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
 
     final client = context.tryGetMediaClientForServer(serverIdOrNull(widget.library.serverId));
     if (client == null) return;
-    final episodePosterMode = context.settingsRead(SettingsService.episodePosterMode);
+    final episodePosterMode = SettingsService.instance.cardEpisodePosterMode();
 
     for (var i = 0; i < items.length; i++) {
       final index = startIndex + i;
@@ -2036,6 +2036,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
           SettingsService.viewMode,
           SettingsService.libraryDensity,
           SettingsService.episodePosterMode,
+          SettingsService.continueWatchingThumbnails,
           SettingsService.tvFullCardLayout,
         ],
         builder: (context) => _buildItemsSliver(context),
@@ -2115,7 +2116,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
     final svc = SettingsService.instance;
     final viewMode = svc.read(SettingsService.viewMode);
     final libraryDensity = svc.read(SettingsService.libraryDensity);
-    final episodePosterMode = svc.read(SettingsService.episodePosterMode);
+    final episodePosterMode = svc.cardEpisodePosterMode();
     final fullCardLayout = PlatformDetector.isTV() && svc.read(SettingsService.tvFullCardLayout);
     final itemCount = totalSize;
     final isPhone = _isPhone(context);

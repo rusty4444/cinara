@@ -964,6 +964,10 @@ class SettingsService extends BaseSharedPreferencesService {
   /// UI before the server answers, reverting with a snackbar if it refuses
   /// (Plezy 3.0 parity). Off by default: it changes when the UI commits.
   static const optimisticWatchActions = BoolPref('optimistic_watch_actions');
+
+  /// Continue Watching as wide thumbnails while every other row and grid
+  /// uses posters, whatever [episodePosterMode] says.
+  static const continueWatchingThumbnails = BoolPref('continue_watching_thumbnails');
   static const showEpisodeNumberOnCards = BoolPref('show_episode_number_on_cards', defaultValue: true);
   static const showSeasonPostersOnTabs = BoolPref('show_season_posters_on_tabs');
   static const hideSpoilers = BoolPref('hide_spoilers');
@@ -1398,6 +1402,17 @@ class SettingsService extends BaseSharedPreferencesService {
     }
   }
 
+  /// The episode card mode a row or grid should use. With
+  /// [continueWatchingThumbnails] on, Continue Watching always gets wide
+  /// thumbnails and everything else gets posters (the series poster when the
+  /// global choice is episode thumbnails).
+  EpisodePosterMode cardEpisodePosterMode({bool continueWatching = false}) {
+    final base = read(episodePosterMode);
+    if (!read(continueWatchingThumbnails)) return base;
+    if (continueWatching) return EpisodePosterMode.episodeThumbnail;
+    return base == EpisodePosterMode.episodeThumbnail ? EpisodePosterMode.seriesPoster : base;
+  }
+
   Future<void> replaceCustomExternalPlayers(
     List<ExternalPlayer> players, {
     void Function()? checkCurrent,
@@ -1707,6 +1722,7 @@ class SettingsService extends BaseSharedPreferencesService {
     librariesSectionExpanded,
     showWatchlistInSidebar,
     showWatchlistBadge,
+    continueWatchingThumbnails,
     showLibrariesInline,
     showUnwatchedCount,
     showWatchedIndicators,

@@ -206,6 +206,8 @@
     "seriesPoster": "Series Poster",
     "seasonPoster": "Season Poster",
     "episodeThumbnail": "Thumbnail",
+    "continueWatchingThumbnails": "Continue Watching as thumbnails",
+    "continueWatchingThumbnailsDescription": "Show Continue Watching as wide thumbnails and every other row as posters.",
     "showHeroSectionDescription": "Display featured content carousel on home screen",
     "secondsLabel": "Seconds",
     "minutesLabel": "Minutes",

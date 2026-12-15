@@ -486,6 +486,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
         SettingsService.viewMode,
         SettingsService.libraryDensity,
         SettingsService.episodePosterMode,
+        SettingsService.continueWatchingThumbnails,
         SettingsService.showEpisodeNumberOnCards,
         SettingsService.hideSpoilers,
         SettingsService.showUnwatchedCount,
@@ -494,6 +495,11 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
       builder: _buildContent,
     );
   }
+
+  /// The caller's mode, else the settings choice for this card's row.
+  EpisodePosterMode get _episodePosterMode =>
+      widget.episodePosterModeOverride ??
+      SettingsService.instance.cardEpisodePosterMode(continueWatching: widget.isInContinueWatching);
 
   Widget _buildContent(BuildContext context) {
     final item = _effectiveItem(context);
@@ -521,7 +527,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
             localPosterPath: localPosterPath,
             showServerName: widget.showServerName,
             libraryName: widget.libraryName,
-            episodePosterModeOverride: widget.episodePosterModeOverride,
+            episodePosterModeOverride: _episodePosterMode,
             cardShapeOverride: widget.cardShapeOverride,
             catalogItem: _catalogItem,
             enableDetailLinks: enableDetailLinks,
@@ -658,7 +664,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
       isOffline: widget.isOffline,
       localPosterPath: localPosterPath,
       mixedHubContext: widget.mixedHubContext,
-      episodePosterModeOverride: widget.episodePosterModeOverride,
+      episodePosterModeOverride: _episodePosterMode,
       cardShapeOverride: widget.cardShapeOverride,
       catalogItem: _catalogItem,
       knownWidth: knownWidth,
@@ -805,8 +811,7 @@ class _MediaCardList extends StatelessWidget {
   CardShape _cardShape() {
     if (cardShapeOverride case final shape?) return shape;
     if (item is! MediaItem) return CardShape.poster;
-    final EpisodePosterMode mode =
-        episodePosterModeOverride ?? SettingsService.instance.read(SettingsService.episodePosterMode);
+    final EpisodePosterMode mode = episodePosterModeOverride ?? SettingsService.instance.cardEpisodePosterMode();
     return (item as MediaItem).cardShape(mode);
   }
 
@@ -1147,7 +1152,7 @@ Widget _buildPosterImage(
     );
   } else if (item is MediaItem) {
     final EpisodePosterMode episodePosterMode =
-        episodePosterModeOverride ?? SettingsService.instance.read(SettingsService.episodePosterMode);
+        episodePosterModeOverride ?? SettingsService.instance.cardEpisodePosterMode();
     final hideSpoilers = SettingsService.instance.read(SettingsService.hideSpoilers);
     final shouldBlur =
         hideSpoilers && item.shouldHideSpoiler && episodePosterMode == EpisodePosterMode.episodeThumbnail;

@@ -524,13 +524,16 @@ class _HubDetailScreenState extends State<HubDetailScreen>
                     prefs: const [
                       SettingsService.viewMode,
                       SettingsService.episodePosterMode,
+                      SettingsService.continueWatchingThumbnails,
                       SettingsService.libraryDensity,
                       SettingsService.tvFullCardLayout,
                     ],
                     builder: (context) {
                       final svc = SettingsService.instance;
                       final viewMode = svc.read(SettingsService.viewMode);
-                      final episodePosterMode = svc.read(SettingsService.episodePosterMode);
+                      final episodePosterMode = svc.cardEpisodePosterMode(
+                        continueWatching: widget.isInContinueWatching || widget.hub.isContinueWatchingHub,
+                      );
                       final libraryDensity = svc.read(SettingsService.libraryDensity);
                       final fullCardLayout = PlatformDetector.isTV() && svc.read(SettingsService.tvFullCardLayout);
 

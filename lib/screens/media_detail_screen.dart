@@ -4561,7 +4561,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   EpisodePosterMode _tvDetailEpisodePosterModeForHub(MediaHub hub) {
     if (_isTvDetailEpisodeHub(hub)) return EpisodePosterMode.episodeThumbnail;
-    return SettingsService.instance.read(SettingsService.episodePosterMode);
+    return SettingsService.instance.cardEpisodePosterMode();
   }
 
   double _tvDetailWidePosterScaleForHub(MediaHub hub) {

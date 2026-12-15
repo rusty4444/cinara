@@ -569,6 +569,12 @@ class Translations$settings$en {
 	/// en: 'Thumbnail'
 	String get episodeThumbnail => 'Thumbnail';
 
+	/// en: 'Continue Watching as thumbnails'
+	String get continueWatchingThumbnails => 'Continue Watching as thumbnails';
+
+	/// en: 'Show Continue Watching as wide thumbnails and every other row as posters.'
+	String get continueWatchingThumbnailsDescription => 'Show Continue Watching as wide thumbnails and every other row as posters.';
+
 	/// en: 'Display featured content carousel on home screen'
 	String get showHeroSectionDescription => 'Display featured content carousel on home screen';
 
@@ -8756,6 +8762,8 @@ extension on Translations {
 			'settings.seriesPoster' => 'Series Poster',
 			'settings.seasonPoster' => 'Season Poster',
 			'settings.episodeThumbnail' => 'Thumbnail',
+			'settings.continueWatchingThumbnails' => 'Continue Watching as thumbnails',
+			'settings.continueWatchingThumbnailsDescription' => 'Show Continue Watching as wide thumbnails and every other row as posters.',
 			'settings.showHeroSectionDescription' => 'Display featured content carousel on home screen',
 			'settings.secondsLabel' => 'Seconds',
 			'settings.minutesLabel' => 'Minutes',
@@ -9082,10 +9090,10 @@ extension on Translations {
 			'settings.liveTvColourCodeGuideDescription' => 'Tint programmes by category: movies, sport, news and kids',
 			'settings.cinemaExtras' => 'Cinema extras',
 			'settings.plexPlayPrerolls' => 'Play prerolls before movies',
-			'settings.plexPlayPrerollsDescription' => 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only',
-			'settings.plexCinemaTrailers' => 'Cinema trailers before movies',
 			_ => null,
 		} ?? switch (path) {
+			'settings.plexPlayPrerollsDescription' => 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only',
+			'settings.plexCinemaTrailers' => 'Cinema trailers before movies',
 			'settings.plexCinemaTrailersOff' => 'None',
 			'settings.plexCinemaTrailersOne' => '1 trailer',
 			'settings.plexCinemaTrailersCount' => ({required Object count}) => '${count} trailers',
@@ -9596,10 +9604,10 @@ extension on Translations {
 			'subtitlingStyling.anchorToScreen' => 'Anchor to Screen',
 			'subtitlingStyling.anchorToScreenDescription' => 'Show text subtitles in the black bars below widescreen video',
 			'subtitlingStyling.bold' => 'Bold',
-			'subtitlingStyling.italic' => 'Italic',
-			'subtitlingStyling.renderResolution' => 'Render Resolution',
 			_ => null,
 		} ?? switch (path) {
+			'subtitlingStyling.italic' => 'Italic',
+			'subtitlingStyling.renderResolution' => 'Render Resolution',
 			'subtitlingStyling.renderResolutionScreen' => 'Screen resolution',
 			'subtitlingStyling.renderResolutionVideo' => 'Video resolution',
 			'mpvConfig.title' => 'mpv.conf',
@@ -10110,10 +10118,10 @@ extension on Translations {
 			'explore.detail.contentAdvisory' => 'Age guidance',
 			'explore.detail.tags' => 'Tags',
 			'explore.detail.revealSpoilerTags' => 'Show spoiler tags',
-			'explore.detail.links' => 'Links',
-			'explore.detail.watchOn' => 'Watch on',
 			_ => null,
 		} ?? switch (path) {
+			'explore.detail.links' => 'Links',
+			'explore.detail.watchOn' => 'Watch on',
 			'explore.detail.watchTrailer' => 'Watch trailer',
 			'explore.detail.openOn' => ({required Object site}) => 'Open on ${site}',
 			'explore.detail.trailerUnavailable' => 'Couldn\'t open the trailer on this device',
@@ -10624,10 +10632,10 @@ extension on Translations {
 			'companionRemote.pairing.searchingForDevices' => 'Looking for devices...',
 			'companionRemote.pairing.noDevicesFound' => 'No devices found on your network',
 			'companionRemote.pairing.noDevicesHint' => 'Open Cinara on desktop and use the same Wi-Fi',
-			'companionRemote.pairing.availableDevices' => 'Available Devices',
-			'companionRemote.pairing.manualConnection' => 'Manual Connection',
 			_ => null,
 		} ?? switch (path) {
+			'companionRemote.pairing.availableDevices' => 'Available Devices',
+			'companionRemote.pairing.manualConnection' => 'Manual Connection',
 			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start secure connection. Sign in to Plex first.',
 			'companionRemote.pairing.validationHostRequired' => 'Please enter host address',
 			'companionRemote.pairing.validationHostFormat' => 'Format must be IP:port (e.g., 192.168.1.100:48632)',

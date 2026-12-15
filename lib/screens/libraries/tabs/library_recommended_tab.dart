@@ -278,7 +278,12 @@ class _LibraryRecommendedTabState extends BaseLibraryTabState<MediaHub, LibraryR
 
     if (PlatformDetector.isTV()) {
       return SettingsBuilder(
-        prefs: const [SettingsService.hideSpoilers, SettingsService.libraryDensity, SettingsService.episodePosterMode],
+        prefs: const [
+          SettingsService.hideSpoilers,
+          SettingsService.libraryDensity,
+          SettingsService.episodePosterMode,
+          SettingsService.continueWatchingThumbnails,
+        ],
         builder: (context) => _buildTvContent(items),
       );
     }

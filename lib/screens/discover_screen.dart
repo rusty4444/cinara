@@ -1002,6 +1002,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         SettingsService.hideSpoilers,
         SettingsService.libraryDensity,
         SettingsService.episodePosterMode,
+        SettingsService.continueWatchingThumbnails,
       ],
       builder: (context) => _buildContent(context),
     );

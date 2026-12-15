@@ -121,7 +121,7 @@ class TvSpotlightScaffold extends StatelessWidget {
             size: railSize,
             hubs: hubs,
             density: settings.read(SettingsService.libraryDensity),
-            episodePosterMode: settings.read(SettingsService.episodePosterMode),
+            episodePosterMode: settings.cardEpisodePosterMode(),
             fullCardLayout: settings.read(SettingsService.tvFullCardLayout),
             gridSpacing: settings.read(SettingsService.gridSpacing),
             tallPosterScale: TvBrowseRailLayout.compactTallPosterScale,

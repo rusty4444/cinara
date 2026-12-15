@@ -582,6 +582,7 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                 prefs: const [
                   SettingsService.libraryDensity,
                   SettingsService.episodePosterMode,
+                  SettingsService.continueWatchingThumbnails,
                   SettingsService.gridSpacing,
                 ],
                 builder: (context) => LayoutBuilder(
@@ -590,7 +591,10 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                     if (svc == null) return const SizedBox.shrink();
                     final density = svc.read(SettingsService.libraryDensity);
                     final EpisodePosterMode episodePosterMode =
-                        widget.episodePosterModeOverride ?? svc.read(SettingsService.episodePosterMode);
+                        widget.episodePosterModeOverride ??
+                        svc.cardEpisodePosterMode(
+                          continueWatching: widget.isInContinueWatching || widget.hub.isContinueWatchingHub,
+                        );
 
                     final hasEpisodes = widget.hub.items.any((item) => item.usesWideAspectRatio(episodePosterMode));
                     final hasNonEpisodes = widget.hub.items.any((item) => !item.usesWideAspectRatio(episodePosterMode));

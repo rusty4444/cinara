@@ -71,6 +71,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
             _gridSpacingSelector(),
             _episodePosterModeSelector(),
             SettingSwitchTile(
+              pref: SettingsService.continueWatchingThumbnails,
+              icon: Symbols.view_carousel_rounded,
+              title: t.settings.continueWatchingThumbnails,
+              subtitle: t.settings.continueWatchingThumbnailsDescription,
+            ),
+            SettingSwitchTile(
               pref: SettingsService.showEpisodeNumberOnCards,
               icon: Symbols.tag_rounded,
               title: t.settings.showEpisodeNumberOnCards,
