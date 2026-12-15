@@ -17,6 +17,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_menu.dart';
 import 'plezy3_theme.dart';
 import 'widgets/plezy3_focusable.dart';
+import '../../widgets/watchlist_fly_animation.dart';
 
 /// One rail entry.
 class Plezy3RailDestination {
@@ -27,6 +28,7 @@ class Plezy3RailDestination {
     required this.selected,
     required this.onSelect,
     required this.focusNode,
+    this.flyTarget = false,
   });
 
   final String id;
@@ -35,6 +37,9 @@ class Plezy3RailDestination {
   final bool selected;
   final VoidCallback onSelect;
   final FocusNode focusNode;
+
+  /// Whether this entry is where an added title's artwork lands (Watchlist).
+  final bool flyTarget;
 }
 
 /// The Plezy 3 sidebar: a slim icon rail whose labels only show while it is
@@ -106,6 +111,8 @@ class _Plezy3RailItem extends StatelessWidget {
   final bool expanded;
   final VoidCallback? onNavigateRight;
 
+  Widget _maybeFlyTarget(Widget icon) => destination.flyTarget ? WatchlistFlyTarget(child: icon) : icon;
+
   @override
   Widget build(BuildContext context) {
     return Plezy3Focusable(
@@ -120,11 +127,13 @@ class _Plezy3RailItem extends StatelessWidget {
         focused: focused,
         selected: destination.selected,
         label: destination.label,
-        leading: AppIcon(
-          destination.icon,
-          fill: destination.selected || focused ? 1 : 0,
-          size: 28,
-          color: focused ? Plezy3Colors.onWhite : Plezy3Colors.text,
+        leading: _maybeFlyTarget(
+          AppIcon(
+            destination.icon,
+            fill: destination.selected || focused ? 1 : 0,
+            size: 28,
+            color: focused ? Plezy3Colors.onWhite : Plezy3Colors.text,
+          ),
         ),
       ),
     );

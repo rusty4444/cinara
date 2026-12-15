@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../i18n/strings.g.dart';
 import '../utils/platform_detector.dart';
+import '../widgets/watchlist_fly_animation.dart';
 
 /// Navigation tab identifiers
 enum NavigationTabId { discover, watchlist, explore, libraries, liveTv, search, downloads, settings }
@@ -33,12 +34,15 @@ class NavigationTab {
       softWrap: false,
       overflow: TextOverflow.ellipsis,
       child: NavigationDestination(
-        icon: AppIcon(icon, fill: 1),
-        selectedIcon: AppIcon(icon, fill: 1),
+        icon: _flyTarget(AppIcon(icon, fill: 1)),
+        selectedIcon: _flyTarget(AppIcon(icon, fill: 1)),
         label: getLabel(),
       ),
     );
   }
+
+  /// The Watchlist icon is where an added title's artwork lands.
+  Widget _flyTarget(Widget icon) => id == NavigationTabId.watchlist ? WatchlistFlyTarget(child: icon) : icon;
 
   /// Get tabs filtered by offline mode and feature availability
   static List<NavigationTab> getVisibleTabs({

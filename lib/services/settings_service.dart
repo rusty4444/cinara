@@ -951,6 +951,10 @@ class SettingsService extends BaseSharedPreferencesService {
   static const showWatchlistInSidebar = BoolPref('show_watchlist_in_sidebar', defaultValue: true);
   static const showWatchlistBadge = BoolPref('show_watchlist_badge', defaultValue: true);
 
+  /// Fly a title's artwork into the Watchlist entry when it's added.
+  /// Reduced motion turns it off regardless.
+  static const watchlistAddAnimation = BoolPref('watchlist_add_animation', defaultValue: true);
+
   /// List each library directly in the sidebar instead of under a
   /// collapsible Libraries header.
   static const showLibrariesInline = BoolPref('show_libraries_inline');
@@ -1723,6 +1727,7 @@ class SettingsService extends BaseSharedPreferencesService {
     showWatchlistInSidebar,
     showWatchlistBadge,
     continueWatchingThumbnails,
+    watchlistAddAnimation,
     showLibrariesInline,
     showUnwatchedCount,
     showWatchedIndicators,
