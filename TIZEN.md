@@ -1,9 +1,9 @@
-# Plezy for Samsung Tizen TVs
+# Cinara on Samsung Tizen TVs
 
-A personal-use port of [Plezy](https://github.com/edde746/plezy) to Samsung Smart TVs running Tizen 6.0 or later, built
-with [flutter-tizen](https://github.com/flutter-tizen/flutter-tizen). It is not affiliated with or endorsed by the Plezy
-project. Plezy's code is GPL-3.0, and this port is too. See [TRADEMARKS.md](TRADEMARKS.md) before distributing a
-build: a public build must be renamed and rebranded.
+Cinara is an independent, personal-use fork of [Plezy](https://github.com/edde746/plezy) for Samsung Smart TVs running
+Tizen 6.0 or later, built with [flutter-tizen](https://github.com/flutter-tizen/flutter-tizen). It is not affiliated
+with or endorsed by the Plezy project. Plezy's code is GPL-3.0, and this fork is too. See [TRADEMARKS.md](TRADEMARKS.md)
+before distributing a build. This page covers the platform port; the [README](README.md) lists Cinara's features.
 
 ## What changed from upstream
 
