@@ -526,6 +526,8 @@
     "showWatchlistInSidebarDescription": "Add a sidebar shortcut to your Plex Discover or tracker watchlist",
     "showWatchlistBadge": "Mark Watchlist Titles",
     "showWatchlistBadgeDescription": "Show a bright bookmark next to the year of movies and shows on your watchlist",
+    "watchlistAddAnimation": "Animate Watchlist Adds",
+    "watchlistAddAnimationDescription": "Fly a title's artwork into the Watchlist entry when you add it",
     "showLibrariesInline": "Show Libraries Directly",
     "showLibrariesInlineDescription": "List each library in the sidebar instead of under a Libraries heading",
     "liveTvDefaultFavorites": "Default to Favorite Channels",

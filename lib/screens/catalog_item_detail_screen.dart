@@ -60,6 +60,7 @@ import '../widgets/overlay_sheet.dart';
 import '../widgets/seerr_request_sheet.dart';
 import '../widgets/settings_section.dart';
 import '../widgets/stat_chip.dart';
+import '../widgets/watchlist_fly_animation.dart';
 
 /// Detail screen for a catalog item (Explore tab). Renders from provider
 /// data — no media server required — and resolves library availability in
@@ -713,6 +714,10 @@ class _CatalogItemDetailScreenState extends State<CatalogItemDetailScreen> {
       if (current) {
         await source.removeFromWatchlist(_item.kind, _item.ids);
       } else {
+        // Fly from the focused watchlist button (TV and keyboard) when we can
+        // measure it; touch presses with no focused control skip the flight.
+        final flySource = FocusManager.instance.primaryFocus?.context;
+        if (flySource != null && flySource.mounted) WatchlistFlyAnimation.launch(flySource);
         await source.addToWatchlist(_item.kind, _item.ids);
       }
     } catch (_) {

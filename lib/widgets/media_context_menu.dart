@@ -67,6 +67,7 @@ import 'watchlist_source_chooser.dart';
 import '../widgets/rating_bottom_sheet.dart';
 import '../i18n/strings.g.dart';
 import '../utils/error_message_utils.dart';
+import 'watchlist_fly_animation.dart';
 
 class _MenuAction {
   final String value;
@@ -1174,6 +1175,8 @@ class MediaContextMenuState extends State<MediaContextMenu> {
     try {
       // Membership updates optimistically inside the source; Explore rows
       // and open detail screens listening to watchlistChanges follow.
+      // Decorative and synchronous: never holds up the add.
+      if (add && context.mounted) WatchlistFlyAnimation.launch(context);
       if (!await mutateWatchlistMembership(item.kind, candidate, add: add)) return;
       if (!context.mounted) return;
       showSuccessSnackBar(context, add ? t.explore.addedToWatchlist : t.explore.removedFromWatchlist);

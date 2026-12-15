@@ -118,6 +118,7 @@ import '../skins/plezy3/plezy3_detail_view.dart';
 import '../skins/plezy3/plezy3_scale.dart';
 import '../skins/plezy3/plezy3_theme.dart';
 import '../skins/plezy3/widgets/plezy3_cards.dart';
+import '../widgets/watchlist_fly_animation.dart';
 
 part 'media_detail/action_buttons.dart';
 part 'media_detail/playback_tracks_status.dart';
