@@ -1307,7 +1307,6 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
           final availableWidth = (width - horizontalInset).clamp(1.0, double.infinity).toDouble();
           final railViewportWidth = (availableWidth + interactionExpansion).clamp(1.0, double.infinity).toDouble();
           final density = svc.read(SettingsService.libraryDensity);
-          final episodePosterMode = svc.cardEpisodePosterMode();
           final fullCardLayout = svc.read(SettingsService.tvFullCardLayout);
           final gridSpacing = svc.read(SettingsService.gridSpacing);
           final compactRows = widget.compactRows && svc.read(SettingsService.tvCompactRows);

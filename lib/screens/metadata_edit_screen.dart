@@ -13,6 +13,7 @@ import '../i18n/strings.g.dart';
 import '../media/media_item.dart';
 import '../metadata_edit/metadata_edit_adapters.dart';
 import '../metadata_edit/metadata_edit_models.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../services/file_picker_service.dart';
 import '../profiles/active_profile_provider.dart';
 import '../services/recent_tags_service.dart';
@@ -177,8 +178,12 @@ class _MetadataEditScreenState extends State<MetadataEditScreen> {
       if (parsed != null) initial = parsed;
     }
 
+    // Profile-owned, and above the side rail when this page sits beside it:
+    // hand the picker a context whose nearest navigator is that one.
+    final navigator = modalNavigatorOf(context);
+    final pickerContext = identical(navigator, Navigator.of(context)) ? context : navigator.context;
     final picked = await showDatePicker(
-      context: context,
+      context: pickerContext,
       initialDate: initial,
       firstDate: DateTime(1800),
       lastDate: DateTime(2200),

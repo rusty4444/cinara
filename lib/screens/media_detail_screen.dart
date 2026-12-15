@@ -6,7 +6,7 @@ import '../media/ids.dart';
 
 import 'package:flutter/material.dart';
 
-import '../navigation/profile_navigation_scope.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../services/device_performance.dart';
 import '../services/fullscreen_state_manager.dart';
 import '../services/music/music_playback_service.dart';
@@ -1093,7 +1093,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       // Closing the mini-player frees the audio channel for this page's theme.
       _unbindThemeMusic = music == null ? null : bindListenable(music, _updateThemeSong);
     }
-    final routeObserver = ProfileNavigationScope.of(context).routeObserver;
+    // The observer of whichever navigator holds this page: the content
+    // navigator beside the side rail, or the profile-session one.
+    final routeObserver = routeObserverOf(context);
     final route = ModalRoute.of(context);
     _trackTvDetailRouteSettled(route);
     if (route is! PageRoute<dynamic>) return;

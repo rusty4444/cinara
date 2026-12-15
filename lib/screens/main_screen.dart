@@ -2,6 +2,7 @@ import 'dart:async';
 import '../media/ids.dart';
 import '../media/media_server_client.dart';
 import '../navigation/main_screen_scope.dart';
+import '../navigation/content_navigator.dart';
 import '../navigation/page_refresh_shortcut.dart';
 import 'dart:io' show Platform, exit;
 
@@ -307,6 +308,27 @@ bool shouldPassTvosMenuToSystem({
       isCurrentTabRoot;
 }
 
+/// What a Back that reached MainScreen does on the side-navigation layout.
+@visibleForTesting
+enum MainScreenBackStep {
+  /// Pop the page pushed beside the rail.
+  popContent,
+
+  /// Move focus from the content to the rail.
+  focusSidebar,
+
+  /// The rail's own chain: back to Home, then press-back-again to exit.
+  mainBack,
+}
+
+/// Pages pushed beside the rail unwind first, wherever focus is; only at a
+/// tab's root does Back move to the rail and then on to Home and exit.
+@visibleForTesting
+MainScreenBackStep mainScreenBackStep({required bool contentCanPop, required bool isSidebarFocused}) {
+  if (contentCanPop) return MainScreenBackStep.popContent;
+  return isSidebarFocused ? MainScreenBackStep.mainBack : MainScreenBackStep.focusSidebar;
+}
+
 @visibleForTesting
 enum ProfileInvalidationAction { none, invalidateNow }
 
@@ -488,6 +510,28 @@ class _MainScreenState extends State<MainScreen>
   /// capability mixin (Refreshable, FocusableTab, …) instead.
   final Map<NavigationTabId, GlobalKey> _screenKeys = {for (final id in NavigationTabId.values) id: GlobalKey()};
   final GlobalKey<SideNavigationRailState> _sideNavKey = GlobalKey();
+
+  /// The navigator beside the side rail (desktop/TV) that pages pushed from
+  /// the tabs land on, so the rail stays visible over them.
+  final GlobalKey<ContentNavigatorState> _contentNavigatorKey = GlobalKey();
+
+  /// Sheets opened by those pages; the rail dims while one is up.
+  final OverlaySheetActivity _contentSheetActivity = OverlaySheetActivity();
+
+  /// Whether a page pushed beside the rail hides the tab stack.
+  bool _contentCovered = false;
+
+  /// The tab that was showing when [_contentCovered] last became true.
+  NavigationTabId? _coveredTab;
+
+  /// Set when a tab selection popped the content pages, so revealing the tab
+  /// does not refresh Discover a second time.
+  bool _contentPoppedBySelection = false;
+
+  ContentNavigatorState? get _contentNavigator => _contentNavigatorKey.currentState;
+
+  /// Whether anything (page, menu) is pushed beside the rail.
+  bool get _contentCanPop => _contentNavigator?.canPop ?? false;
 
   /// Measures the mobile navigation area (bottom bar or landscape rail) for
   /// the music mini-player.
@@ -1115,6 +1159,7 @@ class _MainScreenState extends State<MainScreen>
     _sidebarFocusScope.dispose();
     _contentFocusScope.removeListener(_syncSidebarFocusWithContent);
     _contentFocusScope.dispose();
+    _contentSheetActivity.dispose();
     _setTvosMenuPassthrough(false);
 
     // Clean up only callbacks still owned by this screen. A replacement
@@ -1220,7 +1265,7 @@ class _MainScreenState extends State<MainScreen>
     final timeout = svc?.read(SettingsService.screensaverTimeout).duration;
     final lifecycleState = WidgetsBinding.instance.lifecycleState;
     final appActive = lifecycleState == null || lifecycleState == AppLifecycleState.resumed;
-    final isCurrentRoute = !_isRouteCovered && (ModalRoute.of(context)?.isCurrent ?? true);
+    final isCurrentRoute = !_isRouteCovered && !_contentCovered && (ModalRoute.of(context)?.isCurrent ?? true);
     final hasVideo = PlaybackCoordinator.instance.hasVideoSession;
     _screensaver.updateEligibility(
       eligible: enabled && timeout != null && appActive && isCurrentRoute && !hasVideo,
@@ -1442,7 +1487,8 @@ class _MainScreenState extends State<MainScreen>
   void _applyPendingStartupTab() {
     final pending = _pendingStartupTab;
     if (pending != null && _getVisibleTabs(_isOffline).any((t) => t.id == pending)) {
-      _selectTab(pending);
+      // A page the user opened meanwhile stays open over the new tab.
+      _selectTab(pending, popContent: false);
     }
   }
 
@@ -1571,6 +1617,13 @@ class _MainScreenState extends State<MainScreen>
     // This preserves the user's focus position when returning from sidebar.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // A page pushed beside the rail owns the content area: focus goes back
+      // into it (where it was, else its first control), never the hidden tab.
+      final content = _contentNavigator;
+      if (content != null && content.hasPushedPage) {
+        content.focusTopRoute();
+        return;
+      }
       if (restorePreviousFocus && _contentFocusScope.focusedChild != null) return;
       _onScreen<FocusableTab>(_currentTab, (screen) => screen.focusActiveTabIfReady());
     });
@@ -1591,6 +1644,37 @@ class _MainScreenState extends State<MainScreen>
     _updateTvosMenuPassthrough();
   }
 
+  /// Routes were pushed or popped beside the rail. A page over the tabs hides
+  /// them just as a page on the profile navigator covering this whole route
+  /// used to, so it drives the same visibility bookkeeping as [didPushNext] /
+  /// [didPopNext].
+  void _handleContentStackChanged({required bool popped}) {
+    if (!mounted) return;
+    if (popped) _suppressStrayBackAfterPop();
+    _updateTvosMenuPassthrough();
+    final poppedBySelection = _contentPoppedBySelection;
+    _contentPoppedBySelection = false;
+    final covered = _contentNavigator?.hasPushedPage ?? false;
+    if (covered == _contentCovered) return;
+    _contentCovered = covered;
+    if (covered) {
+      _coveredTab = _currentTab;
+      if (!_isRouteCovered && _currentTab == NavigationTabId.discover) {
+        _onScreen<TabVisibilityAware>(NavigationTabId.discover, (screen) => screen.onTabHidden());
+      }
+    } else {
+      // A sidebar selection that popped the pages switched tab as well; the
+      // newly selected tab is announced by _selectTab.
+      final revealed = _coveredTab == _currentTab;
+      _coveredTab = null;
+      if (revealed && !_isRouteCovered && _currentTab == NavigationTabId.discover) {
+        _onScreen<TabVisibilityAware>(NavigationTabId.discover, (screen) => screen.onTabShown());
+        if (!poppedBySelection) _onDiscoverBecameVisible();
+      }
+    }
+    _syncScreensaverEligibility();
+  }
+
   double _sideNavigationWidth(BuildContext context, {required bool alwaysExpanded}) {
     final isExpanded = alwaysExpanded || _isSidebarFocused;
     return isExpanded
@@ -1604,7 +1688,7 @@ class _MainScreenState extends State<MainScreen>
       isAppleTV: PlatformDetector.isAppleTV(),
       isShowingProfileSelection: _isShowingProfileSelection,
       isOverlaySheetOpen: _isOverlaySheetOpen,
-      isRouteCurrent: ModalRoute.of(context)?.isCurrent == true,
+      isRouteCurrent: ModalRoute.of(context)?.isCurrent == true && !_contentCanPop,
       isSidebarFocused: _isSidebarFocused,
       hasVisibleTabs: tabs.isNotEmpty,
       isCurrentTabRoot: tabs.isNotEmpty && _currentTab == tabs.first.id,
@@ -1717,12 +1801,49 @@ class _MainScreenState extends State<MainScreen>
       return KeyEventResult.handled;
     }
 
-    if (!_isSidebarFocused) {
-      // Content focused → move to sidebar
-      return handleBackKeyAction(event, _focusSidebar);
+    switch (mainScreenBackStep(contentCanPop: _contentCanPop, isSidebarFocused: _isSidebarFocused)) {
+      case MainScreenBackStep.popContent:
+        // Focus is on the rail (the content navigator pops for itself when
+        // focus is in the page): unwind the page, then return to the content.
+        return handleBackKeyAction(event, _popContentForBack);
+      case MainScreenBackStep.focusSidebar:
+        return handleBackKeyAction(event, _focusSidebar);
+      case MainScreenBackStep.mainBack:
+        return _handleMainBackKeyAction(event);
     }
+  }
 
-    return _handleMainBackKeyAction(event);
+  /// Pops the top page beside the rail as a system back would, and brings
+  /// focus back from the rail to what is now showing.
+  void _popContentForBack() {
+    final content = _contentNavigator;
+    if (content == null || !content.canPop) return;
+    final refocusContent = _isSidebarFocused;
+    content.popForBack();
+    if (!refocusContent) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isSidebarFocused) _focusContent();
+    });
+  }
+
+  /// Pops the pages beside the rail for a sidebar selection. Returns whether
+  /// anything was popped.
+  bool _popContentToRoot({required bool restoreRootFocus}) {
+    final content = _contentNavigator;
+    if (content == null || !content.canPop) return false;
+    _contentPoppedBySelection = true;
+    content.popToRoot(restoreRootFocus: restoreRootFocus);
+    return true;
+  }
+
+  void _suppressStrayBackAfterPop() {
+    _suppressBackAfterPop = true;
+    // Auto-clear after 2 frames in case no back event arrives
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _suppressBackAfterPop = false;
+      });
+    });
   }
 
   /// F11 toggles OS fullscreen from anywhere in the main UI. The in-player
@@ -1751,7 +1872,7 @@ class _MainScreenState extends State<MainScreen>
       isTV: PlatformDetector.isTV(),
       isPhysicalKeyboardEvent: event.isPhysicalKeyboardEvent,
       logicalKey: event.logicalKey,
-      isCurrentRoute: ModalRoute.of(context)?.isCurrent == true,
+      isCurrentRoute: ModalRoute.of(context)?.isCurrent == true && !_contentCanPop,
       isHomeTab: tabs.isNotEmpty && _currentTab == tabs.first.id,
     );
     if (!shouldHandle) return KeyEventResult.ignored;
@@ -1766,6 +1887,8 @@ class _MainScreenState extends State<MainScreen>
   }
 
   KeyEventResult _handlePageRefreshShortcut(KeyEvent event) {
+    // The tab is hidden under a page pushed beside the rail.
+    if (_contentCovered) return KeyEventResult.ignored;
     return dispatchPageRefreshShortcut(event, _screenKeys[_currentTab]?.currentState);
   }
 
@@ -1817,8 +1940,11 @@ class _MainScreenState extends State<MainScreen>
     // A pushed detail route covers the bottom bar — drop the mini-player to
     // the true (safe-area) bottom while it's hidden.
     _miniPlayerInsets?.setNavBarSuspended(true);
+    // The page beside the rail (if any) is covered too; its RouteAware
+    // subscribers hear it as they did when it lived on this navigator.
+    _contentNavigator?.setCoveredFromOutside(true);
     // Called when a child route is pushed on top (e.g., video player)
-    if (_currentTab == NavigationTabId.discover) {
+    if (_currentTab == NavigationTabId.discover && !_contentCovered) {
       _onScreen<TabVisibilityAware>(NavigationTabId.discover, (screen) => screen.onTabHidden());
     }
   }
@@ -1828,18 +1954,15 @@ class _MainScreenState extends State<MainScreen>
     _isRouteCovered = false;
     _syncScreensaverEligibility();
     // Suppress stray back key events from the pop that just returned us here
-    _suppressBackAfterPop = true;
-    // Auto-clear after 2 frames in case no back event arrives
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _suppressBackAfterPop = false;
-      });
-    });
+    _suppressStrayBackAfterPop();
 
     // Called when returning to this route from a child route (e.g., from video player)
     _updateTvosMenuPassthrough();
     _miniPlayerInsets?.setNavBarSuspended(false);
-    if (_currentTab == NavigationTabId.discover) {
+    _contentNavigator?.setCoveredFromOutside(false);
+    // Returning from the player to a page beside the rail leaves the tab
+    // hidden under that page.
+    if (_currentTab == NavigationTabId.discover && !_contentCovered) {
       _onScreen<TabVisibilityAware>(NavigationTabId.discover, (screen) => screen.onTabShown());
       _onDiscoverBecameVisible();
     }
@@ -1896,12 +2019,22 @@ class _MainScreenState extends State<MainScreen>
     _fullRefreshContentTabs();
   }
 
-  void _selectTab(NavigationTabId tab, {bool focusSearchInput = true}) {
+  /// Shows [tab]. Unless [popContent] is false, pages pushed beside the rail
+  /// are popped first: picking a destination leaves them. The tab's own focus
+  /// from before those pages is restored only when re-selecting the same tab,
+  /// unless [restoreContentFocus] says otherwise.
+  void _selectTab(
+    NavigationTabId tab, {
+    bool focusSearchInput = true,
+    bool popContent = true,
+    bool? restoreContentFocus,
+  }) {
     // Guard: ignore if tab isn't available in current mode
     if (!_getVisibleTabs(_isOffline).any((t) => t.id == tab)) return;
 
     final previousTab = _currentTab;
     final wasMounted = _mountedTabs.contains(tab);
+    final poppedContent = popContent && _popContentToRoot(restoreRootFocus: restoreContentFocus ?? previousTab == tab);
     setState(() {
       _currentTab = tab;
       if (!wasMounted) {
@@ -1944,11 +2077,13 @@ class _MainScreenState extends State<MainScreen>
       }
     }
 
-    if (wasMounted) {
+    if (wasMounted && !poppedContent) {
       notifySelectedScreen();
     } else {
-      // A promoted slot does not have a State until this setState has built.
-      // Imperative visibility/focus work must wait rather than silently miss.
+      // A promoted slot does not have a State until this setState has built,
+      // and a tab uncovered by popping pages stays unfocusable until the pop
+      // has rebuilt it. Imperative visibility/focus work must wait rather than
+      // silently miss.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _currentTab != tab) return;
         notifySelectedScreen();
@@ -1970,7 +2105,9 @@ class _MainScreenState extends State<MainScreen>
     if (!_getVisibleTabs(_isOffline).any((tab) => tab.id == NavigationTabId.libraries)) return;
 
     _selectedLibraryGlobalKey = libraryGlobalKey;
-    _selectTab(NavigationTabId.libraries);
+    // The requested library takes focus, not wherever the tab was before any
+    // pages were pushed over it.
+    _selectTab(NavigationTabId.libraries, restoreContentFocus: false);
     // A first visit promotes LibrariesScreen in _selectTab. Wait for its State
     // before applying the requested library and focus; neither action may drop.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2213,10 +2350,16 @@ class _MainScreenState extends State<MainScreen>
             onOpenChanged: _handleOverlaySheetOpenChanged,
             // canPop:false blocks the system route-pop (matching the old inert
             // PopScope). The dpad/key back chain (content → top tabs → sidebar →
-            // home) is owned entirely by the key path below; there is NO
-            // onSystemBack because a pure popRoute must not short-circuit that
-            // chain to home. The host still closes an open sheet on system back.
+            // home) is owned entirely by the key path below, so a pure popRoute
+            // never short-circuits that chain to home. The host still closes an
+            // open sheet on system back, and onSystemBack only unwinds a page
+            // pushed beside the rail (a platform or mouse back).
             canPop: false,
+            onSystemBack: () {
+              if (_screensaver.consumeSystemBack()) return;
+              if (BackKeyCoordinator.consumeIfHandled()) return;
+              if (_contentCanPop) _popContentForBack();
+            },
             child: Focus(
               onKeyEvent: (node, event) {
                 final rootEscapeResult = _handleDesktopRootEscape(event);
@@ -2271,7 +2414,13 @@ class _MainScreenState extends State<MainScreen>
                                 node: _contentFocusScope,
                                 // No autofocus - we control focus programmatically to prevent
                                 // autofocus from stealing focus back after setState() rebuilds
-                                child: _buildTickerAwareStack(),
+                                child: ContentNavigator(
+                                  key: _contentNavigatorKey,
+                                  onFocusSidebar: _focusSidebar,
+                                  onStackChanged: _handleContentStackChanged,
+                                  sheetActivity: _contentSheetActivity,
+                                  child: _buildTickerAwareStack(),
+                                ),
                               ),
                               // Duration/curve must stay in sync with
                               // SideNavigationBleedBuilder and the rail's width
@@ -2301,31 +2450,34 @@ class _MainScreenState extends State<MainScreen>
                             top: 0,
                             bottom: 0,
                             left: 0,
-                            child: FocusScope(
-                              node: _sidebarFocusScope,
-                              child: SideNavigationRail(
-                                key: _sideNavKey,
-                                selectedTab: _currentTab,
-                                selectedLibraryKey: _selectedLibraryGlobalKey,
-                                isOfflineMode: _isOffline,
-                                isSidebarFocused: _isSidebarFocused,
-                                alwaysExpanded: alwaysExpanded,
-                                isReconnecting: _isReconnecting,
-                                onDestinationSelected: (tab) {
-                                  final restorePreviousFocus = tab == _currentTab;
-                                  _selectTab(tab);
-                                  _focusContent(restorePreviousFocus: restorePreviousFocus);
-                                },
-                                onLibrarySelected: (key) {
-                                  _selectLibrary(key);
-                                  _focusContent(restorePreviousFocus: false);
-                                },
-                                onNavigateToContent: _focusContent,
-                                onFloatingPanelChanged: (floating) {
-                                  if (_isSidebarFloatingPanel == floating) return;
-                                  setState(() => _isSidebarFloatingPanel = floating);
-                                },
-                                onReconnect: _triggerReconnect,
+                            child: SideRailSheetScrim(
+                              activity: _contentSheetActivity,
+                              child: FocusScope(
+                                node: _sidebarFocusScope,
+                                child: SideNavigationRail(
+                                  key: _sideNavKey,
+                                  selectedTab: _currentTab,
+                                  selectedLibraryKey: _selectedLibraryGlobalKey,
+                                  isOfflineMode: _isOffline,
+                                  isSidebarFocused: _isSidebarFocused,
+                                  alwaysExpanded: alwaysExpanded,
+                                  isReconnecting: _isReconnecting,
+                                  onDestinationSelected: (tab) {
+                                    final restorePreviousFocus = tab == _currentTab;
+                                    _selectTab(tab);
+                                    _focusContent(restorePreviousFocus: restorePreviousFocus);
+                                  },
+                                  onLibrarySelected: (key) {
+                                    _selectLibrary(key);
+                                    _focusContent(restorePreviousFocus: false);
+                                  },
+                                  onNavigateToContent: _focusContent,
+                                  onFloatingPanelChanged: (floating) {
+                                    if (_isSidebarFloatingPanel == floating) return;
+                                    setState(() => _isSidebarFloatingPanel = floating);
+                                  },
+                                  onReconnect: _triggerReconnect,
+                                ),
                               ),
                             ),
                           ),

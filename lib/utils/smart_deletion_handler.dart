@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../i18n/strings.g.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../providers/download_provider.dart';
 import '../widgets/deletion_progress_dialog.dart';
 
@@ -40,7 +41,7 @@ class SmartDeletionHandler {
     BuildContext context,
     String globalKey,
   ) {
-    final navigator = Navigator.of(context);
+    final navigator = modalNavigatorOf(context);
     final route = DialogRoute<void>(
       context: context,
       barrierDismissible: false,

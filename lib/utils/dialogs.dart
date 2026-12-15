@@ -6,6 +6,7 @@ import '../focus/focusable_text_field.dart';
 import '../focus/input_mode_tracker.dart';
 import '../i18n/strings.g.dart';
 import '../mixins/controller_disposer_mixin.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/dialog_action_button.dart';
 import '../widgets/focusable_list_tile.dart';
@@ -20,14 +21,16 @@ final _dialogOwners = <Route<dynamic>, Set<Route<dynamic>>>{};
 /// Shows a dialog on the nearest navigator instead of Flutter's default root
 /// navigator. Use this for profile/session-owned modal routes so they are
 /// disposed when the active profile session is replaced. Ownership is captured
-/// when the route is pushed, before the dialog's builder runs.
+/// when the route is pushed, before the dialog's builder runs. From a page
+/// beside the side rail it goes one navigator up ([modalNavigatorOf]), so the
+/// barrier covers the rail as well.
 Future<T?> showScopedDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
 }) {
   assert(debugCheckHasMaterialLocalizations(context));
-  final navigator = Navigator.of(context);
+  final navigator = modalNavigatorOf(context);
   final owner = ModalRoute.of(context);
   final route = DialogRoute<T>(
     context: context,

@@ -50,9 +50,16 @@ import 'package:flutter/widgets.dart';
 /// the boundary gives up that parked focus once the exclusion is in place, and
 /// the navigator hands it to the route on top.
 class CoveredRouteFocusBoundary extends StatefulWidget {
-  const CoveredRouteFocusBoundary({super.key, required this.child});
+  const CoveredRouteFocusBoundary({super.key, required this.child, this.restoreFocusOnUncover});
 
   final Widget child;
+
+  /// Asked once per uncover, just before the recorded focus is restored;
+  /// returning false skips that restore (held [requestInitialFocus] calls are
+  /// still replayed). The side-rail content navigator uses it when a sidebar
+  /// destination pops its pages: the tab that was under them is being
+  /// replaced, and focus belongs to the newly selected one.
+  final bool Function()? restoreFocusOnUncover;
 
   /// Requests focus for [node] as the first focus of the subtree it lives in:
   /// a screen's entry focus after it mounts or first loads.
@@ -189,7 +196,8 @@ class _CoveredRouteFocusBoundaryState extends State<CoveredRouteFocusBoundary> {
       // holding it.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        if (!_scope.hasFocus) _restoreTarget(path).requestFocus();
+        final restore = widget.restoreFocusOnUncover?.call() ?? true;
+        if (restore && !_scope.hasFocus) _restoreTarget(path).requestFocus();
         final held = List.of(_heldRequests);
         _heldRequests.clear();
         for (final node in held) {

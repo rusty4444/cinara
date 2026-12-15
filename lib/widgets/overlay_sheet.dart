@@ -253,6 +253,69 @@ class OverlaySheetController {
 /// [Alignment.centerRight]).
 bool isOverlaySidePanelAlignment(Alignment alignment) => alignment.y == 0 && alignment.x != 0;
 
+/// Tracks the hosted sheets open below an [OverlaySheetActivityScope].
+///
+/// A host draws its barrier over its own subtree only. A page beside the side
+/// navigation rail hosts its own sheets, so their barrier stops at the rail;
+/// the shell listens here to dim and disable the rail too while one is open,
+/// so the sheet still reads as covering the whole window.
+class OverlaySheetActivity extends ChangeNotifier {
+  final List<_OverlaySheetHostState> _open = [];
+  bool _notifyScheduled = false;
+  bool _disposed = false;
+
+  /// Whether any host below the scope has a sheet showing (including while it
+  /// animates closed).
+  bool get hasOpenSheet => _open.isNotEmpty;
+
+  /// Dismisses the most recently opened sheet the way a tap on its barrier
+  /// would: not at all when the sheet is not barrier-dismissible.
+  void dismissTopSheet() {
+    if (_open.isNotEmpty) _open.last._dismissFromOutside();
+  }
+
+  void _add(_OverlaySheetHostState host) {
+    if (_open.contains(host)) return;
+    _open.add(host);
+    _scheduleNotify();
+  }
+
+  void _remove(_OverlaySheetHostState host) {
+    if (_open.remove(host)) _scheduleNotify();
+  }
+
+  /// Hosts open and close from build, layout and dispose; listeners rebuild
+  /// widgets, so they hear about it once the current phase has finished.
+  void _scheduleNotify() {
+    if (_notifyScheduled) return;
+    _notifyScheduled = true;
+    scheduleMicrotask(() {
+      _notifyScheduled = false;
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// Makes an [OverlaySheetActivity] known to the [OverlaySheetHost]s below it.
+class OverlaySheetActivityScope extends InheritedWidget {
+  const OverlaySheetActivityScope({super.key, required this.activity, required super.child});
+
+  final OverlaySheetActivity activity;
+
+  static OverlaySheetActivity? maybeOf(BuildContext context) {
+    return context.getInheritedWidgetOfExactType<OverlaySheetActivityScope>()?.activity;
+  }
+
+  @override
+  bool updateShouldNotify(OverlaySheetActivityScope oldWidget) => activity != oldWidget.activity;
+}
+
 /// Host widget for the overlay-based bottom sheet system.
 ///
 /// Sheets are rendered as overlays within this widget's Stack instead of as
@@ -329,6 +392,9 @@ class _OverlaySheetHostState extends State<OverlaySheetHost> with SingleTickerPr
   bool _isDragging = false;
   final _sheetKey = GlobalKey();
 
+  /// The activity this host reported its open sheet to, if any.
+  OverlaySheetActivity? _activity;
+
   @override
   void initState() {
     super.initState();
@@ -358,6 +424,8 @@ class _OverlaySheetHostState extends State<OverlaySheetHost> with SingleTickerPr
     // A host torn down mid-sheet (or mid-close animation) never reaches the
     // close completion below — release its slot in the global count here.
     if (_isOpen) OverlaySheetController.openSheetCount.value--;
+    _activity?._remove(this);
+    _activity = null;
     _sheetFocusScopeNode.dispose();
     _slideCurve.dispose();
     _animationController.dispose();
@@ -407,6 +475,7 @@ class _OverlaySheetHostState extends State<OverlaySheetHost> with SingleTickerPr
     if (!wasOpen) {
       widget.onOpenChanged?.call(true);
       OverlaySheetController.openSheetCount.value++;
+      _activity = OverlaySheetActivityScope.maybeOf(context)?.._add(this);
     }
 
     BackKeyUpSuppressor.clearSuppression();
@@ -470,7 +539,13 @@ class _OverlaySheetHostState extends State<OverlaySheetHost> with SingleTickerPr
       });
       widget.onOpenChanged?.call(false);
       OverlaySheetController.openSheetCount.value--;
+      _activity?._remove(this);
+      _activity = null;
     });
+  }
+
+  void _dismissFromOutside() {
+    if (_barrierDismissible) _close();
   }
 
   void _rememberPointerPosition(PointerEvent event) {
