@@ -36,7 +36,7 @@ class AboutScreen extends StatelessWidget {
                         const SizedBox(height: 24),
                         const CinaraLogo(size: 80),
                         const SizedBox(height: 16),
-                        Text(appName, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: .bold)),
+                        CinaraWordmark(height: 44, semanticLabel: appName),
                         const SizedBox(height: 8),
                         Text(
                           // Blank while loading or when the platform can't report it; the line keeps its height.

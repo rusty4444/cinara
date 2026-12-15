@@ -8,6 +8,48 @@ const String kCinaraLogoAsset = 'assets/cinara_logo.png';
 /// The Cinara app icon (black rounded tile), for places that show the app icon.
 const String kCinaraIconAsset = 'assets/cinara_icon.png';
 
+/// The styled CINARA wordmark (transparent PNG, 1032x209), used wherever the
+/// app shows its name as a title.
+const String kCinaraWordmarkAsset = 'assets/cinara_wordmark.png';
+
+/// Width / height of [kCinaraWordmarkAsset].
+const double kCinaraWordmarkAspectRatio = 1032 / 209;
+
+/// The app name drawn as the Cinara wordmark instead of plain text. Screen
+/// readers hear "Cinara". The neon lime washes out on light backgrounds, so
+/// light themes get it on a small dark panel.
+class CinaraWordmark extends StatelessWidget {
+  const CinaraWordmark({super.key, this.height = 48, this.semanticLabel = 'Cinara'});
+
+  /// Height of the wordmark itself (the light-theme panel adds padding).
+  final double height;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    final width = height * kCinaraWordmarkAspectRatio;
+    Widget mark = Image.asset(
+      kCinaraWordmarkAsset,
+      width: width,
+      height: height,
+      cacheWidth: (width * dpr).round(),
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+    );
+    if (Theme.of(context).brightness == Brightness.light) {
+      mark = DecoratedBox(
+        decoration: BoxDecoration(color: const Color(0xFF0B0B0F), borderRadius: BorderRadius.circular(height * 0.3)),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: height * 0.4, vertical: height * 0.25),
+          child: mark,
+        ),
+      );
+    }
+    return Semantics(label: semanticLabel, header: true, image: true, child: mark);
+  }
+}
+
 /// Static Cinara logo, decoded at the size it is shown.
 class CinaraLogo extends StatelessWidget {
   const CinaraLogo({super.key, this.size = 120});

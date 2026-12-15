@@ -175,6 +175,7 @@ flutter:
     - assets/licenses/SpatialAudioBridge.txt
     - assets/cinara_logo.png
     - assets/cinara_icon.png
+    - assets/cinara_wordmark.png
     - assets/plex_chevron.svg
     - assets/jellyfin_icon.svg
     - assets/emby_icon.svg

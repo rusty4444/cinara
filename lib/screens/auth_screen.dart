@@ -345,11 +345,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           children: [
                             const CinaraLogo(size: 120),
                             const SizedBox(height: 24),
-                            Text(
-                              t.app.title,
-                              style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: .bold),
-                              textAlign: TextAlign.center,
-                            ),
+                            CinaraWordmark(height: 48, semanticLabel: t.app.title),
                           ],
                         ),
                       ),
@@ -374,11 +370,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       children: [
                         const CinaraLogo(size: 120),
                         const SizedBox(height: 24),
-                        Text(
-                          t.app.title,
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: .bold),
-                          textAlign: TextAlign.center,
-                        ),
+                        Center(child: CinaraWordmark(height: 48, semanticLabel: t.app.title)),
                         const SizedBox(height: 48),
                         _buildAuthBody(),
                       ],

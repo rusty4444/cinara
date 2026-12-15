@@ -27,6 +27,7 @@ import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/focusable_list_tile.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
+import '../../widgets/cinara_logo.dart';
 import '../../widgets/palette_swatch.dart';
 import '../../widgets/settings_section.dart';
 import 'settings_utils.dart';
@@ -771,7 +772,16 @@ class _ThemePreview extends StatelessWidget {
                 children: [
                   const AppIcon(Symbols.arrow_back_rounded, size: 20),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(t.app.title, style: textTheme.titleMedium)),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      // The preview's own theme picks the wordmark's light/dark treatment.
+                      child: Theme(
+                        data: theme,
+                        child: CinaraWordmark(height: 18, semanticLabel: t.app.title),
+                      ),
+                    ),
+                  ),
                   const AppIcon(Symbols.search_rounded, size: 20),
                 ],
               ),

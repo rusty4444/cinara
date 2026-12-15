@@ -35,6 +35,35 @@ void main() {
     expect((image.image as ResizeImage).width, 80 * tester.view.devicePixelRatio ~/ 1);
   });
 
+  testWidgets('the wordmark replaces the plain app name and reads as "Cinara"', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(brightness: Brightness.dark),
+        home: const Center(child: CinaraWordmark(height: 40)),
+      ),
+    );
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(((image.image as ResizeImage).imageProvider as AssetImage).assetName, kCinaraWordmarkAsset);
+    expect(tester.getSize(find.byType(Image)), Size(40 * kCinaraWordmarkAspectRatio, 40));
+    expect(find.bySemanticsLabel('Cinara'), findsOneWidget);
+    expect(find.byType(DecoratedBox), findsNothing, reason: 'no panel on dark themes');
+    semantics.dispose();
+  });
+
+  testWidgets('light themes put the wordmark on a dark panel', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(brightness: Brightness.light),
+        home: const Center(child: CinaraWordmark(height: 40)),
+      ),
+    );
+    final panel = tester.widget<DecoratedBox>(
+      find.ancestor(of: find.byType(Image), matching: find.byType(DecoratedBox)).first,
+    );
+    expect((panel.decoration as BoxDecoration).color!.computeLuminance(), lessThan(0.05));
+  });
+
   // Review frames for the owner: CINARA_FRAMES=1 flutter test test/widgets/cinara_logo_test.dart
   testWidgets('capture animation frames', (tester) async {
     tester.view.devicePixelRatio = 1;
