@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="#screenshots">Screenshots</a> ·
   <a href="#whats-new-in-cinara">What's new</a> ·
   <a href="#installing">Installing</a> ·
   <a href="TIZEN.md">Tizen notes</a> ·
@@ -33,6 +34,32 @@ Plex, Jellyfin and Emby and adds TV-specific features, performance work and a ne
 Upstream Plezy 3.0 is a ground-up rewrite (Kotlin Multiplatform and SwiftUI) with no Flutter code, so Cinara stays on
 the 2.x codebase. Useful 2.x pull requests from upstream are brought across, and selected ideas from 3.0 have been
 rebuilt here, including an optional Modern skin based on Plezy 3.0's TV design.
+
+## Screenshots
+
+Captured from Cinara 2.30 signed in to Jellyfin's public demo server, whose library is old public-domain films and
+open movies from the Blender Foundation.
+
+<p>
+  <img src="docs/screenshots/tv-home.jpg" width="49%" alt="TV interface: Discover with a featured film and the focused Continue Watching card" />
+  <img src="docs/screenshots/mac-home.jpg" width="49%" alt="Mac: Discover with a featured film and Continue Watching" />
+</p>
+<p>
+  <img src="docs/screenshots/mac-library.jpg" width="49%" alt="Mac: the Movies library as a poster grid" />
+  <img src="docs/screenshots/mac-detail.jpg" width="49%" alt="Mac: a film's details, with genres, studio, director and formats" />
+</p>
+<p>
+  <img src="docs/screenshots/iphone-home.jpg" width="24%" alt="iPhone: Discover" />
+  <img src="docs/screenshots/iphone-detail.jpg" width="24%" alt="iPhone: a film's details" />
+  <img src="docs/screenshots/iphone-library.jpg" width="24%" alt="iPhone: the Movies library" />
+  <img src="docs/screenshots/ipad-library.jpg" width="24%" alt="iPad: the Movies library in the light theme" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/screensaver.gif" width="560" alt="The bouncing Cinara logo screensaver" /><br />
+  <sub>The DVD-style screensaver (Settings → Appearance → Screensaver shows → Bouncing Cinara logo), at three times its
+  real speed.</sub>
+</p>
 
 ## Brand
 
