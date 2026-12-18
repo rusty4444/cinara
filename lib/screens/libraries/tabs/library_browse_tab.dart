@@ -3,6 +3,7 @@ import '../../../media/ids.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import '../../../media/library_first_character.dart';
@@ -1773,6 +1774,10 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
           // through to the outer floating header.
           // Allow focus decoration to render outside scroll bounds.
           clipBehavior: Clip.none,
+          // Retain nearby rows and their decoded artwork when reversing
+          // direction. The persistent disk cache still bounds older entries;
+          // this avoids a visible disk-read/decode placeholder for recent ones.
+          scrollCacheExtent: const ScrollCacheExtent.pixels(600),
           slivers: [
             // Capture-only sliver: an invisible Builder whose context lives
             // inside this CustomScrollView, used to grab the per-tab

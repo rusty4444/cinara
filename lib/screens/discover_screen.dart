@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:plezy/widgets/app_icon.dart';
 import '../widgets/server_activities_button.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -1029,6 +1030,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
         children: [
           CustomScrollView(
             controller: _scrollController,
+            // Keep adjacent artwork rows realized when scrolling back up;
+            // older rows remain covered by the bounded persistent disk cache.
+            scrollCacheExtent: const ScrollCacheExtent.pixels(600),
             slivers: [
               // Hero Section (Continue Watching) - at top of screen
               Builder(

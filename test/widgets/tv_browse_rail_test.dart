@@ -554,6 +554,42 @@ void main() {
     expect(snapshots.every((widget) => widget.controller.allowSnapshotting), isFalse);
   });
 
+  testWidgets('vertical rail retains nearby artwork rows when reversing direction', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final serverManager = MultiServerManager();
+    final hub = MediaHub(
+      id: 'movies',
+      title: 'Movies',
+      type: 'movie',
+      items: [testMediaItem(id: 'movie_1', backend: MediaBackend.plex, kind: MediaKind.movie, title: 'Movie')],
+      size: 1,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MultiServerProvider>(
+        create: (_) => testMultiServerProvider(serverManager),
+        child: MaterialApp(
+          theme: monoTheme(MonoPalette.dark),
+          home: Scaffold(
+            body: SizedBox(
+              width: 1280,
+              height: 720,
+              child: TvBrowseRail(focusMemory: focusMemory, hubs: [hub], iconForHub: (_, _) => Icons.movie_rounded),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final verticalRail = tester.widget<ListView>(find.byKey(const ValueKey('tv_browse_rail_vertical')));
+    expect(verticalRail.scrollCacheExtent?.value, 600);
+  });
+
   testWidgets('active hub header uses theme foreground in light mode', (tester) async {
     final serverManager = MultiServerManager();
     final theme = monoTheme(MonoPalette.light);

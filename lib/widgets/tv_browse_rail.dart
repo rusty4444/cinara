@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -1492,6 +1493,14 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
       // wrappers shrinks build + semantics work per item.
       addAutomaticKeepAlives: false,
       addSemanticIndexes: false,
+      // Keep roughly two adjacent hub rows realized on either side of the
+      // viewport. The default 250 px retains less than one row, so moving down
+      // and back up disposes the old row and turns even a disk-cache hit into
+      // an asynchronous file read + decode behind a placeholder. Two rows is
+      // deliberately bounded: retained images stay live, so caching the whole
+      // rail would defeat the TV image-memory budget. Older rows still use the
+      // persistent artwork disk cache.
+      scrollCacheExtent: const ScrollCacheExtent.pixels(600),
       clipBehavior: Clip.none,
       padding: .only(bottom: bottomPadding),
       itemExtentBuilder: (index, _) => sectionHeights[index],
