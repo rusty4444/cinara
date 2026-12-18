@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../media/media_item.dart';
 import '../media/media_playlist.dart';
 import '../media/media_server_client.dart';
-import '../navigation/profile_navigation_scope.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../screens/music/album_detail_screen.dart';
 import '../screens/music/artist_detail_screen.dart';
 import '../screens/music/now_playing_screen.dart';
@@ -24,21 +24,19 @@ import 'snackbar_helper.dart';
 /// suppresses itself while this (or the video player) is in the stack.
 const String kNowPlayingRouteName = '/now_playing';
 
-/// Content routes belong on the profile-session navigator. For contexts
-/// inside it this is exactly `Navigator.of(context)`; the mini-player overlay
-/// sits *above* that navigator (its nearest navigator is the root one), so it
-/// resolves the profile navigator through [ProfileNavigationScope] instead.
-NavigatorState _contentNavigatorOf(BuildContext context) {
-  return ProfileNavigationScope.maybeOf(context)?.navigatorKey.currentState ?? Navigator.of(context);
-}
+/// Artist and album pages open beside the side rail when launched from a
+/// page there, and on the profile-session navigator otherwise: over now
+/// playing, or from the mini-player overlay, which sits *above* that
+/// navigator (see [pageNavigatorOf]).
+NavigatorState _contentNavigatorOf(BuildContext context) => pageNavigatorOf(context);
 
-/// Push the artist detail screen for [artist] on the profile navigator.
+/// Push the artist detail screen for [artist] (see [_contentNavigatorOf]).
 Future<void> navigateToArtist(BuildContext context, MediaItem artist) async {
   await _contentNavigatorOf(context).push(MaterialPageRoute(builder: (context) => ArtistDetailScreen(artist: artist)));
 }
 
-/// Fetch the artist [artistId] with [client], then push its detail screen on
-/// the profile navigator. Soft-fails: a failed fetch is logged and skipped,
+/// Fetch the artist [artistId] with [client], then push its detail screen
+/// (see [_contentNavigatorOf]). Soft-fails: a failed fetch is logged and skipped,
 /// as is navigation after [context] unmounts during the fetch.
 Future<void> openArtistById(BuildContext context, MediaServerClient client, String artistId) async {
   MediaItem? artist;
@@ -51,7 +49,7 @@ Future<void> openArtistById(BuildContext context, MediaServerClient client, Stri
   await navigateToArtist(context, artist);
 }
 
-/// Push the album detail screen for [album] on the profile navigator.
+/// Push the album detail screen for [album] (see [_contentNavigatorOf]).
 /// [isOffline] makes the screen read its track list from downloads.
 Future<void> navigateToAlbum(BuildContext context, MediaItem album, {bool isOffline = false}) async {
   await _contentNavigatorOf(context).push(
@@ -61,11 +59,12 @@ Future<void> navigateToAlbum(BuildContext context, MediaItem album, {bool isOffl
   );
 }
 
-/// Push the now-playing screen (slide-up + fade) on the profile navigator.
-/// No-op when it is already on top (e.g. TV auto-push while open). Popping
-/// it never touches playback — audio continues under the mini-player.
+/// Push the now-playing screen (slide-up + fade) on the profile navigator,
+/// covering the whole window, side rail included. No-op when it is already
+/// on top (e.g. TV auto-push while open). Popping it never touches
+/// playback — audio continues under the mini-player.
 Future<void> openNowPlaying(BuildContext context) async {
-  final navigator = _contentNavigatorOf(context);
+  final navigator = fullScreenNavigatorOf(context);
   if (_isRouteOnTop(navigator, kNowPlayingRouteName)) return;
   final duration = DevicePerformance.reducedDuration(tokens(context).expressive);
   await navigator.push(

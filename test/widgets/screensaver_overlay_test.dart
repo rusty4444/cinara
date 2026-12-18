@@ -177,6 +177,8 @@ void main() {
       // The next press acts normally.
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       expect(buttonKeys, ['KeyDownEvent:Arrow Right', 'KeyUpEvent:Arrow Right']);
+      // Waking re-arms the idle timer; stop it so the test ends with no timer pending.
+      controller.updateEligibility(eligible: false, timeout: null);
     });
 
     testWidgets('a tap wakes it and hands focus back', (tester) async {
@@ -190,6 +192,8 @@ void main() {
       expect(controller.isActive, isFalse);
       expect(buttonNode.hasPrimaryFocus, isTrue);
       expect(ScreensaverOverlay.isCapturingKeys, isFalse);
+      // Waking re-arms the idle timer; stop it so the test ends with no timer pending.
+      controller.updateEligibility(eligible: false, timeout: null);
     });
 
     testWidgets('keys while awake count as activity and keep it from starting', (tester) async {
@@ -279,6 +283,8 @@ void main() {
 
       controller.recordActivity();
       await tester.pump(const Duration(milliseconds: 300));
+      // Waking re-arms the idle timer; stop it so the test ends with no timer pending.
+      controller.updateEligibility(eligible: false, timeout: null);
     });
   });
 }

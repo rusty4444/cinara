@@ -263,6 +263,13 @@ class AppearanceSettingsScreen extends StatelessWidget {
                 title: t.settings.showWatchlistBadge,
                 subtitle: t.settings.showWatchlistBadgeDescription,
               ),
+            if (hasExplore)
+              SettingSwitchTile(
+                pref: SettingsService.watchlistAddAnimation,
+                icon: Symbols.animation_rounded,
+                title: t.settings.watchlistAddAnimation,
+                subtitle: t.settings.watchlistAddAnimationDescription,
+              ),
             if (PlatformDetector.shouldUseSideNavigation(context))
               SettingSwitchTile(
                 pref: SettingsService.showLibrariesInline,

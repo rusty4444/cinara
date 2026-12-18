@@ -7,6 +7,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../focus/dpad_navigator.dart';
 import '../focus/key_event_utils.dart';
 import '../i18n/strings.g.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../utils/platform_detector.dart';
 import 'app_icon.dart';
 import 'clickable_cursor.dart';
@@ -88,8 +89,9 @@ TvVirtualKeyboardHandle? showTvVirtualKeyboard({
   // A hand-built DialogRoute instead of showDialog so the caller gets a
   // handle it can close when the owning field unmounts. Use the nearest
   // navigator so profile-owned keyboards are disposed with their profile
-  // session.
-  final navigator = Navigator.of(context);
+  // session; from a page beside the side rail, the one above it, so the
+  // keyboard lays out against the whole window.
+  final navigator = modalNavigatorOf(context);
   final route = DialogRoute<void>(
     context: context,
     barrierDismissible: true,

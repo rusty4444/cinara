@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../media/media_item.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../media/media_version.dart';
 import '../media/media_version_preference.dart';
 import '../mpv/mpv.dart';
@@ -345,7 +346,12 @@ Future<bool?> navigateToVideoPlayer(
     );
     if (!context.mounted || !launchCurrent()) return null;
   }
-  final navigator = Navigator.of(context);
+  // The player covers the whole window, side rail included: it goes on the
+  // profile-session navigator even when launched from a page beside the rail.
+  final navigator = fullScreenNavigatorOf(context);
+  // Replacing is for a player launching its successor; from a page on
+  // another navigator it would replace that navigator's current route.
+  final replaceCurrent = usePushReplacement && identical(navigator, Navigator.maybeOf(context));
   final sourceRoute = ModalRoute.of(context);
   final downloadProvider = context.read<DownloadProvider>();
   final launchMusic = launchObserver == null ? null : context.read<MusicPlaybackService>();
@@ -523,7 +529,7 @@ Future<bool?> navigateToVideoPlayer(
       ),
     );
 
-    pushFuture = route.push(navigator, replaceCurrent: usePushReplacement);
+    pushFuture = route.push(navigator, replaceCurrent: replaceCurrent);
     launchObserver?.mark('opening');
   } finally {
     if (markedInFlight) _inFlightLaunches.remove(launchIdentity);

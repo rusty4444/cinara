@@ -1529,6 +1529,12 @@ class Translations$settings$en {
 	/// en: 'Show a bright bookmark next to the year of movies and shows on your watchlist'
 	String get showWatchlistBadgeDescription => 'Show a bright bookmark next to the year of movies and shows on your watchlist';
 
+	/// en: 'Animate Watchlist Adds'
+	String get watchlistAddAnimation => 'Animate Watchlist Adds';
+
+	/// en: 'Fly a title's artwork into the Watchlist entry when you add it'
+	String get watchlistAddAnimationDescription => 'Fly a title\'s artwork into the Watchlist entry when you add it';
+
 	/// en: 'Show Libraries Directly'
 	String get showLibrariesInline => 'Show Libraries Directly';
 
@@ -3591,6 +3597,15 @@ class Translations$discover$en {
 
 	/// en: 'Cast'
 	String get cast => 'Cast';
+
+	/// en: 'Reviews'
+	String get reviews => 'Reviews';
+
+	/// en: 'Fresh'
+	String get reviewFresh => 'Fresh';
+
+	/// en: 'Rotten'
+	String get reviewRotten => 'Rotten';
 
 	/// en: 'Trailers & Extras'
 	String get extras => 'Trailers & Extras';
@@ -9082,16 +9097,18 @@ extension on Translations {
 			'settings.showWatchlistInSidebarDescription' => 'Add a sidebar shortcut to your Plex Discover or tracker watchlist',
 			'settings.showWatchlistBadge' => 'Mark Watchlist Titles',
 			'settings.showWatchlistBadgeDescription' => 'Show a bright bookmark next to the year of movies and shows on your watchlist',
+			'settings.watchlistAddAnimation' => 'Animate Watchlist Adds',
+			'settings.watchlistAddAnimationDescription' => 'Fly a title\'s artwork into the Watchlist entry when you add it',
 			'settings.showLibrariesInline' => 'Show Libraries Directly',
 			'settings.showLibrariesInlineDescription' => 'List each library in the sidebar instead of under a Libraries heading',
 			'settings.liveTvDefaultFavorites' => 'Default to Favorite Channels',
 			'settings.liveTvDefaultFavoritesDescription' => 'Show only favorite channels when opening Live TV',
 			'settings.liveTvColourCodeGuide' => 'Colour-code the guide',
 			'settings.liveTvColourCodeGuideDescription' => 'Tint programmes by category: movies, sport, news and kids',
-			'settings.cinemaExtras' => 'Cinema extras',
-			'settings.plexPlayPrerolls' => 'Play prerolls before movies',
 			_ => null,
 		} ?? switch (path) {
+			'settings.cinemaExtras' => 'Cinema extras',
+			'settings.plexPlayPrerolls' => 'Play prerolls before movies',
 			'settings.plexPlayPrerollsDescription' => 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only',
 			'settings.plexCinemaTrailers' => 'Cinema trailers before movies',
 			'settings.plexCinemaTrailersOff' => 'None',
@@ -9602,10 +9619,10 @@ extension on Translations {
 			'subtitlingStyling.useMargins' => 'Use margins',
 			'subtitlingStyling.useMarginsDescription' => 'Allow text subtitles in the space outside the video. Styled subtitles may keep their original placement.',
 			'subtitlingStyling.anchorToScreen' => 'Anchor to Screen',
-			'subtitlingStyling.anchorToScreenDescription' => 'Show text subtitles in the black bars below widescreen video',
-			'subtitlingStyling.bold' => 'Bold',
 			_ => null,
 		} ?? switch (path) {
+			'subtitlingStyling.anchorToScreenDescription' => 'Show text subtitles in the black bars below widescreen video',
+			'subtitlingStyling.bold' => 'Bold',
 			'subtitlingStyling.italic' => 'Italic',
 			'subtitlingStyling.renderResolution' => 'Render Resolution',
 			'subtitlingStyling.renderResolutionScreen' => 'Screen resolution',
@@ -9784,6 +9801,9 @@ extension on Translations {
 			'discover.playEpisode' => ({required Object season, required Object episode}) => 'S${season}E${episode}',
 			'discover.overview' => 'Overview',
 			'discover.cast' => 'Cast',
+			'discover.reviews' => 'Reviews',
+			'discover.reviewFresh' => 'Fresh',
+			'discover.reviewRotten' => 'Rotten',
 			'discover.extras' => 'Trailers & Extras',
 			'discover.studio' => 'Studio',
 			'discover.rating' => 'Rating',
@@ -10113,13 +10133,13 @@ extension on Translations {
 			'explore.detail.ended' => 'Ended',
 			'explore.detail.addedOn' => ({required Object date}) => 'Added ${date}',
 			'explore.detail.yourRating' => 'Your rating',
+			_ => null,
+		} ?? switch (path) {
 			'explore.detail.budget' => 'Budget',
 			'explore.detail.revenue' => 'Box office',
 			'explore.detail.contentAdvisory' => 'Age guidance',
 			'explore.detail.tags' => 'Tags',
 			'explore.detail.revealSpoilerTags' => 'Show spoiler tags',
-			_ => null,
-		} ?? switch (path) {
 			'explore.detail.links' => 'Links',
 			'explore.detail.watchOn' => 'Watch on',
 			'explore.detail.watchTrailer' => 'Watch trailer',
@@ -10627,13 +10647,13 @@ extension on Translations {
 			'companionRemote.session.minimize' => 'Minimize',
 			'companionRemote.session.manualAddressHint' => 'Manual connection address:',
 			'companionRemote.pairing.discoveryDescription' => 'Cinara devices with the same Plex account appear here',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.pairing.hostAddressHint' => '192.168.1.100:48632',
 			'companionRemote.pairing.connecting' => 'Connecting...',
 			'companionRemote.pairing.searchingForDevices' => 'Looking for devices...',
 			'companionRemote.pairing.noDevicesFound' => 'No devices found on your network',
 			'companionRemote.pairing.noDevicesHint' => 'Open Cinara on desktop and use the same Wi-Fi',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.pairing.availableDevices' => 'Available Devices',
 			'companionRemote.pairing.manualConnection' => 'Manual Connection',
 			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start secure connection. Sign in to Plex first.',

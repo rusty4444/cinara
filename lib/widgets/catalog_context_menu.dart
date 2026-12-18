@@ -14,6 +14,7 @@ import '../utils/external_url.dart';
 import '../utils/snackbar_helper.dart';
 import '../utils/trailer_urls.dart';
 import 'app_menu.dart';
+import 'watchlist_fly_animation.dart';
 
 enum _CatalogMenuActionType { viewDetails, toggleWatchlist, openTrailer, openLink }
 
@@ -92,6 +93,8 @@ Future<void> showCatalogItemMenu(BuildContext context, CatalogItem item, {Offset
       try {
         // The shared guard keys by source+item so a re-opened menu can't
         // double-fire while one mutation is still in flight.
+        // Decorative and synchronous: never holds up the add.
+        if (!current && context.mounted) WatchlistFlyAnimation.launch(context);
         await mutateWatchlistMembership(item.kind, (source: source, ids: item.ids), add: !current);
       } catch (_) {
         if (context.mounted) showErrorSnackBar(context, t.explore.watchlistUpdateFailed);

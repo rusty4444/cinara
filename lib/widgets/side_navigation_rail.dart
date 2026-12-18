@@ -38,6 +38,7 @@ import '../theme/mono_tokens.dart';
 import '../widgets/backend_badge.dart';
 import '../i18n/strings.g.dart';
 import '../utils/tizen_build.dart';
+import '../widgets/watchlist_fly_animation.dart';
 
 enum _LibraryNavSection { visible, hidden }
 
@@ -1084,14 +1085,16 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                                         const SizedBox(height: _itemGap),
                                       ],
                                       if (hasWatchlist) ...[
-                                        _buildNavItem(
-                                          icon: Symbols.bookmark_rounded,
-                                          selectedIcon: Symbols.bookmark_rounded,
-                                          label: Translations.of(context).explore.rows.watchlist,
-                                          isSelected: widget.selectedTab == NavigationTabId.watchlist,
-                                          onTap: () => widget.onDestinationSelected(NavigationTabId.watchlist),
-                                          focusNode: _focusTracker.get(_kWatchlist),
-                                          isCollapsed: isCollapsed,
+                                        WatchlistFlyTarget(
+                                          child: _buildNavItem(
+                                            icon: Symbols.bookmark_rounded,
+                                            selectedIcon: Symbols.bookmark_rounded,
+                                            label: Translations.of(context).explore.rows.watchlist,
+                                            isSelected: widget.selectedTab == NavigationTabId.watchlist,
+                                            onTap: () => widget.onDestinationSelected(NavigationTabId.watchlist),
+                                            focusNode: _focusTracker.get(_kWatchlist),
+                                            isCollapsed: isCollapsed,
+                                          ),
                                         ),
                                         const SizedBox(height: _itemGap),
                                       ],
@@ -1195,6 +1198,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           selected: widget.selectedTab == id,
           onSelect: () => widget.onDestinationSelected(id),
           focusNode: _focusTracker.get(key),
+          flyTarget: id == NavigationTabId.watchlist,
         );
         void openLibraries() {
           final key =

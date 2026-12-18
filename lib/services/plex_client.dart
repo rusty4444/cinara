@@ -21,6 +21,7 @@ import '../media/media_backend.dart';
 import '../media/media_hub.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
+import '../media/media_review.dart';
 import '../media/media_library.dart';
 import '../media/media_person.dart';
 import '../media/media_playlist.dart';
@@ -88,6 +89,7 @@ import 'playback_initialization_types.dart';
 import 'subtitle_preference.dart';
 import 'track_selection_service.dart';
 import 'video_decode_capabilities.dart';
+import '../media/tv_audio_support.dart';
 
 part 'plex_client/parts/live_tv.dart';
 part 'plex_client/parts/playlists.dart';
@@ -3897,9 +3899,18 @@ class PlexClient
       final isTrack = options.metadata.kind == MediaKind.track;
       final audioPreset = options.audioQualityPreset ?? AudioQualityPreset.original;
       final sourceCodecRefused = !isTrack && _sourceCodecRefused(data);
+      final tvAudio = isTrack
+          ? null
+          : _tvAudioPlan(data.mediaInfo, explicitId: options.selectedAudioStreamId, carried: carriedAudioTrack != null);
+      final audioNeedsConversion = tvAudio?.convert ?? false;
+      final playMediaInfo = tvAudio?.mediaInfo ?? data.mediaInfo;
+      final autoAudioStreamId = tvAudio?.swappedTo ?? carriedAudioStreamId;
       final wantTranscode = isTrack
           ? !audioPreset.isOriginal
-          : sourceCodecRefused || options.forceTranscode || _presetNeedsTranscode(options.qualityPreset, data);
+          : sourceCodecRefused ||
+                audioNeedsConversion ||
+                options.forceTranscode ||
+                _presetNeedsTranscode(options.qualityPreset, data);
       if (wantTranscode && options.sessionIdentifier != null && options.transcodeSessionId != null) {
         if (isTrack) {
           final result = await buildMusicTranscodeStartPath(
@@ -3929,7 +3940,7 @@ class PlexClient
         }
 
         final resolvedAudioId = carriedAudioTrack == null
-            ? _resolveAudioStreamId(options.selectedAudioStreamId, data.mediaInfo)
+            ? _resolveAudioStreamId(options.selectedAudioStreamId, playMediaInfo)
             : carriedAudioStreamId;
         final requestedSubtitleTrack = _resolveTranscodeSubtitleTrack(data.mediaInfo, options.preferredSubtitleTrack);
         final result = await buildTranscodeStartPath(
@@ -3942,7 +3953,7 @@ class PlexClient
           audioStreamId: resolvedAudioId,
           selectedSubtitleTrack: requestedSubtitleTrack,
           partId: data.mediaInfo?.partId,
-          withholdDirectPlay: sourceCodecRefused || options.forceTranscode,
+          withholdDirectPlay: sourceCodecRefused || audioNeedsConversion || options.forceTranscode,
         );
 
         // A transcode that cannot carry the requested caption is not the outcome we asked for. The
@@ -3959,7 +3970,7 @@ class PlexClient
           return PlaybackInitializationResult(
             availableVersions: data.availableVersions,
             videoUrl: transcodeUrl,
-            mediaInfo: data.mediaInfo,
+            mediaInfo: playMediaInfo,
             subtitleSidecars: subtitleSidecars,
             isOffline: false,
             isTranscoding: true,
@@ -3971,17 +3982,17 @@ class PlexClient
         }
 
         if (options.forceTranscode) throw _forcedTranscodeUnavailable(result.outcome);
-        return _transcodeFallbackResult(data, result.outcome, options, activeAudioStreamId: carriedAudioStreamId);
+        return _transcodeFallbackResult(data, result.outcome, options, activeAudioStreamId: autoAudioStreamId);
       }
       if (options.forceTranscode && !isTrack) throw _forcedTranscodeUnavailable(null);
 
       return PlaybackInitializationResult(
         availableVersions: data.availableVersions,
         videoUrl: _trackStreamUrl(data.videoUrl, options),
-        mediaInfo: data.mediaInfo,
+        mediaInfo: playMediaInfo,
         subtitleSidecars: _buildExternalSubtitles(data.mediaInfo),
         isOffline: false,
-        activeAudioStreamId: carriedAudioStreamId,
+        activeAudioStreamId: autoAudioStreamId,
         playMethod: 'DirectPlay',
         playSessionId: options.sessionIdentifier,
         selectedMediaIndex: data.selectedMediaIndex,
@@ -4016,6 +4027,35 @@ class PlexClient
       '${version?.resolutionHeight}p); playing the file directly',
     );
     return false;
+  }
+
+  /// What to do about audio the TV's own player cannot decode (see
+  /// [TvAudioSupport]); null when nothing needs doing. A track the user picked
+  /// ([explicitId]) or carried over from the last episode ([carried]) is never
+  /// swapped: it is converted instead. Only the automatic choice (the
+  /// server's selected or the first track) is replaced by a same-language
+  /// track the TV can play.
+  ({bool convert, int? swappedTo, MediaSourceInfo? mediaInfo})? _tvAudioPlan(
+    MediaSourceInfo? info, {
+    required int? explicitId,
+    required bool carried,
+  }) {
+    if (!TvAudioSupport.isLimited || info == null) return null;
+    final tracks = info.audioTracks;
+    final chosenId = _resolveAudioStreamId(explicitId, info);
+    final chosen = tracks.where((track) => track.id == chosenId).firstOrNull;
+    if (chosen == null || TvAudioSupport.canDecode(chosen.codec)) return null;
+    final sibling = explicitId == null && !carried ? TvAudioSupport.compatibleAudioSibling(chosen, tracks) : null;
+    if (sibling == null) {
+      appLogger.i('Audio ${chosen.codec} cannot play on this TV; asking the server to convert the audio only');
+      return (convert: true, swappedTo: null, mediaInfo: null);
+    }
+    appLogger.i('Audio ${chosen.codec} cannot play on this TV; playing ${sibling.codec} track ${sibling.id} instead');
+    return (
+      convert: false,
+      swappedTo: sibling.id,
+      mediaInfo: info.copyWith(audioTracks: [for (final track in tracks) track.withSelected(track.id == sibling.id)]),
+    );
   }
 
   /// Whether the user refused the selected version's video codec (#2443). A
@@ -4773,6 +4813,25 @@ class PlexClient
       librarySectionTitle: libraryTitle ?? folder.libraryTitle,
     );
     return raw.map((m) => _classifyFolderRow(PlexMappers.mediaItem(m))).toList();
+  }
+
+  /// Plex-specific: critic reviews for a film or show, as Plex shows them
+  /// under Cast. Fetched separately so the cached detail response stays lean;
+  /// failures return an empty list and the section stays hidden.
+  Future<List<MediaReview>> fetchReviews(String ratingKey) async {
+    if (isOfflineMode) return const [];
+    try {
+      final response = await _getWithFailover(
+        '/library/metadata/${Uri.encodeComponent(ratingKey)}',
+        queryParameters: {'includeReviews': 1},
+      );
+      final reviews = MediaReview.listFromPlex(_getFirstMetadataJson(response));
+      appLogger.i('Plex reviews: ${reviews.length} for $ratingKey');
+      return reviews;
+    } catch (e) {
+      appLogger.d('Plex reviews unavailable for $ratingKey', error: e);
+      return const [];
+    }
   }
 
   /// Plex-specific: extras (trailers, behind-the-scenes) for a media item.

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../media/ids.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../providers/multi_server_provider.dart';
 import '../screens/preroll_player_screen.dart';
 import '../services/plex_cinema_extras.dart';
@@ -50,7 +51,8 @@ Future<void> playCinemaExtrasBeforeMovie(
   try {
     final clips = await fetchPlexCinemaExtras(client, movie, preference);
     if (clips.isEmpty || !context.mounted) return;
-    await Navigator.of(context).push<void>(
+    // A player: full window, side rail included.
+    await fullScreenNavigatorOf(context).push<void>(
       PageRouteBuilder<void>(
         settings: const RouteSettings(name: '/preroll_player'),
         pageBuilder: (_, _, _) => PrerollPlayerScreen(clips: clips),

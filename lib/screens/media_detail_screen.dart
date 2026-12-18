@@ -6,7 +6,7 @@ import '../media/ids.dart';
 
 import 'package:flutter/material.dart';
 
-import '../navigation/profile_navigation_scope.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../services/device_performance.dart';
 import '../services/fullscreen_state_manager.dart';
 import '../services/music/music_playback_service.dart';
@@ -30,6 +30,8 @@ import '../focus/locked_hub_controller.dart';
 import '../focus/key_event_utils.dart';
 import '../focus/input_mode_tracker.dart';
 import '../widgets/cast_member_strip.dart';
+import '../widgets/review_strip.dart';
+import '../media/media_review.dart';
 import '../widgets/focus_builders.dart';
 import '../media/library_query.dart';
 import '../media/library_change_event.dart';
@@ -118,6 +120,7 @@ import '../skins/plezy3/plezy3_detail_view.dart';
 import '../skins/plezy3/plezy3_scale.dart';
 import '../skins/plezy3/plezy3_theme.dart';
 import '../skins/plezy3/widgets/plezy3_cards.dart';
+import '../widgets/watchlist_fly_animation.dart';
 
 part 'media_detail/action_buttons.dart';
 part 'media_detail/playback_tracks_status.dart';
@@ -158,6 +161,8 @@ const String _tvDetailSeasonHubIdPrefix = 'detail_season_';
 const String _tvDetailExtrasHubId = 'detail_extras';
 const String _tvDetailActorsHubId = 'detail_actors';
 const String _tvDetailActorPersonIdRawKey = 'tvDetailActorPersonId';
+const String _tvDetailReviewsHubId = 'detail_reviews';
+const String _tvDetailReviewIndexRawKey = 'tvDetailReviewIndex';
 
 enum _SyncRuleAction { edit, remove, delete }
 
@@ -384,6 +389,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   bool get _canUseDetail => mounted && !_isDeleted;
   List<MediaItem>? _extras;
+
+  /// Critic reviews (Plex only), shown after Cast. Empty hides the section.
+  List<MediaReview> _reviews = const [];
   List<MediaHub> _relatedHubs = [];
   List<GlobalKey<HubSectionState>> _relatedHubKeys = [];
   bool _hasLoadedExtras = false;
@@ -594,6 +602,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   final _castStripKey = GlobalKey<CastMemberStripState>();
   final _castSectionKey = GlobalKey();
+  final _reviewStripKey = GlobalKey<ReviewStripState>();
+  final _reviewsSectionKey = GlobalKey();
   final _seasonsSectionKey = GlobalKey();
 
   // Focus target for the trailing info rows (studio / contentRating)
@@ -1093,7 +1103,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       // Closing the mini-player frees the audio channel for this page's theme.
       _unbindThemeMusic = music == null ? null : bindListenable(music, _updateThemeSong);
     }
-    final routeObserver = ProfileNavigationScope.of(context).routeObserver;
+    // The observer of whichever navigator holds this page: the content
+    // navigator beside the side rail, or the profile-session one.
+    final routeObserver = routeObserverOf(context);
     final route = ModalRoute.of(context);
     _trackTvDetailRouteSettled(route);
     if (route is! PageRoute<dynamic>) return;
@@ -1940,6 +1952,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       // [_loadExtras] and [_loadRelatedHubs] short-circuit for non-Plex
       // backends; safe to call unconditionally.
       unawaited(_loadExtras());
+      unawaited(_loadReviews());
       unawaited(_loadRelatedHubs());
     } catch (e) {
       // Fallback to passed metadata on error
@@ -2480,6 +2493,16 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     );
   }
 
+  /// Load critic reviews. Plex only; other servers have none to show.
+  Future<void> _loadReviews() {
+    return _loadSupplementalSection<List<MediaReview>>(
+      resolveClient: () => getServerBoundMediaClient(context),
+      fetch: (client) async => client is PlexClient ? await client.fetchReviews(_metadata.id) : const <MediaReview>[],
+      apply: (reviews) => _reviews = reviews,
+      markLoaded: () {},
+    );
+  }
+
   /// Load related hubs (collections, similar, "more from" director/actor).
   /// Backend-neutral — both Plex and Jellyfin implement
   /// [MediaServerClient.fetchRelatedHubs].
@@ -2514,8 +2537,22 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     }
   }
 
-  /// Focus the first visible section above extras: cast → season tabs → overview → play button.
+  /// Focus the first visible section above extras: reviews → cast → season tabs → overview → play button.
   void _focusSectionAboveExtras() {
+    if (_reviews.isNotEmpty) {
+      _focusReviews();
+    } else {
+      _focusCastOrAbove();
+    }
+  }
+
+  void _focusReviews() {
+    _reviewStripKey.currentState?.requestFocus();
+    _scrollSectionIntoView(_reviewsSectionKey);
+  }
+
+  /// Focus cast, or the first visible section above it.
+  void _focusCastOrAbove() {
     final metadata = _metadata;
     if (metadata.roles != null && metadata.roles!.isNotEmpty) {
       _castStripKey.currentState?.requestFocus();
@@ -2689,6 +2726,11 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     if (metadata.roles != null && metadata.roles!.isNotEmpty) {
       _castStripKey.currentState?.requestFocus();
       _scrollSectionIntoView(_castSectionKey);
+      return;
+    }
+
+    if (_reviews.isNotEmpty) {
+      _focusReviews();
       return;
     }
 
@@ -2988,8 +3030,17 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     }
   }
 
-  /// Focus the first visible section below cast.
+  /// Focus the first visible section below cast: reviews, then what follows them.
   void _focusSectionBelowCast() {
+    if (_reviews.isNotEmpty) {
+      _focusReviews();
+    } else {
+      _focusSectionBelowReviews();
+    }
+  }
+
+  /// Focus the first visible section below reviews.
+  void _focusSectionBelowReviews() {
     if (_extras != null && _extras!.isNotEmpty) {
       _extrasFocusNode.requestFocus();
       _scrollSectionIntoView(_extrasSectionKey);
@@ -3801,6 +3852,19 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                                 SizedBox(height: isTv ? 24 : 12),
                               ],
 
+                              // Critic reviews (Plex), under Cast as in Plex's own apps
+                              if (!widget.isOffline && _reviews.isNotEmpty) ...[
+                                Text(key: _reviewsSectionKey, t.discover.reviews, style: sectionTitleStyle),
+                                const SizedBox(height: 12),
+                                ReviewStrip(
+                                  key: _reviewStripKey,
+                                  reviews: _reviews,
+                                  onNavigateUp: _focusCastOrAbove,
+                                  onNavigateDown: _focusSectionBelowReviews,
+                                ),
+                                SizedBox(height: isTv ? 24 : 12),
+                              ],
+
                               // Trailers & Extras Section
                               if (!widget.isOffline && _extras != null && _extras!.isNotEmpty) ...[
                                 Text(key: _extrasSectionKey, t.discover.extras, style: sectionTitleStyle),
@@ -4007,6 +4071,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
               onRefresh: (source) => unawaited(_refreshItemInPlace(source)),
               onActiveHubChanged: _handleTvDetailHubChanged,
               onActivateItem: _handleTvDetailRailItemActivated,
+              customCardForHub: _tvDetailCardForHub,
               trailingForHub: _tvDetailTrailingState,
               leadingItemForHub: _tvDetailLeadingItemForHub,
               headerAccessoryForHub: _tvDetailSeasonProgressAccessory,
@@ -4656,6 +4721,18 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         MediaHub(id: _tvDetailActorsHubId, title: t.discover.cast, type: 'person', items: actors, size: actors.length),
       );
     }
+    final reviewItems = _tvDetailReviewItems(metadata);
+    if (reviewItems.isNotEmpty) {
+      hubs.add(
+        MediaHub(
+          id: _tvDetailReviewsHubId,
+          title: t.discover.reviews,
+          type: TvBrowseRailLayout.reviewHubType,
+          items: reviewItems,
+          size: reviewItems.length,
+        ),
+      );
+    }
     if (_extras != null && _extras!.isNotEmpty) {
       hubs.add(
         MediaHub(
@@ -4721,7 +4798,57 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     );
   }
 
+  // Cached per review list for the same reason as the actor items below.
+  (List<MediaReview>, List<MediaItem>)? _tvDetailReviewItemsCache;
+
+  /// Review rail items: placeholders that carry the review's index; the
+  /// rail draws them with [_tvDetailCardForHub].
+  List<MediaItem> _tvDetailReviewItems(MediaItem metadata) {
+    final reviews = _reviews;
+    if (widget.isOffline || reviews.isEmpty) return const [];
+    final cached = _tvDetailReviewItemsCache;
+    if (cached != null && identical(cached.$1, reviews)) return cached.$2;
+    final items = [
+      for (var i = 0; i < reviews.length; i++)
+        MediaItem(
+          id: '${metadata.id}_review_$i',
+          backend: metadata.backend,
+          kind: MediaKind.unknown,
+          title: reviews[i].reviewer,
+          parentTitle: reviews[i].source,
+          serverId: metadata.serverId,
+          serverName: metadata.serverName,
+          raw: {_tvDetailReviewIndexRawKey: i},
+        ),
+    ];
+    _tvDetailReviewItemsCache = (reviews, items);
+    return items;
+  }
+
+  MediaReview? _reviewForRailItem(MediaItem item) {
+    final index = item.raw?[_tvDetailReviewIndexRawKey];
+    return index is int && index >= 0 && index < _reviews.length ? _reviews[index] : null;
+  }
+
+  Widget? _tvDetailCardForHub(
+    BuildContext context,
+    MediaHub hub,
+    MediaItem item,
+    TvBrowseRailLayoutMetrics metrics,
+    double scale,
+  ) {
+    if (hub.id != _tvDetailReviewsHubId) return null;
+    final review = _reviewForRailItem(item);
+    if (review == null) return null;
+    return ReviewCard(review: review, width: metrics.cardWidth, height: metrics.containerHeight, scale: scale);
+  }
+
   Future<bool> _handleTvDetailRailItemActivated(MediaHub hub, MediaItem item) async {
+    if (hub.id == _tvDetailReviewsHubId) {
+      final review = _reviewForRailItem(item);
+      if (review != null) await showReviewDialog(context, review);
+      return true;
+    }
     if (_isTvDetailEpisodeHub(hub) && item.isEpisode) {
       await navigateToVideoPlayerWithRefresh(
         context,
@@ -4891,6 +5018,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     if (hub.id == 'detail_episodes') return Symbols.tv_rounded;
     if (hub.id == _tvDetailExtrasHubId) return Symbols.theaters_rounded;
     if (hub.id == _tvDetailActorsHubId) return Symbols.group_rounded;
+    if (hub.id == _tvDetailReviewsHubId) return Symbols.rate_review_rounded;
     return _getRelatedHubIcon(hub);
   }
 

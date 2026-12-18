@@ -497,6 +497,9 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
     try {
       // Optimistic inside the source; the row/screens listening to
       // watchlistChanges (including this one) rebuild immediately.
+      // Fly from the watchlist button itself; skipped when it isn't laid out.
+      final flySource = _watchlistButtonKey.currentContext;
+      if (!current && flySource != null) WatchlistFlyAnimation.launch(flySource);
       await mutateWatchlistMembership(metadata.kind, candidate, add: !current);
     } catch (_) {
       if (mounted) showErrorSnackBar(context, t.explore.watchlistUpdateFailed);

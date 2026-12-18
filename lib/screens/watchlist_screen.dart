@@ -27,6 +27,7 @@ import '../widgets/focusable_media_card.dart';
 import '../widgets/focusable_tab_chip.dart';
 import '../widgets/media_grid_delegate.dart';
 import '../mixins/tab_visibility_aware.dart';
+import '../navigation/content_navigation_scope.dart';
 import '../navigation/main_screen_scope.dart';
 import '../providers/explore_provider.dart';
 import '../services/catalog/catalog_library_matcher.dart';
@@ -604,7 +605,8 @@ class WatchlistScreenState extends State<WatchlistScreen>
     // Release the preview's native player before the full one is built.
     await _preview.stop(reason: 'opening trailer player');
     if (!mounted) return true;
-    await Navigator.of(context).push(
+    // A player: full window, side rail included.
+    await fullScreenNavigatorOf(context).push(
       MaterialPageRoute<void>(
         builder: (_) => TrailerPlayerScreen(url: url, title: '${item.title ?? ''} – ${t.watchlist.trailers}'),
       ),
