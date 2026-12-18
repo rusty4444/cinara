@@ -44,9 +44,9 @@ function New-AppxManifest {
     # upload if any of them differs by a single character. Identity/@Name is
     # also constrained to
     # '[-.A-Za-z0-9]+' by the schema, so it can never carry an underscore.
-    $IdentityName = "SamRussell.Cinara"
-    $Publisher = "CN=Sam Russell"
-    $PublisherDisplayName = "Sam Russell"
+    $IdentityName = "24657CreativeSpark.Cinara"
+    $Publisher = "CN=5BC47C97-B7A7-4F7B-8D63-649B707F5A7F"
+    $PublisherDisplayName = "Creative Spark"
 
     # One template for both architectures, which can therefore not drift apart;
     # ProcessorArchitecture is the only difference between them.
