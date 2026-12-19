@@ -112,6 +112,40 @@ dependencies:
   connectivity_plus_tizen: ^1.3.3
   # 2.0.x: the vendored wakelock_plus pins platform interface 1.4.0.
   wakelock_plus_tizen: ">=2.0.0 <2.1.0"
+  # LG webOS TV port (flutter-webos). Like the Tizen packages above, each
+  # webOS implementation is listed because the federated parents do not
+  # endorse it. Pinned to an lg-flutter-webos/plugins commit (not on pub.dev).
+  video_player: ^2.9.3
+  video_player_webos:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins
+      ref: 0a406546527bb84b5f03c8e1e936445b92e0919d
+      path: packages/video_player
+  path_provider_webos:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins
+      ref: 0a406546527bb84b5f03c8e1e936445b92e0919d
+      path: packages/path_provider
+  shared_preferences_webos:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins
+      ref: 0a406546527bb84b5f03c8e1e936445b92e0919d
+      path: packages/shared_preferences
+  url_launcher_webos:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins
+      ref: 0a406546527bb84b5f03c8e1e936445b92e0919d
+      path: packages/url_launcher
+  device_info_plus_webos:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins
+      ref: 0a406546527bb84b5f03c8e1e936445b92e0919d
+      path: packages/device_info_plus
+  connectivity_plus_webos:
+    git:
+      url: https://github.com/lg-flutter-webos/plugins
+      ref: 0a406546527bb84b5f03c8e1e936445b92e0919d
+      path: packages/connectivity_plus
 
 dev_dependencies:
   archive: ^4.0.9

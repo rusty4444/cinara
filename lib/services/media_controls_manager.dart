@@ -25,7 +25,7 @@ class MediaControlsManager {
   // No os_media_controls implementation exists for Tizen; the TV remote's media
   // keys arrive as ordinary key events instead.
   Stream<MediaControlEvent> get controlEvents =>
-      kTizenBuild ? const Stream<MediaControlEvent>.empty() : OsMediaControls.controlEvents;
+      kLinuxTvBuild ? const Stream<MediaControlEvent>.empty() : OsMediaControls.controlEvents;
 
   /// Throttled playback state update (1 second interval, leading + trailing)
   late final Throttle _throttledUpdate;
@@ -64,7 +64,7 @@ class MediaControlsManager {
   /// shape (Plex's `/photo/:/transcode` proxy vs. Jellyfin's
   /// self-authenticated image URL).
   Future<void> updateMetadata({required MediaItem metadata, MediaServerClient? client, Duration? duration}) async {
-    if (kTizenBuild) return;
+    if (kLinuxTvBuild) return;
     if (_updatesSuspended) return;
     final generation = ++_metadataGeneration;
 
@@ -133,7 +133,7 @@ class MediaControlsManager {
     required double speed,
     bool force = false,
   }) async {
-    if (kTizenBuild) return;
+    if (kLinuxTvBuild) return;
     if (_updatesSuspended) return;
 
     final params = _PlaybackStateParams(isPlaying: isPlaying, position: position, speed: speed);
@@ -192,7 +192,7 @@ class MediaControlsManager {
     bool preferSkipOverTrackButtons = false,
     Duration? skipInterval,
   }) async {
-    if (kTizenBuild) return;
+    if (kLinuxTvBuild) return;
     if (_updatesSuspended) return;
 
     final isDarwin = defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS;
@@ -267,7 +267,7 @@ class MediaControlsManager {
   /// keeps audio alive with a `mediaPlayback` foreground service and shows a
   /// MediaStyle notification for the session. No-op on other platforms.
   Future<void> setBackgroundMode(bool enabled) async {
-    if (kTizenBuild) return;
+    if (kLinuxTvBuild) return;
     try {
       await OsMediaControls.setBackgroundMode(enabled);
       appLogger.d('Media controls background mode: $enabled');
@@ -280,7 +280,7 @@ class MediaControlsManager {
   ///
   /// Should be called when playback stops or screen is disposed.
   Future<void> clear() async {
-    if (kTizenBuild) return;
+    if (kLinuxTvBuild) return;
     _metadataGeneration++;
     try {
       await OsMediaControls.clear();

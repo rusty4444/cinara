@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'models.dart';
 import 'player/player.dart';
 import 'player/platform/player_tizen.dart';
+import 'player/platform/player_webos.dart';
 import 'player/video_rect_support.dart';
 import 'tizen_video_surface.dart';
+import 'webos_video_surface.dart';
 
 /// Video widget for displaying player output.
 ///
@@ -136,6 +138,9 @@ class _VideoState extends State<Video> {
     final player = widget.player;
     if (player is PlayerTizen) {
       return TizenVideoSurface(player: player);
+    }
+    if (player is PlayerWebos) {
+      return WebosVideoSurface(player: player);
     }
     if (widget.player is VideoRectSupport) {
       return LayoutBuilder(

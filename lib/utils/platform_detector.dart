@@ -1,4 +1,5 @@
 import 'tizen_build.dart';
+import 'webos_build.dart';
 import 'dart:io';
 import 'dart:math';
 
@@ -107,6 +108,10 @@ class TvDetectionService {
       // Tizen builds only target Samsung TVs (see tizen-manifest.xml profile).
       _detected = true;
       _detectionReasons = const ['tizen_build'];
+    } else if (kWebosBuild) {
+      // webOS builds only target LG TVs.
+      _detected = true;
+      _detectionReasons = const ['webos_build'];
     } else if (Platform.isIOS) {
       if (_tvosBuild) {
         _isAppleTV = true;
