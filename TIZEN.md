@@ -21,11 +21,8 @@ before distributing a build. This page covers the platform port; the [README](RE
   TV signed with a public Samsung certificate, even a plain H.264 MP4
   ([flutter-tizen/plugins#1206](https://github.com/flutter-tizen/plugins/issues/1206)). The native player has no such
   restriction and plays direct-play MKV and MP4, including HEVC and AC3.
-- **Codecs.** The player plays what the TV's hardware decoders support. Direct play of DTS, TrueHD or unusual containers
-  may fail. Cinara (like Plezy) decides direct play versus transcode as if mpv were playing, so if a file will not start, use the
-  quality menu to force a transcode.
-- **Transcoded streams are HLS.** Not yet verified with the native player under a public certificate. Direct play
-  works.
+- **Audio conversion.** Samsung TVs cannot decode DTS, TrueHD or FLAC in video files. Cinara automatically chooses a compatible same-language audio track when one exists; otherwise it asks the server to copy the video untouched and convert only the audio, preferring Dolby Digital so surround sound survives ARC/eARC. A track explicitly chosen by the viewer is converted rather than swapped.
+- **Transcoded streams are HLS.** The native player uses these for automatic audio-only conversion as well as quality-capped playback.
 - **Subtitles.** Embedded text tracks render as plain captions. Image subtitles (PGS, VobSub), ASS styling and
   external sidecar files are not supported yet. Ask the server to burn them in instead.
 - **mpv-only features**, such as shaders, audio passthrough settings, the mpv config screen, secondary subtitles and
