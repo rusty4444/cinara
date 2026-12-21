@@ -58,6 +58,7 @@ import '../widgets/optimized_media_image.dart';
 import '../utils/media_image_helper.dart';
 import '../utils/media_quality_labels.dart';
 import '../services/plex_client.dart';
+import '../services/plex_community_client.dart';
 import '../media/media_server_client.dart';
 import '../services/media_list_playback_launcher.dart';
 import '../utils/content_utils.dart';
@@ -312,6 +313,7 @@ class MediaDetailScreen extends StatefulWidget {
   final int? initialSeasonIndex;
   final String? initialSeasonId;
   final String? initialEpisodeId;
+  final PlexCommunityClient? communityClient;
 
   const MediaDetailScreen({
     super.key,
@@ -320,6 +322,7 @@ class MediaDetailScreen extends StatefulWidget {
     this.initialSeasonIndex,
     this.initialSeasonId,
     this.initialEpisodeId,
+    this.communityClient,
   });
 
   @override
@@ -390,8 +393,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   bool get _canUseDetail => mounted && !_isDeleted;
   List<MediaItem>? _extras;
 
-  /// Critic reviews (Plex only), shown after Cast. Empty hides the section.
+  /// Critic and Plex user reviews (Plex only), shown after Cast. Empty hides the section.
   List<MediaReview> _reviews = const [];
+  int _reviewsLoadGeneration = 0;
   List<MediaHub> _relatedHubs = [];
   List<GlobalKey<HubSectionState>> _relatedHubKeys = [];
   bool _hasLoadedExtras = false;
@@ -1011,6 +1015,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         if (_themeRequested) {
           unawaited(ThemeSongController.instance.setVolume(settings.read(SettingsService.themeSongVolume)));
         }
+      });
+      bindListenable(settings.listenable(SettingsService.showPlexUserReviews), () {
+        unawaited(_loadReviews());
       });
     }
     _scrollController = ScrollController();
@@ -2493,12 +2500,52 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     );
   }
 
-  /// Load critic reviews. Plex only; other servers have none to show.
+  /// Load critic and (when enabled) Plex community user reviews. Plex only;
+  /// other servers have none to show. Community failures fall back cleanly to
+  /// critic reviews alone.
   Future<void> _loadReviews() {
+    final generation = ++_reviewsLoadGeneration;
     return _loadSupplementalSection<List<MediaReview>>(
       resolveClient: () => getServerBoundMediaClient(context),
-      fetch: (client) async => client is PlexClient ? await client.fetchReviews(_metadata.id) : const <MediaReview>[],
-      apply: (reviews) => _reviews = reviews,
+      fetch: (client) async {
+        if (client is! PlexClient) return const <MediaReview>[];
+        final showUserReviews = SettingsService.instanceOrNull?.read(SettingsService.showPlexUserReviews) ?? true;
+        final discoverId = plexDiscoverIdFromGuid(_metadata.guid);
+        final accountToken = client.plexAccountToken;
+        final shouldFetchCommunity =
+            showUserReviews &&
+            !client.isOfflineMode &&
+            discoverId != null &&
+            accountToken != null &&
+            accountToken.isNotEmpty;
+
+        if (!shouldFetchCommunity) {
+          return await client.fetchReviews(_metadata.id);
+        }
+
+        final communityClient = widget.communityClient ?? const PlexCommunityClient();
+        final criticFuture = client.fetchReviews(_metadata.id);
+        final communityFuture = communityClient
+            .fetchReviews(metadataId: discoverId, accountToken: accountToken)
+            .catchError((Object e, StackTrace st) {
+              appLogger.d('Plex community reviews failed for $discoverId', error: e, stackTrace: st);
+              return PlexCommunityReviews.empty;
+            });
+
+        final (critics, community) = await (criticFuture, communityFuture).wait;
+        if (community.isEmpty) return critics;
+        return mergeDetailReviews(
+          selfReview: community.selfReview,
+          friends: community.friends,
+          top: community.top,
+          critics: critics,
+        );
+      },
+      apply: (reviews) {
+        if (generation == _reviewsLoadGeneration) {
+          _reviews = reviews;
+        }
+      },
       markLoaded: () {},
     );
   }

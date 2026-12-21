@@ -279,6 +279,8 @@ class Translations$settings$zh extends Translations$settings$en {
 	@override String get language => '语言';
 	@override String get theme => '主题';
 	@override String get appearance => '外观';
+	@override String get showPlexUserReviews => 'Show Plex user reviews';
+	@override String get showPlexUserReviewsDescription => 'Include community reviews from Plex users alongside critic reviews on detail pages.';
 	@override String get videoPlayback => '视频播放';
 	@override String get videoPlaybackDescription => '配置播放行为';
 	@override String get advanced => '高级';
@@ -1326,6 +1328,8 @@ class Translations$discover$zh extends Translations$discover$en {
 	@override String playEpisode({required Object season, required Object episode}) => 'S${season}E${episode}';
 	@override String get overview => '概述';
 	@override String get cast => '演员表';
+	@override String get reviewPlexUser => 'Plex user review';
+	@override String reviewStarRating({required Object rating}) => '${rating} out of 5 stars';
 	@override String get extras => '预告片与花絮';
 	@override String get studio => '制作公司';
 	@override String get rating => '年龄分级';
@@ -3550,6 +3554,8 @@ extension on TranslationsZh {
 			'settings.language' => '语言',
 			'settings.theme' => '主题',
 			'settings.appearance' => '外观',
+			'settings.showPlexUserReviews' => 'Show Plex user reviews',
+			'settings.showPlexUserReviewsDescription' => 'Include community reviews from Plex users alongside critic reviews on detail pages.',
 			'settings.videoPlayback' => '视频播放',
 			'settings.videoPlaybackDescription' => '配置播放行为',
 			'settings.advanced' => '高级',
@@ -3896,10 +3902,10 @@ extension on TranslationsZh {
 			'themeEditor.slots.bg' => '背景',
 			'themeEditor.slots.surface' => '表面',
 			'themeEditor.slots.outline' => '描边',
-			'themeEditor.slots.text' => '文字',
-			'themeEditor.slots.textMuted' => '次要文字',
 			_ => null,
 		} ?? switch (path) {
+			'themeEditor.slots.text' => '文字',
+			'themeEditor.slots.textMuted' => '次要文字',
 			'themeEditor.slots.accent' => '强调色',
 			'themeEditor.opacity' => '不透明度',
 			'themeEditor.hexHint' => '#RRGGBB 或 #AARRGGBB',
@@ -4410,10 +4416,10 @@ extension on TranslationsZh {
 			'profiles.pinExplain' => '切换用户资料时需要输入 4 位 PIN。',
 			'profiles.continueButton' => '继续',
 			'profiles.pinsDontMatch' => 'PIN 不匹配',
-			'profiles.tokenIdentityMismatch' => 'Plex 用户资料令牌解析到了非预期服务器',
-			'connections.sectionTitle' => '连接',
 			_ => null,
 		} ?? switch (path) {
+			'profiles.tokenIdentityMismatch' => 'Plex 用户资料令牌解析到了非预期服务器',
+			'connections.sectionTitle' => '连接',
 			'connections.addConnection' => '添加连接',
 			'connections.addConnectionSubtitleNoProfile' => '使用 Plex 登录，或连接 Jellyfin 或 Emby 服务器',
 			'connections.addConnectionSubtitleScoped' => ({required Object displayName}) => '添加到 ${displayName}：Plex、Jellyfin、Emby，或其他用户资料的连接',
@@ -4496,6 +4502,8 @@ extension on TranslationsZh {
 			'discover.playEpisode' => ({required Object season, required Object episode}) => 'S${season}E${episode}',
 			'discover.overview' => '概述',
 			'discover.cast' => '演员表',
+			'discover.reviewPlexUser' => 'Plex user review',
+			'discover.reviewStarRating' => ({required Object rating}) => '${rating} out of 5 stars',
 			'discover.extras' => '预告片与花絮',
 			'discover.studio' => '制作公司',
 			'discover.rating' => '年龄分级',
@@ -4922,12 +4930,12 @@ extension on TranslationsZh {
 			'liveTv.recordSettings.startEarly' => '提前开始（秒）',
 			'liveTv.recordSettings.endLate' => '延后结束（秒）',
 			'liveTv.recordSettings.newOnly' => '仅新剧集',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => '在任意频道录制',
 			'liveTv.recordSettings.anyTime' => '在任意时间录制',
 			'liveTv.recordSettings.skipInLibrary' => '跳过媒体库中已有的剧集',
 			'liveTv.recordSettings.keepUpTo' => '保留的剧集数',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.keepUpToHint' => '0 表示保留全部剧集',
 			'liveTv.startingInMinutes' => ({required Object minutes}) => '${minutes} 分钟后开始',
 			'liveTv.dayAtTime' => ({required Object day, required Object time}) => '${day} ${time}',
@@ -5436,12 +5444,12 @@ extension on TranslationsZh {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android 硬件',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA 硬件',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm 硬件',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek 硬件',
 			'performanceOverlay.decoderExynosHw' => 'Exynos 硬件',
 			'performanceOverlay.decoderSoftware' => '软件',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderHardware' => '硬件',
 			'performanceOverlay.tunnelingActive' => '已启用',
 			'performanceOverlay.dvRpuFailed' => ({required Object converted, required Object failures}) => '${converted}（${failures} 个失败）',

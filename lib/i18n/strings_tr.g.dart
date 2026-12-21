@@ -279,6 +279,8 @@ class _Translations$settings$tr extends Translations$settings$en {
 	@override String get language => 'Dil';
 	@override String get theme => 'Tema';
 	@override String get appearance => 'Görünüm';
+	@override String get showPlexUserReviews => 'Show Plex user reviews';
+	@override String get showPlexUserReviewsDescription => 'Include community reviews from Plex users alongside critic reviews on detail pages.';
 	@override String get videoPlayback => 'Video Oynatma';
 	@override String get videoPlaybackDescription => 'Oynatma davranışını yapılandırın';
 	@override String get advanced => 'Gelişmiş';
@@ -1330,6 +1332,8 @@ class _Translations$discover$tr extends Translations$discover$en {
 	@override String playEpisode({required Object season, required Object episode}) => 'S${season}B${episode}';
 	@override String get overview => 'Genel Bakış';
 	@override String get cast => 'Oyuncular';
+	@override String get reviewPlexUser => 'Plex user review';
+	@override String reviewStarRating({required Object rating}) => '${rating} out of 5 stars';
 	@override String get extras => 'Fragmanlar ve Ekstralar';
 	@override String get studio => 'Stüdyo';
 	@override String get rating => 'Derecelendirme';
@@ -3562,6 +3566,8 @@ extension on TranslationsTr {
 			'settings.language' => 'Dil',
 			'settings.theme' => 'Tema',
 			'settings.appearance' => 'Görünüm',
+			'settings.showPlexUserReviews' => 'Show Plex user reviews',
+			'settings.showPlexUserReviewsDescription' => 'Include community reviews from Plex users alongside critic reviews on detail pages.',
 			'settings.videoPlayback' => 'Video Oynatma',
 			'settings.videoPlaybackDescription' => 'Oynatma davranışını yapılandırın',
 			'settings.advanced' => 'Gelişmiş',
@@ -3908,10 +3914,10 @@ extension on TranslationsTr {
 			'themeEditor.slots.bg' => 'Arka plan',
 			'themeEditor.slots.surface' => 'Yüzey',
 			'themeEditor.slots.outline' => 'Kenarlık',
-			'themeEditor.slots.text' => 'Metin',
-			'themeEditor.slots.textMuted' => 'İkincil metin',
 			_ => null,
 		} ?? switch (path) {
+			'themeEditor.slots.text' => 'Metin',
+			'themeEditor.slots.textMuted' => 'İkincil metin',
 			'themeEditor.slots.accent' => 'Vurgu',
 			'themeEditor.opacity' => 'Opaklık',
 			'themeEditor.hexHint' => '#RRGGBB veya #AARRGGBB',
@@ -4422,10 +4428,10 @@ extension on TranslationsTr {
 			'profiles.pinExplain' => 'Profiller arasında geçiş yapmak için 4 haneli PIN gereklidir.',
 			'profiles.continueButton' => 'Devam Et',
 			'profiles.pinsDontMatch' => 'PIN\'ler eşleşmiyor',
-			'profiles.tokenIdentityMismatch' => 'Plex profil belirtecinin beklenmeyen bir sunucuya ait olduğu belirlendi',
-			'connections.sectionTitle' => 'Bağlantılar',
 			_ => null,
 		} ?? switch (path) {
+			'profiles.tokenIdentityMismatch' => 'Plex profil belirtecinin beklenmeyen bir sunucuya ait olduğu belirlendi',
+			'connections.sectionTitle' => 'Bağlantılar',
 			'connections.addConnection' => 'Bağlantı ekle',
 			'connections.addConnectionSubtitleNoProfile' => 'Plex ile giriş yapın veya bir Jellyfin ya da Emby sunucusu bağlayın',
 			'connections.addConnectionSubtitleScoped' => ({required Object displayName}) => '${displayName} profiline ekle: Plex, Jellyfin, Emby veya başka bir profil bağlantısı',
@@ -4508,6 +4514,8 @@ extension on TranslationsTr {
 			'discover.playEpisode' => ({required Object season, required Object episode}) => 'S${season}B${episode}',
 			'discover.overview' => 'Genel Bakış',
 			'discover.cast' => 'Oyuncular',
+			'discover.reviewPlexUser' => 'Plex user review',
+			'discover.reviewStarRating' => ({required Object rating}) => '${rating} out of 5 stars',
 			'discover.extras' => 'Fragmanlar ve Ekstralar',
 			'discover.studio' => 'Stüdyo',
 			'discover.rating' => 'Derecelendirme',
@@ -4934,12 +4942,12 @@ extension on TranslationsTr {
 			'liveTv.recordSettings.startEarly' => 'Erken başlat (saniye)',
 			'liveTv.recordSettings.endLate' => 'Geç bitir (saniye)',
 			'liveTv.recordSettings.newOnly' => 'Yalnızca yeni bölümler',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Herhangi bir kanalda kaydet',
 			'liveTv.recordSettings.anyTime' => 'Herhangi bir saatte kaydet',
 			'liveTv.recordSettings.skipInLibrary' => 'Kitaplıkta zaten bulunan bölümleri atla',
 			'liveTv.recordSettings.keepUpTo' => 'Saklanacak bölüm sayısı',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.keepUpToHint' => '0 tüm bölümleri saklar',
 			'liveTv.startingInMinutes' => ({required Object minutes}) => '${minutes} dk içinde başlıyor',
 			'liveTv.dayAtTime' => ({required Object day, required Object time}) => '${day} saat ${time}',
@@ -5448,12 +5456,12 @@ extension on TranslationsTr {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android Donanım',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA Donanım',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm Donanım',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek Donanım',
 			'performanceOverlay.decoderExynosHw' => 'Exynos Donanım',
 			'performanceOverlay.decoderSoftware' => 'Yazılım',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderHardware' => 'Donanım',
 			'performanceOverlay.tunnelingActive' => 'Etkin',
 			'performanceOverlay.dvRpuFailed' => ({required Object converted, required Object failures}) => '${converted} (${failures} başarısız)',

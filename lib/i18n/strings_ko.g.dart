@@ -279,6 +279,8 @@ class _Translations$settings$ko extends Translations$settings$en {
 	@override String get language => '언어';
 	@override String get theme => '테마';
 	@override String get appearance => '디자인';
+	@override String get showPlexUserReviews => 'Show Plex user reviews';
+	@override String get showPlexUserReviewsDescription => 'Include community reviews from Plex users alongside critic reviews on detail pages.';
 	@override String get videoPlayback => '비디오 재생';
 	@override String get videoPlaybackDescription => '재생 동작 설정';
 	@override String get advanced => '고급';
@@ -1326,6 +1328,8 @@ class _Translations$discover$ko extends Translations$discover$en {
 	@override String playEpisode({required Object season, required Object episode}) => 'S${season}E${episode}';
 	@override String get overview => '개요';
 	@override String get cast => '출연진';
+	@override String get reviewPlexUser => 'Plex user review';
+	@override String reviewStarRating({required Object rating}) => '${rating} out of 5 stars';
 	@override String get extras => '예고편 및 부가영상';
 	@override String get studio => '제작사';
 	@override String get rating => '연령 등급';
@@ -3550,6 +3554,8 @@ extension on TranslationsKo {
 			'settings.language' => '언어',
 			'settings.theme' => '테마',
 			'settings.appearance' => '디자인',
+			'settings.showPlexUserReviews' => 'Show Plex user reviews',
+			'settings.showPlexUserReviewsDescription' => 'Include community reviews from Plex users alongside critic reviews on detail pages.',
 			'settings.videoPlayback' => '비디오 재생',
 			'settings.videoPlaybackDescription' => '재생 동작 설정',
 			'settings.advanced' => '고급',
@@ -3896,10 +3902,10 @@ extension on TranslationsKo {
 			'themeEditor.slots.bg' => '배경',
 			'themeEditor.slots.surface' => '표면',
 			'themeEditor.slots.outline' => '윤곽선',
-			'themeEditor.slots.text' => '텍스트',
-			'themeEditor.slots.textMuted' => '보조 텍스트',
 			_ => null,
 		} ?? switch (path) {
+			'themeEditor.slots.text' => '텍스트',
+			'themeEditor.slots.textMuted' => '보조 텍스트',
 			'themeEditor.slots.accent' => '강조색',
 			'themeEditor.opacity' => '불투명도',
 			'themeEditor.hexHint' => '#RRGGBB 또는 #AARRGGBB',
@@ -4410,10 +4416,10 @@ extension on TranslationsKo {
 			'profiles.pinExplain' => '프로필 전환에는 4자리 PIN이 필요합니다.',
 			'profiles.continueButton' => '계속',
 			'profiles.pinsDontMatch' => 'PIN이 일치하지 않습니다',
-			'profiles.tokenIdentityMismatch' => 'Plex 프로필 토큰이 예상과 다른 서버로 확인되었습니다',
-			'connections.sectionTitle' => '연결',
 			_ => null,
 		} ?? switch (path) {
+			'profiles.tokenIdentityMismatch' => 'Plex 프로필 토큰이 예상과 다른 서버로 확인되었습니다',
+			'connections.sectionTitle' => '연결',
 			'connections.addConnection' => '연결 추가',
 			'connections.addConnectionSubtitleNoProfile' => 'Plex로 로그인하거나 Jellyfin 또는 Emby 서버에 연결',
 			'connections.addConnectionSubtitleScoped' => ({required Object displayName}) => '${displayName}에 추가: Plex, Jellyfin, Emby 또는 다른 프로필 연결',
@@ -4496,6 +4502,8 @@ extension on TranslationsKo {
 			'discover.playEpisode' => ({required Object season, required Object episode}) => 'S${season}E${episode}',
 			'discover.overview' => '개요',
 			'discover.cast' => '출연진',
+			'discover.reviewPlexUser' => 'Plex user review',
+			'discover.reviewStarRating' => ({required Object rating}) => '${rating} out of 5 stars',
 			'discover.extras' => '예고편 및 부가영상',
 			'discover.studio' => '제작사',
 			'discover.rating' => '연령 등급',
@@ -4922,12 +4930,12 @@ extension on TranslationsKo {
 			'liveTv.recordSettings.startEarly' => '일찍 시작 (초)',
 			'liveTv.recordSettings.endLate' => '늦게 종료 (초)',
 			'liveTv.recordSettings.newOnly' => '새 에피소드만',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => '모든 채널에서 녹화',
 			'liveTv.recordSettings.anyTime' => '모든 시간대에 녹화',
 			'liveTv.recordSettings.skipInLibrary' => '라이브러리에 이미 있는 에피소드 건너뛰기',
 			'liveTv.recordSettings.keepUpTo' => '보관할 에피소드 수',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.keepUpToHint' => '0이면 모든 에피소드 보관',
 			'liveTv.startingInMinutes' => ({required Object minutes}) => '${minutes}분 후 시작',
 			'liveTv.dayAtTime' => ({required Object day, required Object time}) => '${day} ${time}',
@@ -5436,12 +5444,12 @@ extension on TranslationsKo {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',
 			'performanceOverlay.decoderSoftware' => '소프트웨어',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderHardware' => '하드웨어',
 			'performanceOverlay.tunnelingActive' => '활성',
 			'performanceOverlay.dvRpuFailed' => ({required Object converted, required Object failures}) => '${converted} (${failures}개 실패)',

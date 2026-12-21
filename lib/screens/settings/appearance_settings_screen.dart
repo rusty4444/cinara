@@ -211,6 +211,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
                 subtitle: t.settings.themeSongsEnabledDescription,
               ),
               if (themeSongsEnabled) _themeSongVolumeSelector(),
+              SettingSwitchTile(
+                pref: SettingsService.showPlexUserReviews,
+                icon: Symbols.rate_review_rounded,
+                title: t.settings.showPlexUserReviews,
+                subtitle: t.settings.showPlexUserReviewsDescription,
+              ),
             ],
           ),
         ),

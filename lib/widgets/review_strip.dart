@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../focus/card_focus_scope.dart';
 import '../focus/dpad_navigator.dart';
@@ -8,7 +9,11 @@ import '../i18n/strings.g.dart';
 import '../media/media_review.dart';
 import '../theme/mono_tokens.dart';
 import '../utils/dialogs.dart';
+import '../utils/formatters.dart';
+import '../utils/initials_palette.dart';
+import '../utils/media_image_helper.dart';
 import '../utils/scroll_utils.dart';
+import 'app_icon.dart';
 import 'dialog_action_button.dart';
 import 'focus_builders.dart';
 import 'horizontal_scroll_with_arrows.dart';
@@ -39,8 +44,99 @@ class ReviewVerdictIcon extends StatelessWidget {
   }
 }
 
-/// The inside of a review card: verdict and critic on top, the quote below.
-/// Sized by its parent; the quote fills the remaining height.
+/// Five-star rating row with half-star precision for Plex user reviews.
+class ReviewStarRating extends StatelessWidget {
+  final double rating;
+  final double size;
+
+  const ReviewStarRating({super.key, required this.rating, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final mono = tokens(context);
+    final clamped = rating.clamp(0.0, 5.0).toDouble();
+    final halfSteps = (clamped * 2).round();
+    final emptyColor = mono.textMuted.withValues(alpha: 0.38);
+
+    return Semantics(
+      label: t.discover.reviewStarRating(rating: formatRating(clamped)),
+      child: ExcludeSemantics(
+        child: Row(
+          key: const ValueKey('review-star-rating'),
+          mainAxisSize: .min,
+          children: List.generate(5, (i) {
+            final threshold = (i + 1) * 2;
+            final filled = halfSteps >= threshold;
+            final half = halfSteps == threshold - 1;
+            return AppIcon(
+              half ? Symbols.star_half_rounded : Symbols.star_rounded,
+              fill: filled || half ? 1 : 0,
+              color: filled || half ? Colors.amber : emptyColor,
+              size: size,
+            );
+          }),
+        ),
+      ),
+    );
+  }
+}
+
+/// Circular avatar for a Plex user review, falling back to a coloured initial
+/// circle when [avatarUrl] is absent or fails to load.
+class _ReviewUserAvatar extends StatelessWidget {
+  final String name;
+  final String? avatarUrl;
+  final double size;
+
+  const _ReviewUserAvatar({required this.name, required this.avatarUrl, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final memCacheSize = (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(1, 512);
+    final url = avatarUrl;
+
+    Widget fallback() => Container(
+      key: const ValueKey('review-user-avatar-fallback'),
+      color: colorForName(name, theme),
+      alignment: .center,
+      child: Text(
+        initialOf(name),
+        style: TextStyle(color: Colors.white, fontSize: size * 0.44, fontWeight: .w600, height: 1.0),
+      ),
+    );
+
+    final Widget content;
+    if (url != null && url.isNotEmpty) {
+      content = Image(
+        image: MediaImageHelper.serverArtworkProvider(imageUrl: url, memWidth: memCacheSize, memHeight: memCacheSize),
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => fallback(),
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded || frame != null) return child;
+          return fallback();
+        },
+      );
+    } else {
+      content = fallback();
+    }
+
+    return Semantics(
+      label: t.discover.reviewPlexUser,
+      image: true,
+      child: ExcludeSemantics(
+        child: ClipOval(
+          key: const ValueKey('review-user-avatar'),
+          child: SizedBox(width: size, height: size, child: content),
+        ),
+      ),
+    );
+  }
+}
+
+/// The inside of a review card: verdict/critic or Plex user avatar/stars on
+/// top, the review text below. Sized by its parent; the text fills the
+/// remaining height.
 class ReviewCardContent extends StatelessWidget {
   final MediaReview review;
   final double scale;
@@ -50,41 +146,12 @@ class ReviewCardContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mono = tokens(context);
-    final iconSize = 18 * scale;
     return Padding(
       padding: EdgeInsets.all(12 * scale),
       child: Column(
         crossAxisAlignment: .start,
         children: [
-          Row(
-            children: [
-              if (review.verdict != .unknown) ...[
-                ReviewVerdictIcon(verdict: review.verdict, size: iconSize),
-                SizedBox(width: 8 * scale),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: .start,
-                  mainAxisSize: .min,
-                  children: [
-                    Text(
-                      review.reviewer,
-                      maxLines: 1,
-                      overflow: .ellipsis,
-                      style: TextStyle(color: mono.text, fontSize: 13 * scale, height: 1.15, fontWeight: .w700),
-                    ),
-                    if (review.source != null)
-                      Text(
-                        review.source!,
-                        maxLines: 1,
-                        overflow: .ellipsis,
-                        style: TextStyle(color: mono.textMuted, fontSize: 11 * scale, height: 1.15),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          review.isPlexUser ? _buildPlexUserHeader(mono) : _buildCriticHeader(mono),
           SizedBox(height: 8 * scale),
           Expanded(
             child: LayoutBuilder(
@@ -98,6 +165,90 @@ class ReviewCardContent extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildCriticHeader(MonoTokens mono) {
+    final iconSize = 18 * scale;
+    return Row(
+      children: [
+        if (review.verdict != .unknown) ...[
+          ReviewVerdictIcon(verdict: review.verdict, size: iconSize),
+          SizedBox(width: 8 * scale),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: .start,
+            mainAxisSize: .min,
+            children: [
+              Text(
+                review.reviewer,
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: TextStyle(color: mono.text, fontSize: 13 * scale, height: 1.15, fontWeight: .w700),
+              ),
+              if (review.source != null)
+                Text(
+                  review.source!,
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                  style: TextStyle(color: mono.textMuted, fontSize: 11 * scale, height: 1.15),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPlexUserHeader(MonoTokens mono) {
+    final avatarSize = 28 * scale;
+    final dateText = review.date != null ? formatAbbreviatedDateTime(review.date!) : null;
+    final hasSubline = review.starRating != null || dateText != null;
+
+    return Row(
+      children: [
+        _ReviewUserAvatar(name: review.reviewer, avatarUrl: review.avatarUrl, size: avatarSize),
+        SizedBox(width: 8 * scale),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: .start,
+            mainAxisSize: .min,
+            children: [
+              Text(
+                review.reviewer,
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: TextStyle(color: mono.text, fontSize: 13 * scale, height: 1.15, fontWeight: .w700),
+              ),
+              SizedBox(height: 2 * scale),
+              if (hasSubline)
+                Row(
+                  children: [
+                    if (review.starRating != null) ReviewStarRating(rating: review.starRating!, size: 12 * scale),
+                    if (review.starRating != null && dateText != null) SizedBox(width: 6 * scale),
+                    if (dateText != null)
+                      Flexible(
+                        child: Text(
+                          dateText,
+                          maxLines: 1,
+                          overflow: .ellipsis,
+                          style: TextStyle(color: mono.textMuted, fontSize: 11 * scale, height: 1.15),
+                        ),
+                      ),
+                  ],
+                )
+              else
+                Text(
+                  t.discover.reviewPlexUser,
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                  style: TextStyle(color: mono.textMuted, fontSize: 11 * scale, height: 1.15),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -136,24 +287,7 @@ Future<void> showReviewDialog(BuildContext context, MediaReview review) {
   return showScopedDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Row(
-        children: [
-          if (review.verdict != .unknown) ...[
-            ReviewVerdictIcon(verdict: review.verdict, size: 24),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: .start,
-              mainAxisSize: .min,
-              children: [
-                Text(review.reviewer),
-                if (review.source != null) Text(review.source!, style: Theme.of(ctx).textTheme.bodyMedium),
-              ],
-            ),
-          ),
-        ],
-      ),
+      title: review.isPlexUser ? _buildPlexUserDialogTitle(ctx, review) : _buildCriticDialogTitle(ctx, review),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(child: Text(review.text, style: Theme.of(ctx).textTheme.bodyLarge)),
@@ -167,6 +301,61 @@ Future<void> showReviewDialog(BuildContext context, MediaReview review) {
         ),
       ],
     ),
+  );
+}
+
+Widget _buildCriticDialogTitle(BuildContext ctx, MediaReview review) {
+  return Row(
+    children: [
+      if (review.verdict != .unknown) ...[
+        ReviewVerdictIcon(verdict: review.verdict, size: 24),
+        const SizedBox(width: 12),
+      ],
+      Expanded(
+        child: Column(
+          crossAxisAlignment: .start,
+          mainAxisSize: .min,
+          children: [
+            Text(review.reviewer),
+            if (review.source != null) Text(review.source!, style: Theme.of(ctx).textTheme.bodyMedium),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+Widget _buildPlexUserDialogTitle(BuildContext ctx, MediaReview review) {
+  final dateText = review.date != null ? formatAbbreviatedDateTime(review.date!) : null;
+  final mutedStyle = Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: tokens(ctx).textMuted);
+
+  return Row(
+    children: [
+      _ReviewUserAvatar(name: review.reviewer, avatarUrl: review.avatarUrl, size: 36),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: .start,
+          mainAxisSize: .min,
+          children: [
+            Text(review.reviewer),
+            if (review.starRating != null || dateText != null) ...[
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (review.starRating != null) ReviewStarRating(rating: review.starRating!, size: 16),
+                  if (dateText != null) Text(dateText, style: mutedStyle),
+                ],
+              ),
+            ] else
+              Text(t.discover.reviewPlexUser, style: mutedStyle),
+          ],
+        ),
+      ),
+    ],
   );
 }
 

@@ -279,6 +279,8 @@ class Translations$settings$pt extends Translations$settings$en {
 	@override String get language => 'Idioma';
 	@override String get theme => 'Tema';
 	@override String get appearance => 'Aparência';
+	@override String get showPlexUserReviews => 'Show Plex user reviews';
+	@override String get showPlexUserReviewsDescription => 'Include community reviews from Plex users alongside critic reviews on detail pages.';
 	@override String get videoPlayback => 'Reprodução de Vídeo';
 	@override String get videoPlaybackDescription => 'Configurar comportamento de reprodução';
 	@override String get advanced => 'Avançado';
@@ -1330,6 +1332,8 @@ class Translations$discover$pt extends Translations$discover$en {
 	@override String playEpisode({required Object season, required Object episode}) => 'S${season}E${episode}';
 	@override String get overview => 'Sinopse';
 	@override String get cast => 'Elenco';
+	@override String get reviewPlexUser => 'Plex user review';
+	@override String reviewStarRating({required Object rating}) => '${rating} out of 5 stars';
 	@override String get extras => 'Trailers e extras';
 	@override String get studio => 'Estúdio';
 	@override String get rating => 'Avaliação';
@@ -3562,6 +3566,8 @@ extension on TranslationsPt {
 			'settings.language' => 'Idioma',
 			'settings.theme' => 'Tema',
 			'settings.appearance' => 'Aparência',
+			'settings.showPlexUserReviews' => 'Show Plex user reviews',
+			'settings.showPlexUserReviewsDescription' => 'Include community reviews from Plex users alongside critic reviews on detail pages.',
 			'settings.videoPlayback' => 'Reprodução de Vídeo',
 			'settings.videoPlaybackDescription' => 'Configurar comportamento de reprodução',
 			'settings.advanced' => 'Avançado',
@@ -3908,10 +3914,10 @@ extension on TranslationsPt {
 			'themeEditor.slots.bg' => 'Fundo',
 			'themeEditor.slots.surface' => 'Superfície',
 			'themeEditor.slots.outline' => 'Contorno',
-			'themeEditor.slots.text' => 'Texto',
-			'themeEditor.slots.textMuted' => 'Texto secundário',
 			_ => null,
 		} ?? switch (path) {
+			'themeEditor.slots.text' => 'Texto',
+			'themeEditor.slots.textMuted' => 'Texto secundário',
 			'themeEditor.slots.accent' => 'Destaque',
 			'themeEditor.opacity' => 'Opacidade',
 			'themeEditor.hexHint' => '#RRGGBB ou #AARRGGBB',
@@ -4422,10 +4428,10 @@ extension on TranslationsPt {
 			'profiles.pinExplain' => 'PIN de 4 dígitos necessário para trocar perfis.',
 			'profiles.continueButton' => 'Continuar',
 			'profiles.pinsDontMatch' => 'Os PINs não correspondem',
-			'profiles.tokenIdentityMismatch' => 'O token do perfil do Plex foi associado a um servidor inesperado',
-			'connections.sectionTitle' => 'Conexões',
 			_ => null,
 		} ?? switch (path) {
+			'profiles.tokenIdentityMismatch' => 'O token do perfil do Plex foi associado a um servidor inesperado',
+			'connections.sectionTitle' => 'Conexões',
 			'connections.addConnection' => 'Adicionar conexão',
 			'connections.addConnectionSubtitleNoProfile' => 'Entre com Plex ou conecte um servidor Jellyfin ou Emby',
 			'connections.addConnectionSubtitleScoped' => ({required Object displayName}) => 'Adicionar a ${displayName}: Plex, Jellyfin, Emby ou outra conexão de perfil',
@@ -4508,6 +4514,8 @@ extension on TranslationsPt {
 			'discover.playEpisode' => ({required Object season, required Object episode}) => 'S${season}E${episode}',
 			'discover.overview' => 'Sinopse',
 			'discover.cast' => 'Elenco',
+			'discover.reviewPlexUser' => 'Plex user review',
+			'discover.reviewStarRating' => ({required Object rating}) => '${rating} out of 5 stars',
 			'discover.extras' => 'Trailers e extras',
 			'discover.studio' => 'Estúdio',
 			'discover.rating' => 'Avaliação',
@@ -4934,12 +4942,12 @@ extension on TranslationsPt {
 			'liveTv.recordSettings.startEarly' => 'Começar antes (segundos)',
 			'liveTv.recordSettings.endLate' => 'Terminar depois (segundos)',
 			'liveTv.recordSettings.newOnly' => 'Apenas episódios novos',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Gravar em qualquer canal',
 			'liveTv.recordSettings.anyTime' => 'Gravar a qualquer hora',
 			'liveTv.recordSettings.skipInLibrary' => 'Ignorar episódios que já estão na biblioteca',
 			'liveTv.recordSettings.keepUpTo' => 'Episódios a manter',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.keepUpToHint' => '0 mantém todos os episódios',
 			'liveTv.startingInMinutes' => ({required Object minutes}) => 'Começa em ${minutes} min',
 			'liveTv.dayAtTime' => ({required Object day, required Object time}) => '${day} às ${time}',
@@ -5448,12 +5456,12 @@ extension on TranslationsPt {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',
 			'performanceOverlay.decoderSoftware' => 'Software',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderHardware' => 'Hardware',
 			'performanceOverlay.tunnelingActive' => 'Ativo',
 			'performanceOverlay.dvRpuFailed' => ({required Object converted, required Object failures}) => '${converted} (${failures} com falha)',

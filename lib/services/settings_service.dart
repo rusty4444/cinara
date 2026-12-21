@@ -684,6 +684,7 @@ class SettingsService extends BaseSharedPreferencesService {
   static const seekTimeLarge = IntPref('seek_time_large', defaultValue: 30);
   static const rewindOnResume = IntPref('rewind_on_resume');
   static const themeSongsEnabled = BoolPref('theme_songs_enabled');
+  static const showPlexUserReviews = BoolPref('show_plex_user_reviews', defaultValue: true);
   static final themeSongVolume = DoublePref(
     'theme_song_volume',
     defaultValue: 30.0,
@@ -1680,6 +1681,7 @@ class SettingsService extends BaseSharedPreferencesService {
     showHeroSection,
     themeSongsEnabled,
     themeSongVolume,
+    showPlexUserReviews,
     sleepTimerDuration,
     audioSyncOffset,
     subtitleSyncOffset,

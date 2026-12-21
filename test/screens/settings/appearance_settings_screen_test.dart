@@ -137,4 +137,32 @@ void main() {
     expect(find.text(t.settings.themeSongVolume), findsOneWidget);
     expect(find.text('30%'), findsOneWidget);
   });
+
+  testWidgets('Plex user reviews toggle defaults on and persists when toggled off', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 3000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final supporter = SupporterService.forTesting(availability: SupporterAvailability.hidden);
+    addTearDown(supporter.dispose);
+    final theme = ThemeProvider(supporter: supporter);
+    addTearDown(theme.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ThemeProvider>.value(
+        value: theme,
+        child: MaterialApp(theme: theme.darkTheme, home: const AppearanceSettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(SettingsService.instance.read(SettingsService.showPlexUserReviews), isTrue);
+
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text(t.settings.showPlexUserReviews), 500, scrollable: scrollable);
+    await tester.tap(find.text(t.settings.showPlexUserReviews));
+    await tester.pumpAndSettle();
+
+    expect(SettingsService.instance.read(SettingsService.showPlexUserReviews), isFalse);
+  });
 }

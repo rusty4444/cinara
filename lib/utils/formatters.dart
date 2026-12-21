@@ -212,3 +212,15 @@ String formatAbbreviatedDate(String dateString) {
     return dateString;
   }
 }
+
+/// Formats a [DateTime] using the locale's abbreviated month/day/year format
+/// (e.g. "Apr 7, 2025"), falling back to the default `yMMMd` symbols if locale
+/// date formatting has not been initialized.
+String formatAbbreviatedDateTime(DateTime date) {
+  final local = date.toLocal();
+  try {
+    return DateFormat.yMMMd(LocaleSettings.currentLocale.intlLocaleName).format(local);
+  } catch (_) {
+    return DateFormat.yMMMd().format(local);
+  }
+}

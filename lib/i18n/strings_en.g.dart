@@ -548,6 +548,12 @@ class Translations$settings$en {
 	/// en: 'Theme Song Volume'
 	String get themeSongVolume => 'Theme Song Volume';
 
+	/// en: 'Show Plex user reviews'
+	String get showPlexUserReviews => 'Show Plex user reviews';
+
+	/// en: 'Include community reviews from Plex users alongside critic reviews on detail pages.'
+	String get showPlexUserReviewsDescription => 'Include community reviews from Plex users alongside critic reviews on detail pages.';
+
 	/// en: 'Video Playback'
 	String get videoPlayback => 'Video Playback';
 
@@ -3606,6 +3612,12 @@ class Translations$discover$en {
 
 	/// en: 'Rotten'
 	String get reviewRotten => 'Rotten';
+
+	/// en: 'Plex user review'
+	String get reviewPlexUser => 'Plex user review';
+
+	/// en: '${rating} out of 5 stars'
+	String reviewStarRating({required Object rating}) => '${rating} out of 5 stars';
 
 	/// en: 'Trailers & Extras'
 	String get extras => 'Trailers & Extras';
@@ -8776,6 +8788,8 @@ extension on Translations {
 			'settings.themeSongsEnabled' => 'Play Theme Songs',
 			'settings.themeSongsEnabledDescription' => 'Play available theme songs while viewing media details.',
 			'settings.themeSongVolume' => 'Theme Song Volume',
+			'settings.showPlexUserReviews' => 'Show Plex user reviews',
+			'settings.showPlexUserReviewsDescription' => 'Include community reviews from Plex users alongside critic reviews on detail pages.',
 			'settings.videoPlayback' => 'Video Playback',
 			'settings.videoPlaybackDescription' => 'Configure playback behavior',
 			'settings.advanced' => 'Advanced',
@@ -9109,10 +9123,10 @@ extension on Translations {
 			'settings.showLibrariesInlineDescription' => 'List each library in the sidebar instead of under a Libraries heading',
 			'settings.liveTvDefaultFavorites' => 'Default to Favorite Channels',
 			'settings.liveTvDefaultFavoritesDescription' => 'Show only favorite channels when opening Live TV',
-			'settings.liveTvColourCodeGuide' => 'Colour-code the guide',
-			'settings.liveTvColourCodeGuideDescription' => 'Tint programmes by category: movies, sport, news and kids',
 			_ => null,
 		} ?? switch (path) {
+			'settings.liveTvColourCodeGuide' => 'Colour-code the guide',
+			'settings.liveTvColourCodeGuideDescription' => 'Tint programmes by category: movies, sport, news and kids',
 			'settings.cinemaExtras' => 'Cinema extras',
 			'settings.plexPlayPrerolls' => 'Play prerolls before movies',
 			'settings.plexPlayPrerollsDescription' => 'Play the preroll video configured on your Plex server before a movie starts. Plex servers only',
@@ -9623,10 +9637,10 @@ extension on Translations {
 			'subtitlingStyling.positionTop' => 'Top',
 			'subtitlingStyling.positionBottom' => 'Bottom',
 			'subtitlingStyling.useMargins' => 'Use margins',
-			'subtitlingStyling.useMarginsDescription' => 'Allow text subtitles in the space outside the video. Styled subtitles may keep their original placement.',
-			'subtitlingStyling.anchorToScreen' => 'Anchor to Screen',
 			_ => null,
 		} ?? switch (path) {
+			'subtitlingStyling.useMarginsDescription' => 'Allow text subtitles in the space outside the video. Styled subtitles may keep their original placement.',
+			'subtitlingStyling.anchorToScreen' => 'Anchor to Screen',
 			'subtitlingStyling.anchorToScreenDescription' => 'Show text subtitles in the black bars below widescreen video',
 			'subtitlingStyling.bold' => 'Bold',
 			'subtitlingStyling.italic' => 'Italic',
@@ -9810,6 +9824,8 @@ extension on Translations {
 			'discover.reviews' => 'Reviews',
 			'discover.reviewFresh' => 'Fresh',
 			'discover.reviewRotten' => 'Rotten',
+			'discover.reviewPlexUser' => 'Plex user review',
+			'discover.reviewStarRating' => ({required Object rating}) => '${rating} out of 5 stars',
 			'discover.extras' => 'Trailers & Extras',
 			'discover.studio' => 'Studio',
 			'discover.rating' => 'Rating',
@@ -10135,12 +10151,12 @@ extension on Translations {
 			'explore.detail.country' => 'Country',
 			'explore.detail.language' => 'Language',
 			'explore.detail.released' => 'Released',
+			_ => null,
+		} ?? switch (path) {
 			'explore.detail.physicalRelease' => 'On disc',
 			'explore.detail.ended' => 'Ended',
 			'explore.detail.addedOn' => ({required Object date}) => 'Added ${date}',
 			'explore.detail.yourRating' => 'Your rating',
-			_ => null,
-		} ?? switch (path) {
 			'explore.detail.budget' => 'Budget',
 			'explore.detail.revenue' => 'Box office',
 			'explore.detail.contentAdvisory' => 'Age guidance',
@@ -10649,12 +10665,12 @@ extension on Translations {
 			'companionRemote.session.serverStoppedDescription' => 'Start the server to allow mobile devices to connect',
 			'companionRemote.session.usePhoneToControl' => 'Use your mobile device to control this app',
 			'companionRemote.session.startServer' => 'Start Server',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.stopServer' => 'Stop Server',
 			'companionRemote.session.minimize' => 'Minimize',
 			'companionRemote.session.manualAddressHint' => 'Manual connection address:',
 			'companionRemote.pairing.discoveryDescription' => 'Cinara devices with the same Plex account appear here',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.pairing.hostAddressHint' => '192.168.1.100:48632',
 			'companionRemote.pairing.connecting' => 'Connecting...',
 			'companionRemote.pairing.searchingForDevices' => 'Looking for devices...',

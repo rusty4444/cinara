@@ -517,7 +517,9 @@
     "playerScopeGlobal": "Em todo o lado",
     "playerScopeLibrary": "Por biblioteca",
     "playerScopeTitle": "Por série ou filme",
-    "exportDialogTitle": "Exportar definições do Cinara"
+    "exportDialogTitle": "Exportar definições do Cinara",
+    "showPlexUserReviews": "Show Plex user reviews",
+    "showPlexUserReviewsDescription": "Include community reviews from Plex users alongside critic reviews on detail pages."
   },
   "themeEditor": {
     "builtIn": "Integrados",
@@ -1204,6 +1206,8 @@
     "playEpisode": "S${season}E${episode}",
     "overview": "Sinopse",
     "cast": "Elenco",
+    "reviewPlexUser": "Plex user review",
+    "reviewStarRating": "${rating} out of 5 stars",
     "extras": "Trailers e extras",
     "studio": "Estúdio",
     "rating": "Avaliação",

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:plezy/media/media_backend.dart';
 import 'package:plezy/media/media_hub.dart';
 import 'package:plezy/media/media_kind.dart';
@@ -8,6 +9,7 @@ import 'package:plezy/media/media_review.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/theme/mono_theme.dart';
 import 'package:plezy/utils/platform_detector.dart';
+import 'package:plezy/widgets/app_icon.dart';
 import 'package:plezy/widgets/review_strip.dart';
 import 'package:plezy/widgets/tv_browse_rail.dart';
 
@@ -117,6 +119,67 @@ void main() {
       expect(find.textContaining('gorgeous, generous'), findsOneWidget);
       expect(find.byKey(const ValueKey('review-verdict-fresh')), findsOneWidget);
       expect(find.byKey(const ValueKey('review-verdict-rotten')), findsOneWidget);
+    });
+
+    testWidgets('renders Plex user review with stars, avatar initial, date, and name alongside critic verdict', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1280, 720);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final mixed = [
+        MediaReview(
+          reviewer: 'Jordan Taylor',
+          text: 'An absolute triumph from start to finish.',
+          kind: MediaReviewKind.plexUser,
+          starRating: 4.5,
+          date: DateTime(2025, 4, 7),
+        ),
+        _reviews.first,
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: monoTheme(MonoPalette.dark),
+          home: Scaffold(body: ReviewStrip(reviews: mixed)),
+        ),
+      );
+
+      final userCard = find.byKey(const ValueKey('review-card-0'));
+      final criticCard = find.byKey(const ValueKey('review-card-1'));
+
+      // Plex user card: name, avatar fallback initial, 5 stars (4 full + 1 half), date, message; no RT verdict.
+      expect(find.descendant(of: userCard, matching: find.text('Jordan Taylor')), findsOneWidget);
+      expect(find.descendant(of: userCard, matching: find.byKey(const ValueKey('review-user-avatar'))), findsOneWidget);
+      expect(find.descendant(of: userCard, matching: find.text('J')), findsOneWidget);
+      expect(find.descendant(of: userCard, matching: find.byKey(const ValueKey('review-star-rating'))), findsOneWidget);
+      expect(find.descendant(of: userCard, matching: find.textContaining('2025')), findsOneWidget);
+      expect(find.descendant(of: userCard, matching: find.textContaining('absolute triumph')), findsOneWidget);
+      expect(find.descendant(of: userCard, matching: find.byType(ReviewVerdictIcon)), findsNothing);
+
+      final starIcons = tester
+          .widgetList<AppIcon>(find.descendant(of: userCard, matching: find.byType(AppIcon)))
+          .toList();
+      expect(starIcons, hasLength(5));
+      expect(starIcons.where((icon) => icon.icon == Symbols.star_rounded && icon.fill == 1), hasLength(4));
+      expect(starIcons.where((icon) => icon.icon == Symbols.star_half_rounded && icon.fill == 1), hasLength(1));
+
+      // Critic card: verdict icon + critic name + publication; no star rating.
+      expect(find.descendant(of: criticCard, matching: find.byKey(const ValueKey('review-verdict-fresh'))), findsOneWidget);
+      expect(find.descendant(of: criticCard, matching: find.text('Peter Debruge')), findsOneWidget);
+      expect(find.descendant(of: criticCard, matching: find.byKey(const ValueKey('review-star-rating'))), findsNothing);
+
+      // Tapping the Plex user card opens the full review dialog with stars and avatar.
+      await tester.tap(userCard);
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      expect(dialog, findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text('Jordan Taylor')), findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.byKey(const ValueKey('review-star-rating'))), findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.byKey(const ValueKey('review-user-avatar'))), findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text('An absolute triumph from start to finish.')), findsOneWidget);
     });
 
     testWidgets('owns left and right, hands up and down to the page, select opens the review', (tester) async {
