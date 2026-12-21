@@ -243,6 +243,10 @@ extension _PlexVideoControlsVisibilityMethods on _PlexVideoControlsState {
 
   /// Show controls and optionally focus play/pause on keyboard input (desktop only)
   void _showControlsWithFocus({bool requestFocus = true}) {
+    // The lightweight seek overlay belongs to the hidden chrome: commit its
+    // pending target and take it down before the full controls appear.
+    _flushPlexSeek();
+    _dismissPlexSeekOverlay();
     widget.chromeController.show();
 
     if (requestFocus) {
@@ -285,6 +289,14 @@ extension _PlexVideoControlsVisibilityMethods on _PlexVideoControlsState {
     final visibilityChanged = controlsVisible != _lastControlsVisible;
     final focusPlayPause = widget.chromeController.takePlayPauseFocus();
     _lastControlsVisible = controlsVisible;
+
+    // Chrome raised through any path (pause-OSD, pointer activity, a prompt):
+    // the lightweight seek overlay goes with the hidden chrome, and its
+    // pending target commits rather than being silently dropped.
+    if (visibilityChanged && controlsVisible) {
+      _flushPlexSeek();
+      _dismissPlexSeekOverlay();
+    }
 
     if (visibilityChanged && !controlsVisible) {
       _desktopControlsKey.currentState?.hideContentStrip();

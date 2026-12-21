@@ -136,12 +136,60 @@ extension _PlexVideoControlsKeyEventMethods on _PlexVideoControlsState {
       return handlePlayerNavigationKeyAction(event, navigationKey, _dismissSkipMarker);
     }
 
+    // The lightweight seek overlay is a local layer like the skip prompt: Back
+    // cancels an uncommitted burst (or dismisses a committed readout) instead
+    // of walking the screen's exit chain. Same latch as the skip prompt — the
+    // claim is made on key-down and held until key-up, so an overlay that fades
+    // mid-press cannot hand the release back to the exit stage.
+    final plexSeekOwnsPress = event is KeyDownEvent
+        ? shouldDismissPlexSeekOnBack(
+            navigationKey: navigationKey,
+            controlsVisible: _showControls,
+            plexSeekActive: _plexSeekOverlayActive,
+            canControl: widget.canControl,
+            isMobile: isMobile,
+            playbackPromptOpen: widget.playbackPromptOpen,
+          )
+        : _plexSeekOwnsBackPress && !_showControls && !widget.playbackPromptOpen;
+    _plexSeekOwnsBackPress = event is KeyUpEvent ? false : plexSeekOwnsPress;
+    if (plexSeekOwnsPress) {
+      return handlePlayerNavigationKeyAction(event, navigationKey, _cancelPlexSeekFromBack);
+    }
+
     // The enclosing player screen is the sole owner of fullscreen, chrome,
     // prompt, and route-exit stages.
     return KeyEventResult.ignored;
   }
 
+  /// Page Up/Down and Channel +/- — the official Plex app's coarse transport
+  /// (`stepForward`/`stepBack` in its shipped bundle): chapter skip when the
+  /// item has chapters, otherwise a fixed ±10 min jump.
+  KeyEventResult _handlePageChapterKey(KeyEvent event) {
+    final bool forward;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.pageUp:
+      case LogicalKeyboardKey.channelUp:
+        forward = true;
+      case LogicalKeyboardKey.pageDown:
+      case LogicalKeyboardKey.channelDown:
+        forward = false;
+      default:
+        return KeyEventResult.ignored;
+    }
+    // Live TV keeps its own transport; a guest cannot seek either.
+    if (widget.isLive || !widget.canControl) return KeyEventResult.ignored;
+    if (event is KeyDownEvent || event is KeyRepeatEvent) {
+      _pageChapterSeek(forward: forward);
+    }
+    return KeyEventResult.handled;
+  }
+
   KeyEventResult _dispatchShortcut(KeyEvent event, {required VoidCallback onSkipMarker}) {
+    // Page Up/Down and Channel +/- are fixed player transport like the media
+    // keys, not configurable shortcuts — handle them before the keyboard
+    // service so they work in every navigation mode.
+    final pageResult = _handlePageChapterKey(event);
+    if (pageResult != KeyEventResult.ignored) return pageResult;
     return _keyboardService!.handleVideoPlayerKeyEvent(
       event,
       widget.player,
@@ -298,6 +346,18 @@ extension _PlexVideoControlsKeyEventMethods on _PlexVideoControlsState {
       }
       // Uses chapter navigation when the item has chapters, otherwise a
       // coalesced skip by the configured time.
+      //
+      // Plex-style lightweight seeking owns hidden-chrome FF/RW too: the
+      // official app treats them exactly like left/right (fixed +30 s / −10 s
+      // steps against the minimal bar). Track keys keep their chapter/episode
+      // meaning, and a visible OSD keeps the timeline-scrub path above.
+      if (!_showControls &&
+          _plexStyleSeekEnabled &&
+          classifyMediaSeekKey(event.logicalKey) != null &&
+          (event is KeyDownEvent || event is KeyRepeatEvent)) {
+        _plexStyleSeekStep(forward: seekDirection == MediaSeekDirection.forward);
+        return KeyEventResult.handled;
+      }
       if (event is KeyDownEvent && widget.canControl) {
         _seekToChapterWithFeedback(forward: seekDirection == MediaSeekDirection.forward);
       }
@@ -350,6 +410,21 @@ extension _PlexVideoControlsKeyEventMethods on _PlexVideoControlsState {
       widget.chromeController.restartInfoAutoHide();
     }
 
+    // Plex-style lightweight seek: OK commits the pending target and raises
+    // the full controls — the official app opens its full OSD on OK. No
+    // play/pause toggle: the viewer is seeking, not transport-toggling.
+    if (key.isSelectKey &&
+        _focusNode.hasPrimaryFocus &&
+        !_showControls &&
+        _plexStyleSeekEnabled &&
+        _plexSeekOverlayActive) {
+      return handleOneShotSelect(event, () {
+        _flushPlexSeek();
+        _dismissPlexSeekOverlay();
+        _showControlsWithFocus();
+      });
+    }
+
     // Select on the player surface. Only intercept when this Focus node itself
     // holds primary focus — a focused OSD control owns its own activation.
     // Whether the raised chrome also takes focus is the key's own answer, so
@@ -378,6 +453,15 @@ extension _PlexVideoControlsKeyEventMethods on _PlexVideoControlsState {
     if (!isMobile && key.isDpadDirection && playerDirectionalNavigationEnabled()) {
       if (!_showControls) {
         if (key.isLeftKey || key.isRightKey) {
+          if (_plexStyleSeekEnabled) {
+            // Fixed steps, no acceleration tiers: the official app adds the
+            // same amount on every press and repeat, and commits once the
+            // burst pauses (300 ms debounce) rather than on key-up.
+            if (event is KeyDownEvent || event is KeyRepeatEvent) {
+              _plexStyleSeekStep(forward: key == LogicalKeyboardKey.arrowRight);
+            }
+            return KeyEventResult.handled;
+          }
           if (shouldStartHiddenDirectionalSeek(event)) {
             _hiddenDirectionalSeek(forward: key == LogicalKeyboardKey.arrowRight, isRepeat: event is KeyRepeatEvent);
           }

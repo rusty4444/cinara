@@ -5805,11 +5805,17 @@ class Translations$playerRecovery$en {
 	/// en: 'Any key, tap or menu cancels auto-play for that episode; the Play Next button stays'
 	String get upNextCancelOnInputDescription => 'Any key, tap or menu cancels auto-play for that episode; the Play Next button stays';
 
+	/// en: 'Plex-style seeking'
+	String get plexStyleSeek => 'Plex-style seeking';
+
+	/// en: 'On TV, left/right and FF/RW skip against a minimal seek bar showing the target time (default +30 s forward, −10 s back); Page/Channel keys skip chapters or 10 minutes. Playback keeps going and one smooth seek lands when you stop pressing; OK opens the full controls, Back cancels'
+	String get plexStyleSeekDescription => 'On TV, left/right and FF/RW skip against a minimal seek bar showing the target time (default +30 s forward, −10 s back); Page/Channel keys skip chapters or 10 minutes. Playback keeps going and one smooth seek lands when you stop pressing; OK opens the full controls, Back cancels';
+
 	/// en: 'Hold to fast-forward and rewind'
 	String get holdToScan => 'Hold to fast-forward and rewind';
 
-	/// en: 'On TV, press left or right to skip; hold or use FF/RW to scan at 2×, 3× or 4×, then press OK to play from there'
-	String get holdToScanDescription => 'On TV, press left or right to skip; hold or use FF/RW to scan at 2×, 3× or 4×, then press OK to play from there';
+	/// en: 'When Plex-style seeking is off: press left or right to skip; hold or use FF/RW to scan at 2×, 3× or 4×, then press OK to play from there'
+	String get holdToScanDescription => 'When Plex-style seeking is off: press left or right to skip; hold or use FF/RW to scan at 2×, 3× or 4×, then press OK to play from there';
 }
 
 // Path: externalPlayer
@@ -10800,8 +10806,10 @@ extension on Translations {
 			'playerRecovery.reconnectAfterDropDescription' => 'Keep retrying with increasing delays and resume where you were when the server answers',
 			'playerRecovery.upNextCancelOnInput' => 'Stop the Up Next countdown on any button press',
 			'playerRecovery.upNextCancelOnInputDescription' => 'Any key, tap or menu cancels auto-play for that episode; the Play Next button stays',
+			'playerRecovery.plexStyleSeek' => 'Plex-style seeking',
+			'playerRecovery.plexStyleSeekDescription' => 'On TV, left/right and FF/RW skip against a minimal seek bar showing the target time (default +30 s forward, −10 s back); Page/Channel keys skip chapters or 10 minutes. Playback keeps going and one smooth seek lands when you stop pressing; OK opens the full controls, Back cancels',
 			'playerRecovery.holdToScan' => 'Hold to fast-forward and rewind',
-			'playerRecovery.holdToScanDescription' => 'On TV, press left or right to skip; hold or use FF/RW to scan at 2×, 3× or 4×, then press OK to play from there',
+			'playerRecovery.holdToScanDescription' => 'When Plex-style seeking is off: press left or right to skip; hold or use FF/RW to scan at 2×, 3× or 4×, then press OK to play from there',
 			'externalPlayer.title' => 'External Player',
 			'externalPlayer.useExternalPlayer' => 'Use External Player',
 			'externalPlayer.useExternalPlayerDescription' => 'Open videos in another app',

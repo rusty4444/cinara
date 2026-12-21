@@ -37,6 +37,13 @@ class PlayerRemoteRecoverySettingsGroup extends StatelessWidget {
         ),
         if (PlatformDetector.isTV())
           SettingSwitchTile(
+            pref: SettingsService.tvPlexStyleSeek,
+            icon: Symbols.linear_scale_rounded,
+            title: t.playerRecovery.plexStyleSeek,
+            subtitle: t.playerRecovery.plexStyleSeekDescription,
+          ),
+        if (PlatformDetector.isTV())
+          SettingSwitchTile(
             pref: SettingsService.tvHoldToScan,
             icon: Symbols.fast_forward_rounded,
             title: t.playerRecovery.holdToScan,

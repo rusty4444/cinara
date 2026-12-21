@@ -87,6 +87,7 @@ class BifThumbnailService implements ScrubPreviewSource {
       // entries), where Isolate.run would first copy the whole file — tens of
       // MB — into the worker.
       _entries = _parseBifBytes(bytes);
+      appLogger.i('BIF parsed: ${_entries!.length} frames from ${bytes.length} bytes');
     } catch (e) {
       appLogger.w('BIF download/parse failed', error: e);
     }

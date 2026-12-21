@@ -48,6 +48,10 @@ void main() {
       resetSharedPreferencesForTest();
       SettingsService.resetForTesting();
       final settings = await SettingsService.getInstance();
+      // This case asserts the classic badged skip as evidence the hidden-chrome
+      // layer owns the remote; the Plex-style lightweight model (default on) is
+      // covered in video_controls_plex_seek_test.dart.
+      await settings.write(SettingsService.tvPlexStyleSeek, false);
 
       TvDetectionService.debugSetAppleTVOverride(true);
       PlatformDetector.debugSetIsDesktopOSOverride(false);

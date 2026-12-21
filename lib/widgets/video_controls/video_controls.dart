@@ -75,6 +75,7 @@ import '../../i18n/strings.g.dart';
 import '../../focus/input_mode_tracker.dart';
 import 'models/track_controls_state.dart';
 import 'widgets/double_tap_feedback.dart';
+import 'widgets/plex_seek_overlay.dart';
 import 'helpers/mobile_edge_adjustment_tracker.dart';
 import 'helpers/render_geometry.dart';
 import 'helpers/two_finger_tap_tracker.dart';
@@ -104,6 +105,7 @@ part 'parts/markers.dart';
 part 'parts/navigation.dart';
 part 'parts/playback_extras.dart';
 part 'parts/playback_input.dart';
+part 'parts/plex_seek.dart';
 part 'parts/track_controls.dart';
 part 'parts/tv_scan.dart';
 part 'parts/visibility.dart';
@@ -808,6 +810,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
   // [bindRebuild] in [initState]; side effects (rotation, sync) via [bindEffect].
   SettingsService get _settings => SettingsService.instance;
   int get _seekTimeSmall => _settings.read(SettingsService.seekTimeSmall);
+  int get _seekTimeLarge => _settings.read(SettingsService.seekTimeLarge);
   int get _rewindOnResume => _settings.read(SettingsService.rewindOnResume);
   // What the player applies, not the stored prefs: a "Don't save" change is
   // never stored (#2069), and an item change resets to the new item's
@@ -875,6 +878,25 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
   // key burst — repeats accelerate in place rather than escalating to the
   // timeline — and coalesces it into one absolute seek, like the timeline does.
   late final DebouncedSeekAccumulator _hiddenSeek;
+
+  /// Plex-style lightweight seek accumulator (parts/plex_seek.dart): the same
+  /// coalescing as [_hiddenSeek] with the official app's 300 ms debounce and a
+  /// target bounded 5 s short of the end. Its overlay is the hidden-chrome
+  /// readout while the mode is on; [_hiddenSeek] stays wired for the legacy
+  /// badge path and for desktop keyboard seeks.
+  late final DebouncedSeekAccumulator _plexSeek;
+  bool _plexSeekOverlayVisible = false;
+  double _plexSeekOverlayOpacity = 0.0;
+  Timer? _plexSeekHideTimer;
+  Timer? _plexSeekFadeTimer;
+  Timer? _plexSeekTickTimer;
+
+  /// Repaint ping for the overlay's live time readout. Scoped to the overlay
+  /// subtree so the 500 ms tick never rebuilds the whole controls stack.
+  final ValueNotifier<int> _plexSeekTick = ValueNotifier<int>(0);
+
+  /// Latched for the whole Back press; see [_handleLocalPlayerNavigationKeyEvent].
+  bool _plexSeekOwnsBackPress = false;
 
   /// Remote-style TV scanning (parts/tv_scan.dart).
   late final TvScanController _tvScan = _createTvScanController();
@@ -972,6 +994,21 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
       // take the readout down instead of leaving a total nothing will seek to
       // (#1819, keeping the #1676 badge-matches-seek invariant).
       onBurstAbandoned: _dismissSkipFeedback,
+    );
+    _plexSeek = DebouncedSeekAccumulator(
+      currentPosition: () => widget.player.state.position,
+      duration: () {
+        final total = widget.player.state.duration;
+        // The official app bounds seeks to duration − 5 s so a skip never
+        // lands on the very end and trips post-play. Items shorter than that
+        // keep their full range rather than collapsing to nothing.
+        return total > const Duration(seconds: 5) ? total - const Duration(seconds: 5) : total;
+      },
+      seek: (target) => unawaited(_seekToPosition(target)),
+      playheadJumps: widget.player.streams.playheadJump,
+      debounce: const Duration(milliseconds: 300),
+      onBurstAbandoned: _dismissPlexSeekOverlay,
+      onChanged: () => setStateIfMounted(() {}),
     );
     // Side effects: rotation lock + focus on nav-enable. Both fire immediately
     // so init wiring (orientation, focus) lives in one place.
@@ -1081,6 +1118,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
       // Otherwise the accumulator keeps listening to the retired player and
       // never hears the new one move.
       _hiddenSeek.attachPlayheadJumps(widget.player.streams.playheadJump);
+      _plexSeek.attachPlayheadJumps(widget.player.streams.playheadJump);
       _releaseSyncOffsetsListener();
       _releaseSyncOffsetsListener = bindListenable(PlayerSyncOffsets.of(widget.player), _onSyncOffsetsChanged);
     }
@@ -1103,6 +1141,8 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
       // completion, a peer, an external change — so it also has to reach the
       // desktop timeline's own accumulator and the shared readout.
       _hiddenSeek.cancel();
+      _plexSeek.cancel();
+      _dismissPlexSeekOverlay();
       _desktopControlsKey.currentState?.abandonPendingSeek();
       _dismissSkipFeedback();
       _setControlsState(() {
@@ -1139,6 +1179,11 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
     _singleTapTimer?.cancel();
     _seekThrottle.cancel();
     _hiddenSeek.dispose();
+    _plexSeek.dispose();
+    _plexSeekHideTimer?.cancel();
+    _plexSeekFadeTimer?.cancel();
+    _plexSeekTickTimer?.cancel();
+    _plexSeekTick.dispose();
     _tvScan.dispose();
     _edgeAdjustmentTracker.cancel();
     _edgeAdjustmentIndicator.dispose();
@@ -1445,6 +1490,27 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                     Positioned.fill(
                       child: IgnorePointer(
                         child: TvScanIndicator(controller: _tvScan, duration: () => widget.player.state.duration),
+                      ),
+                    ),
+                  // Plex-style lightweight seek: minimal bar + target/remaining
+                  // time while a hidden-chrome burst is armed (parts/plex_seek.dart).
+                  if (_plexSeekOverlayVisible)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: _plexSeekOverlayOpacity,
+                          duration: tokens(context).slow,
+                          child: RepaintBoundary(
+                            child: ValueListenableBuilder<int>(
+                              valueListenable: _plexSeekTick,
+                              builder: (context, _, __) => PlexSeekOverlay(
+                                target: _plexSeek.pendingPosition ?? widget.player.state.position,
+                                duration: widget.player.state.duration,
+                                hasPendingTarget: _plexSeek.pendingPosition != null,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   // Speed indicator overlay for long-press 2x

@@ -34,6 +34,7 @@ void main() {
     expect(settings.read(SettingsService.reconnectAfterStreamDrop), isTrue);
     expect(settings.read(SettingsService.upNextCancelOnInput), isFalse);
     expect(settings.read(SettingsService.tvHoldToScan), isTrue);
+    expect(settings.read(SettingsService.tvPlexStyleSeek), isTrue);
   });
 
   testWidgets('shows the recovery and Up Next rows and toggles them', (tester) async {
@@ -41,6 +42,7 @@ void main() {
     expect(find.text("Offer transcoding when a file won't play"), findsOneWidget);
     expect(find.text('Reconnect automatically after a dropped stream'), findsOneWidget);
     expect(find.text('Hold to fast-forward and rewind'), findsNothing, reason: 'TV only');
+    expect(find.text('Plex-style seeking'), findsNothing, reason: 'TV only');
 
     await tester.tap(find.text('Stop the Up Next countdown on any button press'));
     await tester.pumpAndSettle();
@@ -51,5 +53,6 @@ void main() {
     TvDetectionService.debugSetAppleTVOverride(true);
     await pumpGroup(tester);
     expect(find.text('Hold to fast-forward and rewind'), findsOneWidget);
+    expect(find.text('Plex-style seeking'), findsOneWidget);
   });
 }

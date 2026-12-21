@@ -172,6 +172,24 @@ extension _PlexVideoControlsPlaybackInputMethods on _PlexVideoControlsState {
     unawaited(_applyChapterSeek(resolved, forward: forward));
   }
 
+  /// Page/Channel transport: chapters with the usual toast, otherwise a fixed
+  /// 10-minute jump — the official app's `stepForward`/`stepBack` (±6e5 ms).
+  /// In Plex-style mode the jump rides the lightweight overlay and coalesces
+  /// like any other burst; legacy mode uses the badged path.
+  void _pageChapterSeek({required bool forward}) {
+    if (_chapters.isNotEmpty) {
+      _seekToChapterWithFeedback(forward: forward);
+      return;
+    }
+    final step = Duration(minutes: forward ? 10 : -10);
+    if (_plexStyleSeekEnabled) {
+      _plexSeek.seekBy(step);
+      _showPlexSeekOverlay();
+      return;
+    }
+    _seekByWithFeedback(step);
+  }
+
   Future<void> _seekToPosition(Duration position, {bool notifyCompletion = true}) async {
     final clamped = clampSeekPosition(widget.player, position);
     await (widget.onSeekRequested ?? widget.player.seek)(clamped);
@@ -779,6 +797,8 @@ extension _PlexVideoControlsPlaybackInputMethods on _PlexVideoControlsState {
       // desktop timeline coalesces into its own accumulator, so it needs the
       // same treatment.
       _hiddenSeek.cancel();
+      _plexSeek.cancel();
+      _dismissPlexSeekOverlay();
       _desktopControlsKey.currentState?.abandonPendingSeek();
       _dismissSkipFeedback();
       action();

@@ -42,6 +42,12 @@ class MediaPart {
   final int? durationMs;
   final bool? accessible;
   final bool? exists;
+
+  /// Plex BIF preview indexes the server has generated for this part, as the
+  /// comma-separated `indexes` attribute (e.g. "sd,hd"). Null when the server
+  /// has not generated preview thumbnails; the scrub preview then stays off,
+  /// exactly as in the official Plex app.
+  final String? indexes;
   @JsonKey(includeFromJson: false, includeToJson: false)
   final List<MediaStream> streams;
 
@@ -54,6 +60,7 @@ class MediaPart {
     this.durationMs,
     this.accessible,
     this.exists,
+    this.indexes,
     this.streams = const [],
   });
 

@@ -16,11 +16,13 @@ extension _PlexVideoControlsTvScanMethods on _PlexVideoControlsState {
   );
 
   /// Whether remote-style scanning applies right now: TV, setting on, an
-  /// on-demand item the viewer may control.
+  /// on-demand item the viewer may control. Plex-style lightweight seeking
+  /// supersedes it — its fixed-step bursts own held arrows and FF/RW instead.
   bool get _tvScanEnabled =>
       PlatformDetector.isTV() &&
       !widget.isLive &&
       widget.canControl &&
+      !_plexStyleSeekEnabled &&
       (SettingsService.instanceOrNull?.read(SettingsService.tvHoldToScan) ?? false);
 
   /// Hook at the top of [_handleControlsKeyEvent] (and, through

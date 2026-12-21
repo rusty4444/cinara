@@ -1869,9 +1869,9 @@ class PlexClient
   /// Download the full BIF (Base Index Frames) file for a given part, failing
   /// once the body exceeds [maxBytes] instead of buffering it.
   /// Returns null when the server answers with an empty body.
-  Future<Uint8List?> downloadBifFile(int partId, {required int maxBytes}) async {
+  Future<Uint8List?> downloadBifFile(int partId, {required int maxBytes, String index = 'sd'}) async {
     final bytes = await _http.getBytes(
-      '${_http.baseUrl}/library/parts/$partId/indexes/sd',
+      '${_http.baseUrl}/library/parts/$partId/indexes/$index',
       timeout: const Duration(seconds: 30),
       maxBytes: maxBytes,
     );
@@ -4579,19 +4579,42 @@ class PlexClient
     if (timeline != null) {
       final sources = await Future.wait([
         for (final part in timeline.parts)
-          _loadBifPreview(int.tryParse(part.partId), aspectRatio: mediaSource.videoAspectRatio),
+          _loadBifPreview(int.tryParse(part.partId), aspectRatio: mediaSource.videoAspectRatio, indexes: part.indexes),
       ]);
       if (sources.every((source) => source == null)) return null;
       return StackedScrubPreviewSource(timeline: timeline, sources: sources);
     }
-    return _loadBifPreview(mediaSource.partId, aspectRatio: mediaSource.videoAspectRatio);
+    return _loadBifPreview(mediaSource.partId, aspectRatio: mediaSource.videoAspectRatio, indexes: mediaSource.partIndexes);
   }
 
-  Future<ScrubPreviewSource?> _loadBifPreview(int? partId, {double? aspectRatio}) async {
+  /// Pick the BIF index to download from the part's `indexes` attribute, the
+  /// way the official Plex app reads it: only indexes the server actually
+  /// generated are requested. Prefer `sd` — the whole file stays in memory
+  /// while the player is open, and the hd index of a long film can exceed the
+  /// TV budget — then `hd`, then whatever is listed. No indexes means the
+  /// server has not generated preview thumbnails; the official app shows no
+  /// scrub thumbnails for such items either.
+  @visibleForTesting
+  static String? selectBifIndex(String? indexes) {
+    if (indexes == null || indexes.isEmpty) return null;
+    final available = indexes.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (available.isEmpty) return null;
+    if (available.contains('sd')) return 'sd';
+    if (available.contains('hd')) return 'hd';
+    return available.first;
+  }
+
+  Future<ScrubPreviewSource?> _loadBifPreview(int? partId, {double? aspectRatio, String? indexes}) async {
     if (partId == null) return null;
+    final index = selectBifIndex(indexes);
+    if (index == null) {
+      appLogger.i('SeekPreview: part $partId has no BIF indexes (server has not generated preview thumbnails)');
+      return null;
+    }
     final service = BifThumbnailService();
     try {
-      await service.load((maxBytes) => downloadBifFile(partId, maxBytes: maxBytes), aspectRatio: aspectRatio);
+      appLogger.i('SeekPreview: downloading BIF part=$partId index=$index');
+      await service.load((maxBytes) => downloadBifFile(partId, maxBytes: maxBytes, index: index), aspectRatio: aspectRatio);
       return service;
     } catch (e, st) {
       appLogger.w('BIF thumbnail load failed for part $partId', error: e, stackTrace: st);

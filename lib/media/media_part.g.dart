@@ -15,6 +15,7 @@ MediaPart _$MediaPartFromJson(Map<String, dynamic> json) => MediaPart(
   durationMs: flexibleInt(json['durationMs']),
   accessible: json['accessible'] as bool?,
   exists: json['exists'] as bool?,
+  indexes: json['indexes'] as String?,
 );
 
 Map<String, dynamic> _$MediaPartToJson(MediaPart instance) => <String, dynamic>{
@@ -26,4 +27,5 @@ Map<String, dynamic> _$MediaPartToJson(MediaPart instance) => <String, dynamic>{
   'durationMs': ?instance.durationMs,
   'accessible': ?instance.accessible,
   'exists': ?instance.exists,
+  'indexes': ?instance.indexes,
 };

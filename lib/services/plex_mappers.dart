@@ -80,6 +80,7 @@ MediaPart _mediaPartFromMap(
     durationMs: flexibleInt(json['duration']),
     accessible: flexibleBoolNullable(json['accessible']),
     exists: flexibleBoolNullable(json['exists']),
+    indexes: json['indexes']?.toString(),
     streams: _mediaStreamsFromPlexPart(json['Stream'], media: media, part: json),
   );
 }
@@ -1409,6 +1410,7 @@ MediaSourceInfo? plexMediaSourceInfoForSelection(
     ),
     displayCriteria: PlexMappers.displayCriteriaFromJson(Map<String, dynamic>.from(media), streams.videoStream),
     videoAspectRatio: flexibleDouble(media['aspectRatio']),
+    partIndexes: part['indexes']?.toString(),
   );
 }
 

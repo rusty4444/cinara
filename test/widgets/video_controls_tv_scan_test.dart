@@ -45,6 +45,9 @@ void main() {
     final settings = await SettingsService.getInstance();
     await settings.write(SettingsService.seekTimeSmall, 10);
     await settings.write(SettingsService.rewindOnResume, 5);
+    // These cases cover the classic hold-to-scan; the Plex-style lightweight
+    // model supersedes it when on (video_controls_plex_seek_test.dart).
+    await settings.write(SettingsService.tvPlexStyleSeek, false);
     TvDetectionService.debugSetAppleTVOverride(true);
     PlatformDetector.debugSetIsDesktopOSOverride(false);
 

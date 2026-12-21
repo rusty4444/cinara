@@ -38,6 +38,10 @@ class MediaSourceInfo {
   /// Display aspect ratio of the video stream (width / height).
   final double? videoAspectRatio;
 
+  /// Plex BIF indexes generated for the open part ([MediaPart.indexes]);
+  /// null on other backends and when the server has no preview thumbnails.
+  final String? partIndexes;
+
   MediaSourceInfo({
     required this.videoUrl,
     required this.audioTracks,
@@ -53,6 +57,7 @@ class MediaSourceInfo {
     this.defaultSubtitleStreamIndex,
     this.trickplayByWidth,
     this.videoAspectRatio,
+    this.partIndexes,
   });
 
   /// Field-preserving rebuild. Track lists are the only members that the
@@ -74,6 +79,7 @@ class MediaSourceInfo {
       defaultSubtitleStreamIndex: defaultSubtitleStreamIndex,
       trickplayByWidth: trickplayByWidth,
       videoAspectRatio: videoAspectRatio,
+      partIndexes: partIndexes,
     );
   }
 }

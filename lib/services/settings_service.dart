@@ -851,7 +851,16 @@ class SettingsService extends BaseSharedPreferencesService {
 
   /// TV remote seeking: click left/right skips, holding (or FF/RW) scans at
   /// 2×/3×/4× with preview-then-commit (see `tv_scan_controller.dart`).
+  /// Only applies when [tvPlexStyleSeek] is off.
   static const tvHoldToScan = BoolPref('tv_hold_to_scan', defaultValue: true);
+
+  /// Plex-style lightweight seeking on TV (the official Samsung app's model,
+  /// RE'd from its tv-lightning-tizen bundle 5.94.3): left/right and FF/RW
+  /// skip by the configured amounts (defaults −10 s / +30 s) against a minimal
+  /// seek-bar overlay showing the target time, playback keeps running, and one
+  /// coalesced seek lands 300 ms after the last press. Off restores the classic
+  /// skip badge plus [tvHoldToScan].
+  static const tvPlexStyleSeek = BoolPref('tv_plex_style_seek', defaultValue: true);
   static const musicQualityPreset = EnumPref<AudioQualityPreset>(
     'music_quality_preset',
     values: AudioQualityPreset.values,
@@ -1716,6 +1725,7 @@ class SettingsService extends BaseSharedPreferencesService {
     reconnectAfterStreamDrop,
     upNextCancelOnInput,
     tvHoldToScan,
+    tvPlexStyleSeek,
     deinterlaceMode,
     playerAlwaysOnTop,
     specialsOrdering,

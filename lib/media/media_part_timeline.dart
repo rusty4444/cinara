@@ -2,7 +2,7 @@ import 'media_part.dart';
 
 /// One file's span on the timeline of an item stacked across several files.
 class MediaPartSpan {
-  const MediaPartSpan({required this.partId, required this.start, required this.duration});
+  const MediaPartSpan({required this.partId, required this.start, required this.duration, this.indexes});
 
   /// Backend part id ([MediaPart.id]).
   final String partId;
@@ -11,6 +11,9 @@ class MediaPartSpan {
   final Duration start;
 
   final Duration duration;
+
+  /// Plex BIF indexes generated for this part ([MediaPart.indexes]).
+  final String? indexes;
 
   Duration get end => start + duration;
 }
@@ -39,7 +42,7 @@ class MediaPartTimeline {
       final durationMs = part.durationMs;
       if (durationMs == null || durationMs <= 0) return null;
       final duration = Duration(milliseconds: durationMs);
-      spans.add(MediaPartSpan(partId: part.id, start: start, duration: duration));
+      spans.add(MediaPartSpan(partId: part.id, start: start, duration: duration, indexes: part.indexes));
       start += duration;
     }
     return MediaPartTimeline._(List.unmodifiable(spans), currentIndex);
