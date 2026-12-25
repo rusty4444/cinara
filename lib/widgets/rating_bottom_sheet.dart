@@ -563,6 +563,7 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
       if (!mounted) return;
       final String message;
       if (key == _reviewKey) {
+        appLogger.w('Failed to save Plex review', error: e);
         message = e is PlexCommunityException && e.rateLimited
             ? t.rateSheet.reviewRateLimited
             : t.rateSheet.reviewFailed;

@@ -93,16 +93,25 @@ class PlexOwnReview {
 
   const PlexOwnReview({required this.id, required this.message, required this.hasSpoilers, required this.rating});
 
-  static PlexOwnReview _parse(Object? activity) {
-    if (activity case {
-      'id': final String id,
-      'message': final String message,
-      'hasSpoilers': final bool spoilers,
-      'reviewRating': final int rating,
-    } when id.isNotEmpty && message.trim().isNotEmpty && rating >= 1 && rating <= 10) {
-      return PlexOwnReview(id: id, message: message, hasSpoilers: spoilers, rating: rating);
-    }
-    throw const PlexCommunityException();
+  /// Reads a review activity. Lenient about everything except the id and the
+  /// text: a review Plex returns with an unexpected rating or spoiler shape
+  /// must still be editable, or the user could only ever post a duplicate.
+  /// [fallbackRating] and [fallbackSpoilers] are what was just sent, for a
+  /// mutation response that leaves them out.
+  static PlexOwnReview? _tryParse(Object? activity, {int fallbackRating = 0, bool fallbackSpoilers = false}) {
+    if (activity is! Map) return null;
+    final id = activity['id'];
+    final message = activity['message'];
+    if (id is! String || id.isEmpty || message is! String || message.trim().isEmpty) return null;
+    final rawRating = activity['reviewRating'] ?? activity['rating'];
+    final rating = rawRating is num && rawRating.isFinite ? rawRating.round().clamp(0, 10).toInt() : fallbackRating;
+    final spoilers = activity['hasSpoilers'];
+    return PlexOwnReview(
+      id: id,
+      message: message,
+      hasSpoilers: spoilers is bool ? spoilers : fallbackSpoilers,
+      rating: rating,
+    );
   }
 }
 
@@ -208,9 +217,8 @@ mutation updateReview($id: ID!, $input: UpdateReviewInput!) {
   Future<PlexOwnReview?> fetchOwnReview({required String metadataId, required String accountToken}) async {
     final data = await _request(accountToken, 'GetReview', _getReview, {'metadataID': metadataId});
     if (!data.containsKey('metadataReviewV2')) throw const PlexCommunityException();
-    final activity = data['metadataReviewV2'];
-    if (activity case null || {'__typename': 'ActivityRating' || 'ActivityWatchRating'}) return null;
-    return PlexOwnReview._parse(activity);
+    // Null, a rating-only activity or anything else without text: no review yet.
+    return PlexOwnReview._tryParse(data['metadataReviewV2']);
   }
 
   Future<PlexOwnReview> saveReview({
@@ -227,7 +235,9 @@ mutation updateReview($id: ID!, $input: UpdateReviewInput!) {
       'id': ?reviewId,
       'input': {'metadata': metadataId, 'hasSpoilers': hasSpoilers, 'message': message, 'rating': rating},
     });
-    return PlexOwnReview._parse(data[operation]);
+    final saved = PlexOwnReview._tryParse(data[operation], fallbackRating: rating, fallbackSpoilers: hasSpoilers);
+    if (saved == null) throw const PlexCommunityException();
+    return saved;
   }
 
   /// Fetches self, friends, and top Plex user reviews for [metadataId] using

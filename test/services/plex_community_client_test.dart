@@ -90,6 +90,22 @@ void main() {
       ).fetchOwnReview(metadataId: 'movie', accountToken: 'account');
     }
 
+    test('a review with an odd rating or no spoiler flag still loads, so it is edited and not duplicated', () async {
+      final review = await load({
+        'data': {
+          'metadataReviewV2': {
+            '__typename': 'ActivityReview',
+            'id': 'r7',
+            'message': 'Wonderful film',
+            'reviewRating': 8.0,
+          },
+        },
+      });
+      expect(review!.id, 'r7');
+      expect(review.rating, 8);
+      expect(review.hasSpoilers, isFalse);
+    });
+
     test('GetReview returns text and distinguishes absent reviews from missing fields', () async {
       late http.Request sent;
       final client = PlexCommunityClient(
