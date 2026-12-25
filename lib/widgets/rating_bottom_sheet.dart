@@ -14,10 +14,13 @@ import '../media/media_server_client.dart';
 import '../models/catalog/catalog_item.dart';
 import '../providers/trackers_provider.dart';
 import '../screens/settings/tracker_service_info.dart';
+import '../services/plex_client.dart';
+import '../services/plex_community_client.dart';
 import '../services/trackers/tracker.dart';
 import '../services/trackers/tracker_constants.dart';
 import '../services/trackers/tracker_id_resolver.dart';
 import '../utils/app_logger.dart';
+import '../utils/dialogs.dart';
 import '../utils/snackbar_helper.dart';
 import 'app_icon.dart';
 import 'backend_badge.dart';
@@ -30,6 +33,8 @@ class RatingBottomSheet extends StatefulWidget {
   final MediaServerClient? serverClient;
   final ValueChanged<double>? onServerRatingChanged;
   final ValueChanged<bool>? onServerFavoriteChanged;
+  final PlexCommunityClient? communityClient;
+  final VoidCallback? onPlexReviewChanged;
 
   const RatingBottomSheet({
     super.key,
@@ -37,6 +42,8 @@ class RatingBottomSheet extends StatefulWidget {
     required this.serverClient,
     this.onServerRatingChanged,
     this.onServerFavoriteChanged,
+    this.communityClient,
+    this.onPlexReviewChanged,
   });
 
   @override
@@ -50,6 +57,12 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
   late double _serverRating;
   late bool _serverFavorite;
   late final FocusNode _serverFocusNode;
+  final _reviewFocusNode = FocusNode(debugLabel: 'rating_plex_review');
+  late final _reviewTarget = _resolveReviewTarget(widget.serverClient, widget.item.guid);
+  PlexCommunityClient get _community => widget.communityClient ?? const PlexCommunityClient();
+  PlexOwnReview? _review;
+  bool _reviewLoadFailed = false;
+  Future<void>? _serverSave;
 
   final Map<TrackerService, int> _trackerScores = {};
   final Map<TrackerService, FocusNode> _trackerFocusNodes = {};
@@ -70,12 +83,14 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
     _serverRating = rawServerRating != null && rawServerRating > 0 ? rawServerRating : 0.0;
     _serverStars = _serverRating > 0 ? _serverRating / 2.0 : 0.0;
     _serverFavorite = widget.item.isFavorite == true;
+    if (_reviewTarget != null) unawaited(_loadOwnReview());
   }
 
   @override
   void dispose() {
     _flushPendingAutoSavesOnDispose();
     _serverFocusNode.dispose();
+    _reviewFocusNode.dispose();
     for (final node in _trackerFocusNodes.values) {
       node.dispose();
     }
@@ -97,6 +112,7 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
         final showServerRow = serverCaps != null && (serverCaps.numericUserRating || serverCaps.userFavorites);
         final focusNodes = <FocusNode>[
           if (showServerRow) _serverFocusNode,
+          if (_reviewTarget != null) _reviewFocusNode,
           for (final source in trackerSources) _trackerFocusNode(source.service),
         ];
         var focusIndex = 0;
@@ -119,6 +135,25 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
                   autofocus: focusIndex == 0,
                   onNavigateUp: _navTo(focusNodes, focusIndex - 1),
                   onNavigateDown: _navTo(focusNodes, focusIndex++ + 1),
+                ),
+              if (_reviewTarget != null)
+                _RatingRow(
+                  focusNode: _reviewFocusNode,
+                  autofocus: focusIndex == 0,
+                  leading: const BackendBadge(backend: MediaBackend.plex, size: 22),
+                  title: t.rateSheet.plexReview,
+                  subtitle: _review?.message.replaceAll(RegExp(r'[\r\n]+'), ' ') ?? t.rateSheet.writeReview,
+                  loading: _loading.contains(_reviewKey),
+                  status: _statuses[_reviewKey],
+                  enabled: !_loading.contains(_reviewKey),
+                  tapToSubmit: true,
+                  onNavigateUp: _navTo(focusNodes, focusIndex - 1),
+                  onNavigateDown: _navTo(focusNodes, focusIndex++ + 1),
+                  onSubmit: () => unawaited(_reviewLoadFailed ? _loadOwnReview() : _editReview()),
+                  control: const Align(
+                    alignment: Alignment.centerRight,
+                    child: AppIcon(Symbols.edit_rounded, size: 20),
+                  ),
                 ),
               for (final source in trackerSources)
                 _buildTrackerRow(
@@ -143,6 +178,69 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
         );
       },
     );
+  }
+
+  Future<void> _loadOwnReview() async {
+    final target = _reviewTarget!;
+    setState(() {
+      _loading.add(_reviewKey);
+      _statuses.remove(_reviewKey);
+    });
+    try {
+      final review = await _community.fetchOwnReview(metadataId: target.id, accountToken: target.token);
+      if (!mounted) return;
+      setState(() {
+        _review = review;
+        _reviewLoadFailed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _reviewLoadFailed = true;
+        _statuses[_reviewKey] = _SectionStatus(t.rateSheet.reviewLoadFailed, isError: true);
+      });
+    } finally {
+      if (mounted) setState(() => _loading.remove(_reviewKey));
+    }
+  }
+
+  Future<void> _editReview() async {
+    if ((_serverStars * 2).round() == 0) {
+      setState(() => _statuses[_reviewKey] = _SectionStatus(t.rateSheet.rateFirst, isError: true));
+      return;
+    }
+    final review = _review;
+    final text = await showTextInputDialog(
+      context,
+      title: t.rateSheet.plexReview,
+      labelText: t.rateSheet.writeReview,
+      initialValue: review?.message,
+      confirmText: review == null ? t.rateSheet.post : t.common.save,
+      multiline: true,
+      allowEmpty: true,
+      validator: (value) => value.trim().length < 7 ? t.rateSheet.reviewTooShort : null,
+    );
+    if (!mounted || text == null) return;
+    final target = _reviewTarget!;
+    await _run(_reviewKey, () async {
+      if (_pendingAutoSaves.contains(_serverKey)) {
+        await _submitServerStars();
+      } else {
+        await _serverSave;
+      }
+      if (!mounted) return;
+      final saved = await _community.saveReview(
+        metadataId: target.id,
+        accountToken: target.token,
+        reviewId: review?.id,
+        message: text.trim(),
+        rating: (_serverStars * 2).round(),
+        hasSpoilers: review?.hasSpoilers ?? false,
+      );
+      if (!mounted) return;
+      _review = saved;
+      widget.onPlexReviewChanged?.call();
+    });
   }
 
   Widget _buildServerRow(
@@ -347,6 +445,7 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
     if ((_serverStars * 2).round() == clamped) return;
     setState(() {
       _serverStars = clamped / 2.0;
+      if (_statuses[_reviewKey]?.text == t.rateSheet.rateFirst) _statuses.remove(_reviewKey);
       _statuses.remove(_serverKey);
     });
     _scheduleAutoSave(_serverKey, _submitServerStars);
@@ -371,7 +470,9 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
     _scheduleAutoSave(source.service.name, () => _submitTrackerRating(source));
   }
 
-  Future<void> _submitServerStars({double? stars}) async {
+  Future<void> _submitServerStars({double? stars}) => _serverSave = _saveServerStars(stars: stars);
+
+  Future<void> _saveServerStars({double? stars}) async {
     _cancelAutoSave(_serverKey);
     final value = stars ?? _serverStars;
     if (value <= 0) {
@@ -459,12 +560,21 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
         _statuses[key] = _SectionStatus(t.rateSheet.notAvailable, isError: true);
       });
     } catch (e) {
-      appLogger.w('Failed to update rating', error: e);
       if (!mounted) return;
+      final String message;
+      if (key == _reviewKey) {
+        appLogger.w('Failed to save Plex review', error: e);
+        message = e is PlexCommunityException && e.rateLimited
+            ? t.rateSheet.reviewRateLimited
+            : t.rateSheet.reviewFailed;
+      } else {
+        appLogger.w('Failed to update rating', error: e);
+        message = t.errors.failedToRate;
+      }
       setState(() {
-        _statuses[key] = _SectionStatus(t.errors.failedToRate, isError: true);
+        _statuses[key] = _SectionStatus(message, isError: true);
       });
-      showErrorSnackBar(context, t.errors.failedToRate);
+      showErrorSnackBar(context, message);
     } finally {
       if (mounted) {
         setState(() {
@@ -552,6 +662,15 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
 }
 
 const _serverKey = 'server';
+const _reviewKey = 'plexReview';
+
+({String id, String token})? _resolveReviewTarget(MediaServerClient? client, String? guid) {
+  if (client is! PlexClient || client.isOfflineMode) return null;
+  final token = client.plexAccountToken;
+  final id = plexDiscoverIdFromGuid(guid);
+  if (token == null || token.trim().isEmpty || id == null) return null;
+  return (id: id, token: token);
+}
 
 class _TrackerRatingSource {
   final TrackerService service;
@@ -589,9 +708,10 @@ class _RatingRow extends StatelessWidget {
   final bool enabled;
   final VoidCallback? onNavigateUp;
   final VoidCallback? onNavigateDown;
-  final VoidCallback onDecrease;
-  final VoidCallback onIncrease;
+  final VoidCallback? onDecrease;
+  final VoidCallback? onIncrease;
   final VoidCallback onSubmit;
+  final bool tapToSubmit;
   final Widget control;
 
   const _RatingRow({
@@ -605,9 +725,10 @@ class _RatingRow extends StatelessWidget {
     required this.enabled,
     required this.onNavigateUp,
     required this.onNavigateDown,
-    required this.onDecrease,
-    required this.onIncrease,
+    this.onDecrease,
+    this.onIncrease,
     required this.onSubmit,
+    this.tapToSubmit = false,
     required this.control,
   });
 
@@ -619,7 +740,7 @@ class _RatingRow extends StatelessWidget {
     final statusColor = status?.isError == true ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant;
     final controlWidth = MediaQuery.sizeOf(context).width < 390 ? 124.0 : 142.0;
 
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: FocusableWrapper(
         focusNode: focusNode,
@@ -636,11 +757,11 @@ class _RatingRow extends StatelessWidget {
           if (!enabled || !event.isActionable) return KeyEventResult.ignored;
           final key = event.logicalKey;
           if (key.isLeftKey) {
-            onDecrease();
+            onDecrease?.call();
             return KeyEventResult.handled;
           }
           if (key.isRightKey) {
-            onIncrease();
+            onIncrease?.call();
             return KeyEventResult.handled;
           }
           return KeyEventResult.ignored;
@@ -680,6 +801,8 @@ class _RatingRow extends StatelessWidget {
         ),
       ),
     );
+    if (!tapToSubmit) return row;
+    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: enabled ? onSubmit : null, child: row);
   }
 }
 

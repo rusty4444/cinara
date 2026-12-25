@@ -14,11 +14,7 @@ class PlexCommunityReviews {
   final List<MediaReview> friends;
   final List<MediaReview> top;
 
-  const PlexCommunityReviews({
-    this.selfReview,
-    this.friends = const [],
-    this.top = const [],
-  });
+  const PlexCommunityReviews({this.selfReview, this.friends = const [], this.top = const []});
 
   static const empty = PlexCommunityReviews();
 
@@ -80,12 +76,43 @@ List<MediaReview> mergeDetailReviews({
     criticCount = math.min(c, 5);
   }
 
-  return [
-    ?selfReview,
-    ...friends.take(friendCount),
-    ...top.take(userCount),
-    ...critics.take(criticCount),
-  ];
+  return [?selfReview, ...friends.take(friendCount), ...top.take(userCount), ...critics.take(criticCount)];
+}
+
+class PlexCommunityException implements Exception {
+  final bool rateLimited;
+
+  const PlexCommunityException({this.rateLimited = false});
+}
+
+class PlexOwnReview {
+  final String id;
+  final String message;
+  final bool hasSpoilers;
+  final int rating;
+
+  const PlexOwnReview({required this.id, required this.message, required this.hasSpoilers, required this.rating});
+
+  /// Reads a review activity. Lenient about everything except the id and the
+  /// text: a review Plex returns with an unexpected rating or spoiler shape
+  /// must still be editable, or the user could only ever post a duplicate.
+  /// [fallbackRating] and [fallbackSpoilers] are what was just sent, for a
+  /// mutation response that leaves them out.
+  static PlexOwnReview? _tryParse(Object? activity, {int fallbackRating = 0, bool fallbackSpoilers = false}) {
+    if (activity is! Map) return null;
+    final id = activity['id'];
+    final message = activity['message'];
+    if (id is! String || id.isEmpty || message is! String || message.trim().isEmpty) return null;
+    final rawRating = activity['reviewRating'] ?? activity['rating'];
+    final rating = rawRating is num && rawRating.isFinite ? rawRating.round().clamp(0, 10).toInt() : fallbackRating;
+    final spoilers = activity['hasSpoilers'];
+    return PlexOwnReview(
+      id: id,
+      message: message,
+      hasSpoilers: spoilers is bool ? spoilers : fallbackSpoilers,
+      rating: rating,
+    );
+  }
 }
 
 /// Minimal GraphQL client for `https://community.plex.tv/api`.
@@ -125,10 +152,93 @@ fragment reviewFields on Activity {
   final http.Client? httpClient;
   final Duration requestTimeout;
 
-  const PlexCommunityClient({
-    this.httpClient,
-    this.requestTimeout = const Duration(seconds: 15),
-  });
+  const PlexCommunityClient({this.httpClient, this.requestTimeout = const Duration(seconds: 15)});
+
+  static const _getReview = r'''
+query GetReview($metadataID: ID!) {
+  metadataReviewV2(metadata: {id: $metadataID}, ignoreFutureMetadata: true) {
+    __typename
+    ... on Activity { id date privacy }
+    ... on ActivityReview { reviewRating: rating message hasSpoilers status }
+    ... on ActivityWatchReview { reviewRating: rating message hasSpoilers status }
+  }
+}
+''';
+
+  static const _createReview = r'''
+mutation createReview($input: CreateReviewInput!) {
+  createReview(input: $input) { __typename id date privacy reviewRating: rating message hasSpoilers status }
+}
+''';
+
+  static const _updateReview = r'''
+mutation updateReview($id: ID!, $input: UpdateReviewInput!) {
+  updateReview(id: $id, input: $input) { __typename id date reviewRating: rating message hasSpoilers status }
+}
+''';
+
+  Future<Map<String, dynamic>> _request(
+    String accountToken,
+    String operation,
+    String query,
+    Map<String, Object> variables,
+  ) async {
+    final client = httpClient ?? http.Client();
+    try {
+      final response = await client
+          .post(
+            _endpoint,
+            headers: {
+              'X-Plex-Token': accountToken,
+              'Content-Type': 'application/json',
+              'Accept': 'application/graphql+json, application/json',
+            },
+            body: jsonEncode({'operationName': operation, 'query': query, 'variables': variables}),
+          )
+          .timeout(requestTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) throw const PlexCommunityException();
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      final errors = decoded['errors'];
+      if (errors is List && errors.isNotEmpty) {
+        throw PlexCommunityException(
+          rateLimited: errors.any((e) => e is Map && e['message'] == 'Rate limit exceeded!'),
+        );
+      }
+      return decoded['data'] as Map<String, dynamic>;
+    } on PlexCommunityException {
+      rethrow;
+    } catch (_) {
+      throw const PlexCommunityException();
+    } finally {
+      if (httpClient == null) client.close();
+    }
+  }
+
+  Future<PlexOwnReview?> fetchOwnReview({required String metadataId, required String accountToken}) async {
+    final data = await _request(accountToken, 'GetReview', _getReview, {'metadataID': metadataId});
+    if (!data.containsKey('metadataReviewV2')) throw const PlexCommunityException();
+    // Null, a rating-only activity or anything else without text: no review yet.
+    return PlexOwnReview._tryParse(data['metadataReviewV2']);
+  }
+
+  Future<PlexOwnReview> saveReview({
+    required String metadataId,
+    required String accountToken,
+    String? reviewId,
+    required String message,
+    required int rating,
+    bool hasSpoilers = false,
+  }) async {
+    if (rating < 1 || rating > 10 || message.trim().length < 7) throw const PlexCommunityException();
+    final operation = reviewId == null ? 'createReview' : 'updateReview';
+    final data = await _request(accountToken, operation, reviewId == null ? _createReview : _updateReview, {
+      'id': ?reviewId,
+      'input': {'metadata': metadataId, 'hasSpoilers': hasSpoilers, 'message': message, 'rating': rating},
+    });
+    final saved = PlexOwnReview._tryParse(data[operation], fallbackRating: rating, fallbackSpoilers: hasSpoilers);
+    if (saved == null) throw const PlexCommunityException();
+    return saved;
+  }
 
   /// Fetches self, friends, and top Plex user reviews for [metadataId] using
   /// the plex.tv [accountToken]. Returns [PlexCommunityReviews.empty] on any
@@ -142,44 +252,16 @@ fragment reviewFields on Activity {
       return PlexCommunityReviews.empty;
     }
 
-    final ownsClient = httpClient == null;
-    final client = httpClient ?? http.Client();
     try {
-      final response = await client
-          .post(
-            _endpoint,
-            headers: {
-              'X-Plex-Token': accountToken,
-              'Content-Type': 'application/json',
-              'Accept': 'application/graphql+json, application/json',
-            },
-            body: jsonEncode({
-              'operationName': _operationName,
-              'query': _getPrePlayReviewsQuery,
-              'variables': {
-                'metadataID': metadataId,
-                'first': first,
-                'skipPlexReviews': false,
-                'ignoreFutureMetadata': true,
-              },
-            }),
-          )
-          .timeout(requestTimeout);
-
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        appLogger.d('Plex community reviews HTTP ${response.statusCode} for $metadataId');
-        return PlexCommunityReviews.empty;
-      }
-
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map) return PlexCommunityReviews.empty;
-      final data = decoded['data'];
-      if (data is! Map) return PlexCommunityReviews.empty;
+      final data = await _request(accountToken, _operationName, _getPrePlayReviewsQuery, {
+        'metadataID': metadataId,
+        'first': first,
+        'skipPlexReviews': false,
+        'ignoreFutureMetadata': true,
+      });
 
       final rawSelf = data['selfReview'];
-      final selfReview = rawSelf is Map
-          ? MediaReview.fromCommunityActivity(rawSelf, isSelf: true)
-          : null;
+      final selfReview = rawSelf is Map ? MediaReview.fromCommunityActivity(rawSelf, isSelf: true) : null;
 
       final friends = _parseNodes(data['friendsReviews'], isFriend: true);
       final top = _parseNodes(data['topReviews']);
@@ -189,18 +271,10 @@ fragment reviewFields on Activity {
         'self=${selfReview != null ? 1 : 0}, friends=${friends.length}, top=${top.length}',
       );
 
-      return PlexCommunityReviews(
-        selfReview: selfReview,
-        friends: friends,
-        top: top,
-      );
+      return PlexCommunityReviews(selfReview: selfReview, friends: friends, top: top);
     } catch (e) {
       appLogger.d('Plex community reviews unavailable for $metadataId', error: e);
       return PlexCommunityReviews.empty;
-    } finally {
-      if (ownsClient) {
-        client.close();
-      }
     }
   }
 

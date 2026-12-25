@@ -863,6 +863,14 @@ class _Translations$rateSheet$fr extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Noter';
 	@override String get server => 'Serveur';
+	@override String get plexReview => 'Avis Plex';
+	@override String get writeReview => 'Écrire un avis';
+	@override String get reviewTooShort => 'Écrivez au moins 7 caractères.';
+	@override String get rateFirst => 'Donnez d’abord une note, puis écrivez un avis.';
+	@override String get reviewRateLimited => 'Plex autorise un nouvel avis par minute. Réessayez dans un instant.';
+	@override String get reviewFailed => 'Impossible de publier votre avis.';
+	@override String get reviewLoadFailed => 'Impossible de charger votre avis';
+	@override String get post => 'Publier';
 	@override String get favorite => 'Favori';
 	@override String get favorited => 'Ajouté aux favoris';
 	@override String get saved => 'Enregistré';
@@ -4124,6 +4132,14 @@ extension on TranslationsFr {
 			'mediaMenu.playVersion' => 'Lire la version...',
 			'rateSheet.title' => 'Noter',
 			'rateSheet.server' => 'Serveur',
+			'rateSheet.plexReview' => 'Avis Plex',
+			'rateSheet.writeReview' => 'Écrire un avis',
+			'rateSheet.reviewTooShort' => 'Écrivez au moins 7 caractères.',
+			'rateSheet.rateFirst' => 'Donnez d’abord une note, puis écrivez un avis.',
+			'rateSheet.reviewRateLimited' => 'Plex autorise un nouvel avis par minute. Réessayez dans un instant.',
+			'rateSheet.reviewFailed' => 'Impossible de publier votre avis.',
+			'rateSheet.reviewLoadFailed' => 'Impossible de charger votre avis',
+			'rateSheet.post' => 'Publier',
 			'rateSheet.favorite' => 'Favori',
 			'rateSheet.favorited' => 'Ajouté aux favoris',
 			'rateSheet.saved' => 'Enregistré',
@@ -4420,6 +4436,8 @@ extension on TranslationsFr {
 			'profiles.incorrectPin' => 'PIN incorrect.',
 			'profiles.incorrectPinTryAgain' => 'PIN incorrect. Veuillez réessayer.',
 			'profiles.sourceProfileMissingParentAccount' => 'Le profil source ne possède pas de compte parent.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Impossible de charger vos utilisateurs Plex Home. Vérifiez votre connexion et réessayez.',
 			'profiles.failedToVerifyPin' => 'Impossible de vérifier le PIN.',
 			'profiles.newProfile' => 'Nouveau profil',
@@ -4428,8 +4446,6 @@ extension on TranslationsFr {
 			'profiles.pinExplain' => 'PIN à 4 chiffres requis pour changer de profil.',
 			'profiles.continueButton' => 'Continuer',
 			'profiles.pinsDontMatch' => 'Les PIN ne correspondent pas',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Le jeton du profil Plex correspond à un serveur inattendu',
 			'connections.sectionTitle' => 'Connexions',
 			'connections.addConnection' => 'Ajouter une connexion',
@@ -4934,6 +4950,8 @@ extension on TranslationsFr {
 			'liveTv.editRule' => 'Modifier la règle',
 			'liveTv.editRuleAction' => 'Modifier',
 			'liveTv.recordingRuleUpdated' => 'Règle d\'enregistrement mise à jour',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Mise à jour du guide demandée',
 			'liveTv.guideReloadFailed' => 'Impossible d’actualiser le guide',
 			'liveTv.rulesProcessRequested' => 'Réévaluation des règles demandée',
@@ -4942,8 +4960,6 @@ extension on TranslationsFr {
 			'liveTv.recordSettings.startEarly' => 'Démarrer en avance (secondes)',
 			'liveTv.recordSettings.endLate' => 'Terminer en retard (secondes)',
 			'liveTv.recordSettings.newOnly' => 'Uniquement les nouveaux épisodes',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Enregistrer sur n’importe quelle chaîne',
 			'liveTv.recordSettings.anyTime' => 'Enregistrer à n’importe quelle heure',
 			'liveTv.recordSettings.skipInLibrary' => 'Ignorer les épisodes déjà présents dans la bibliothèque',
@@ -5448,6 +5464,8 @@ extension on TranslationsFr {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Cache utilisé',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Limite du cache',
 			'performanceOverlay.speed' => 'Vitesse',
 			'performanceOverlay.player' => 'Lecteur',
@@ -5456,8 +5474,6 @@ extension on TranslationsFr {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Matériel Android',
 			'performanceOverlay.decoderNvidiaHw' => 'Matériel NVIDIA',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Matériel Qualcomm',
 			'performanceOverlay.decoderMediatekHw' => 'Matériel MediaTek',
 			'performanceOverlay.decoderExynosHw' => 'Matériel Exynos',

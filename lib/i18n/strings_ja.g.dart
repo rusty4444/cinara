@@ -860,6 +860,14 @@ class _Translations$rateSheet$ja extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => '評価';
 	@override String get server => 'サーバー';
+	@override String get plexReview => 'Plex レビュー';
+	@override String get writeReview => 'レビューを書く';
+	@override String get reviewTooShort => '7文字以上入力してください。';
+	@override String get rateFirst => '先に評価してからレビューを書いてください。';
+	@override String get reviewRateLimited => 'Plex では新規レビューは1分に1件までです。少し待ってから再試行してください。';
+	@override String get reviewFailed => 'レビューを投稿できませんでした。';
+	@override String get reviewLoadFailed => 'レビューを読み込めませんでした';
+	@override String get post => '投稿';
 	@override String get favorite => 'お気に入り';
 	@override String get favorited => 'お気に入りに追加済み';
 	@override String get saved => '保存済み';
@@ -4112,6 +4120,14 @@ extension on TranslationsJa {
 			'mediaMenu.playVersion' => 'バージョンを選んで再生…',
 			'rateSheet.title' => '評価',
 			'rateSheet.server' => 'サーバー',
+			'rateSheet.plexReview' => 'Plex レビュー',
+			'rateSheet.writeReview' => 'レビューを書く',
+			'rateSheet.reviewTooShort' => '7文字以上入力してください。',
+			'rateSheet.rateFirst' => '先に評価してからレビューを書いてください。',
+			'rateSheet.reviewRateLimited' => 'Plex では新規レビューは1分に1件までです。少し待ってから再試行してください。',
+			'rateSheet.reviewFailed' => 'レビューを投稿できませんでした。',
+			'rateSheet.reviewLoadFailed' => 'レビューを読み込めませんでした',
+			'rateSheet.post' => '投稿',
 			'rateSheet.favorite' => 'お気に入り',
 			'rateSheet.favorited' => 'お気に入りに追加済み',
 			'rateSheet.saved' => '保存済み',
@@ -4408,6 +4424,8 @@ extension on TranslationsJa {
 			'profiles.incorrectPin' => 'PINが正しくありません。',
 			'profiles.incorrectPinTryAgain' => 'PINが正しくありません。もう一度お試しください。',
 			'profiles.sourceProfileMissingParentAccount' => '元のプロフィールに親アカウントがありません。',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Plex Homeユーザーを読み込めませんでした。接続を確認して、もう一度お試しください。',
 			'profiles.failedToVerifyPin' => 'PINを確認できませんでした。',
 			'profiles.newProfile' => '新しいプロフィール',
@@ -4416,8 +4434,6 @@ extension on TranslationsJa {
 			'profiles.pinExplain' => 'プロフィール切り替えには4桁のPINが必要です。',
 			'profiles.continueButton' => '続ける',
 			'profiles.pinsDontMatch' => 'PINが一致しません',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Plexプロフィールのトークンから予期しないサーバーが特定されました',
 			'connections.sectionTitle' => '接続',
 			'connections.addConnection' => '接続を追加',
@@ -4922,6 +4938,8 @@ extension on TranslationsJa {
 			'liveTv.editRule' => 'ルールを編集',
 			'liveTv.editRuleAction' => '編集',
 			'liveTv.recordingRuleUpdated' => '録画ルールを更新しました',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => '番組表の更新をリクエストしました',
 			'liveTv.guideReloadFailed' => '番組表を再読み込みできませんでした',
 			'liveTv.rulesProcessRequested' => '録画ルールの再評価をリクエストしました',
@@ -4930,8 +4948,6 @@ extension on TranslationsJa {
 			'liveTv.recordSettings.startEarly' => '早めに開始（秒）',
 			'liveTv.recordSettings.endLate' => '遅めに終了（秒）',
 			'liveTv.recordSettings.newOnly' => '新しいエピソードのみ',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'すべてのチャンネルで録画',
 			'liveTv.recordSettings.anyTime' => 'すべての時間帯で録画',
 			'liveTv.recordSettings.skipInLibrary' => 'ライブラリにあるエピソードをスキップ',
@@ -5436,6 +5452,8 @@ extension on TranslationsJa {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => '使用キャッシュ',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'キャッシュ上限',
 			'performanceOverlay.speed' => '速度',
 			'performanceOverlay.player' => 'プレーヤー',
@@ -5444,8 +5462,6 @@ extension on TranslationsJa {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',

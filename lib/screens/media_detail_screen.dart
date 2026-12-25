@@ -1671,6 +1671,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       builder: (context) => RatingBottomSheet(
         item: metadata,
         serverClient: _getMediaClientForMetadata(this.context),
+        communityClient: widget.communityClient,
+        onPlexReviewChanged: () => unawaited(_loadReviews()),
         onServerRatingChanged: (rating) {
           setStateIfMounted(() {
             _fullMetadata = _metadata.copyWith(userRating: rating);

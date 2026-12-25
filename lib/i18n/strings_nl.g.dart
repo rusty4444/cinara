@@ -863,6 +863,14 @@ class _Translations$rateSheet$nl extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Beoordelen';
 	@override String get server => 'Server';
+	@override String get plexReview => 'Plex-recensie';
+	@override String get writeReview => 'Schrijf een recensie';
+	@override String get reviewTooShort => 'Schrijf minstens 7 tekens.';
+	@override String get rateFirst => 'Geef eerst een beoordeling en schrijf dan een recensie.';
+	@override String get reviewRateLimited => 'Plex staat één nieuwe recensie per minuut toe. Probeer het zo nog eens.';
+	@override String get reviewFailed => 'Je recensie kon niet worden geplaatst.';
+	@override String get reviewLoadFailed => 'Je recensie kon niet worden geladen';
+	@override String get post => 'Plaatsen';
 	@override String get favorite => 'Favoriet';
 	@override String get favorited => 'Toegevoegd aan favorieten';
 	@override String get saved => 'Opgeslagen';
@@ -4124,6 +4132,14 @@ extension on TranslationsNl {
 			'mediaMenu.playVersion' => 'Versie afspelen...',
 			'rateSheet.title' => 'Beoordelen',
 			'rateSheet.server' => 'Server',
+			'rateSheet.plexReview' => 'Plex-recensie',
+			'rateSheet.writeReview' => 'Schrijf een recensie',
+			'rateSheet.reviewTooShort' => 'Schrijf minstens 7 tekens.',
+			'rateSheet.rateFirst' => 'Geef eerst een beoordeling en schrijf dan een recensie.',
+			'rateSheet.reviewRateLimited' => 'Plex staat één nieuwe recensie per minuut toe. Probeer het zo nog eens.',
+			'rateSheet.reviewFailed' => 'Je recensie kon niet worden geplaatst.',
+			'rateSheet.reviewLoadFailed' => 'Je recensie kon niet worden geladen',
+			'rateSheet.post' => 'Plaatsen',
 			'rateSheet.favorite' => 'Favoriet',
 			'rateSheet.favorited' => 'Toegevoegd aan favorieten',
 			'rateSheet.saved' => 'Opgeslagen',
@@ -4420,6 +4436,8 @@ extension on TranslationsNl {
 			'profiles.incorrectPin' => 'Onjuiste pincode.',
 			'profiles.incorrectPinTryAgain' => 'Onjuiste pincode. Probeer het opnieuw.',
 			'profiles.sourceProfileMissingParentAccount' => 'Het bovenliggende account van het bronprofiel ontbreekt.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Je Plex Home-gebruikers konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.',
 			'profiles.failedToVerifyPin' => 'De pincode kon niet worden geverifieerd.',
 			'profiles.newProfile' => 'Nieuw profiel',
@@ -4428,8 +4446,6 @@ extension on TranslationsNl {
 			'profiles.pinExplain' => 'Een viercijferige pincode is vereist om van profiel te wisselen.',
 			'profiles.continueButton' => 'Doorgaan',
 			'profiles.pinsDontMatch' => 'De pincodes komen niet overeen',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Het token van het Plex-profiel bleek bij een onverwachte server te horen',
 			'connections.sectionTitle' => 'Verbindingen',
 			'connections.addConnection' => 'Verbinding toevoegen',
@@ -4934,6 +4950,8 @@ extension on TranslationsNl {
 			'liveTv.editRule' => 'Regel bewerken',
 			'liveTv.editRuleAction' => 'Bewerken',
 			'liveTv.recordingRuleUpdated' => 'Opnameregel bijgewerkt',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Vernieuwing van de gids aangevraagd',
 			'liveTv.guideReloadFailed' => 'Gids herladen mislukt',
 			'liveTv.rulesProcessRequested' => 'Nieuwe evaluatie van regels aangevraagd',
@@ -4942,8 +4960,6 @@ extension on TranslationsNl {
 			'liveTv.recordSettings.startEarly' => 'Eerder beginnen (seconden)',
 			'liveTv.recordSettings.endLate' => 'Later stoppen (seconden)',
 			'liveTv.recordSettings.newOnly' => 'Alleen nieuwe afleveringen',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Op elke zender opnemen',
 			'liveTv.recordSettings.anyTime' => 'Op elk tijdstip opnemen',
 			'liveTv.recordSettings.skipInLibrary' => 'Afleveringen overslaan die al in de bibliotheek staan',
@@ -5448,6 +5464,8 @@ extension on TranslationsNl {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Cache gebruikt',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Cachelimiet',
 			'performanceOverlay.speed' => 'Snelheid',
 			'performanceOverlay.player' => 'Speler',
@@ -5456,8 +5474,6 @@ extension on TranslationsNl {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',

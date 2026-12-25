@@ -863,6 +863,14 @@ class _Translations$rateSheet$bg extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Оцени';
 	@override String get server => 'Сървър';
+	@override String get plexReview => 'Рецензия в Plex';
+	@override String get writeReview => 'Напишете рецензия';
+	@override String get reviewTooShort => 'Въведете поне 7 знака.';
+	@override String get rateFirst => 'Първо дайте оценка, после напишете рецензия.';
+	@override String get reviewRateLimited => 'Plex допуска една нова рецензия на минута. Опитайте пак след малко.';
+	@override String get reviewFailed => 'Рецензията ви не бе публикувана.';
+	@override String get reviewLoadFailed => 'Рецензията ви не се зареди';
+	@override String get post => 'Публикувай';
 	@override String get favorite => 'Добави в любими';
 	@override String get favorited => 'Добавено в любими';
 	@override String get saved => 'Запазено';
@@ -4124,6 +4132,14 @@ extension on TranslationsBg {
 			'mediaMenu.playVersion' => 'Пусни версия...',
 			'rateSheet.title' => 'Оцени',
 			'rateSheet.server' => 'Сървър',
+			'rateSheet.plexReview' => 'Рецензия в Plex',
+			'rateSheet.writeReview' => 'Напишете рецензия',
+			'rateSheet.reviewTooShort' => 'Въведете поне 7 знака.',
+			'rateSheet.rateFirst' => 'Първо дайте оценка, после напишете рецензия.',
+			'rateSheet.reviewRateLimited' => 'Plex допуска една нова рецензия на минута. Опитайте пак след малко.',
+			'rateSheet.reviewFailed' => 'Рецензията ви не бе публикувана.',
+			'rateSheet.reviewLoadFailed' => 'Рецензията ви не се зареди',
+			'rateSheet.post' => 'Публикувай',
 			'rateSheet.favorite' => 'Добави в любими',
 			'rateSheet.favorited' => 'Добавено в любими',
 			'rateSheet.saved' => 'Запазено',
@@ -4420,6 +4436,8 @@ extension on TranslationsBg {
 			'profiles.incorrectPin' => 'Неправилен PIN.',
 			'profiles.incorrectPinTryAgain' => 'Неправилен PIN. Опитайте отново.',
 			'profiles.sourceProfileMissingParentAccount' => 'Изходният профил няма родителски акаунт.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Потребителите на Plex Home не можаха да бъдат заредени. Проверете връзката си и опитайте отново.',
 			'profiles.failedToVerifyPin' => 'Неуспешна проверка на PIN.',
 			'profiles.newProfile' => 'Нов профил',
@@ -4428,8 +4446,6 @@ extension on TranslationsBg {
 			'profiles.pinExplain' => 'Изисква се 4-цифрен PIN за смяна на профили.',
 			'profiles.continueButton' => 'Продължи',
 			'profiles.pinsDontMatch' => 'PIN кодовете не съвпадат',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Токенът на профила в Plex съответства на неочакван сървър',
 			'connections.sectionTitle' => 'Връзки',
 			'connections.addConnection' => 'Добави връзка',
@@ -4934,6 +4950,8 @@ extension on TranslationsBg {
 			'liveTv.editRule' => 'Редактирай правило',
 			'liveTv.editRuleAction' => 'Редактирай',
 			'liveTv.recordingRuleUpdated' => 'Правилото за запис е обновено',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Заявено е опресняване на ТВ програмата',
 			'liveTv.guideReloadFailed' => 'ТВ програмата не можа да бъде презаредена',
 			'liveTv.rulesProcessRequested' => 'Заявена е преоценка на правилата',
@@ -4942,8 +4960,6 @@ extension on TranslationsBg {
 			'liveTv.recordSettings.startEarly' => 'Започване по-рано (секунди)',
 			'liveTv.recordSettings.endLate' => 'Приключване по-късно (секунди)',
 			'liveTv.recordSettings.newOnly' => 'Само нови епизоди',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Записване от всеки канал',
 			'liveTv.recordSettings.anyTime' => 'Записване по всяко време',
 			'liveTv.recordSettings.skipInLibrary' => 'Пропускане на епизоди, които вече са в библиотеката',
@@ -5448,6 +5464,8 @@ extension on TranslationsBg {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Използван кеш',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Лимит на кеша',
 			'performanceOverlay.speed' => 'Скорост',
 			'performanceOverlay.player' => 'Плеър',
@@ -5456,8 +5474,6 @@ extension on TranslationsBg {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',

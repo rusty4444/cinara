@@ -863,6 +863,14 @@ class _Translations$rateSheet$tr extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Oyla';
 	@override String get server => 'Sunucu';
+	@override String get plexReview => 'Plex incelemesi';
+	@override String get writeReview => 'İnceleme yaz';
+	@override String get reviewTooShort => 'En az 7 karakter yazın.';
+	@override String get rateFirst => 'Önce puan verin, ardından inceleme yazın.';
+	@override String get reviewRateLimited => 'Plex dakikada bir yeni incelemeye izin verir. Biraz sonra tekrar deneyin.';
+	@override String get reviewFailed => 'İncelemeniz yayımlanamadı.';
+	@override String get reviewLoadFailed => 'İncelemeniz yüklenemedi';
+	@override String get post => 'Yayımla';
 	@override String get favorite => 'Favori';
 	@override String get favorited => 'Favorilere Eklendi';
 	@override String get saved => 'Kaydedildi';
@@ -4124,6 +4132,14 @@ extension on TranslationsTr {
 			'mediaMenu.playVersion' => 'Sürümü Oynat...',
 			'rateSheet.title' => 'Oyla',
 			'rateSheet.server' => 'Sunucu',
+			'rateSheet.plexReview' => 'Plex incelemesi',
+			'rateSheet.writeReview' => 'İnceleme yaz',
+			'rateSheet.reviewTooShort' => 'En az 7 karakter yazın.',
+			'rateSheet.rateFirst' => 'Önce puan verin, ardından inceleme yazın.',
+			'rateSheet.reviewRateLimited' => 'Plex dakikada bir yeni incelemeye izin verir. Biraz sonra tekrar deneyin.',
+			'rateSheet.reviewFailed' => 'İncelemeniz yayımlanamadı.',
+			'rateSheet.reviewLoadFailed' => 'İncelemeniz yüklenemedi',
+			'rateSheet.post' => 'Yayımla',
 			'rateSheet.favorite' => 'Favori',
 			'rateSheet.favorited' => 'Favorilere Eklendi',
 			'rateSheet.saved' => 'Kaydedildi',
@@ -4420,6 +4436,8 @@ extension on TranslationsTr {
 			'profiles.incorrectPin' => 'Yanlış PIN.',
 			'profiles.incorrectPinTryAgain' => 'Yanlış PIN. Lütfen tekrar deneyin.',
 			'profiles.sourceProfileMissingParentAccount' => 'Kaynak profilin üst hesabı eksik.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Plex Ev kullanıcılarınız yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.',
 			'profiles.failedToVerifyPin' => 'PIN doğrulanamadı.',
 			'profiles.newProfile' => 'Yeni profil',
@@ -4428,8 +4446,6 @@ extension on TranslationsTr {
 			'profiles.pinExplain' => 'Profiller arasında geçiş yapmak için 4 haneli PIN gereklidir.',
 			'profiles.continueButton' => 'Devam Et',
 			'profiles.pinsDontMatch' => 'PIN\'ler eşleşmiyor',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Plex profil belirtecinin beklenmeyen bir sunucuya ait olduğu belirlendi',
 			'connections.sectionTitle' => 'Bağlantılar',
 			'connections.addConnection' => 'Bağlantı ekle',
@@ -4934,6 +4950,8 @@ extension on TranslationsTr {
 			'liveTv.editRule' => 'Kuralı düzenle',
 			'liveTv.editRuleAction' => 'Düzenle',
 			'liveTv.recordingRuleUpdated' => 'Kayıt kuralı güncellendi',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Rehber yenilemesi istendi',
 			'liveTv.guideReloadFailed' => 'Rehber yenilenemedi',
 			'liveTv.rulesProcessRequested' => 'Kuralın yeniden değerlendirilmesi istendi',
@@ -4942,8 +4960,6 @@ extension on TranslationsTr {
 			'liveTv.recordSettings.startEarly' => 'Erken başlat (saniye)',
 			'liveTv.recordSettings.endLate' => 'Geç bitir (saniye)',
 			'liveTv.recordSettings.newOnly' => 'Yalnızca yeni bölümler',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Herhangi bir kanalda kaydet',
 			'liveTv.recordSettings.anyTime' => 'Herhangi bir saatte kaydet',
 			'liveTv.recordSettings.skipInLibrary' => 'Kitaplıkta zaten bulunan bölümleri atla',
@@ -5448,6 +5464,8 @@ extension on TranslationsTr {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Kullanılan Önbellek',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Önbellek Sınırı',
 			'performanceOverlay.speed' => 'Hız',
 			'performanceOverlay.player' => 'Oynatıcı',
@@ -5456,8 +5474,6 @@ extension on TranslationsTr {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android Donanım',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA Donanım',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm Donanım',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek Donanım',
 			'performanceOverlay.decoderExynosHw' => 'Exynos Donanım',

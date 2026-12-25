@@ -89,11 +89,7 @@ class MediaReview {
   ///
   /// Returns `null` when the node is not a review type, has an empty message,
   /// has a non-published status, or lacks a reviewer name.
-  static MediaReview? fromCommunityActivity(
-    Map<dynamic, dynamic> json, {
-    bool isSelf = false,
-    bool isFriend = false,
-  }) {
+  static MediaReview? fromCommunityActivity(Map<dynamic, dynamic> json, {bool isSelf = false, bool isFriend = false}) {
     final typename = json['__typename'];
     if (typename is String &&
         typename.isNotEmpty &&
@@ -166,7 +162,7 @@ class MediaReview {
       parsed = null;
     }
     if (parsed == null || !parsed.isFinite) return null;
-    return parsed.clamp(0.0, 5.0).toDouble();
+    return (parsed / 2).clamp(0.0, 5.0).toDouble();
   }
 
   static int _parseInt(Object? value) {
