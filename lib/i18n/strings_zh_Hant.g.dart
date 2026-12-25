@@ -861,6 +861,14 @@ class _Translations$rateSheet$zh_Hant extends Translations$rateSheet$zh {
 	// Translations
 	@override String get title => '評分';
 	@override String get server => '伺服器';
+	@override String get plexReview => 'Plex 評論';
+	@override String get writeReview => '撰寫評論';
+	@override String get reviewTooShort => '請輸入至少 7 個字元。';
+	@override String get rateFirst => '請先評分，再撰寫評論。';
+	@override String get reviewRateLimited => 'Plex 每分鐘只允許發表一則新評論。請稍後再試。';
+	@override String get reviewFailed => '無法發表你的評論。';
+	@override String get reviewLoadFailed => '無法載入你的評論';
+	@override String get post => '發表';
 	@override String get favorite => '最愛';
 	@override String get favorited => '已加入最愛';
 	@override String get saved => '已儲存';
@@ -4113,6 +4121,14 @@ extension on TranslationsZhHant {
 			'mediaMenu.playVersion' => '播放版本…',
 			'rateSheet.title' => '評分',
 			'rateSheet.server' => '伺服器',
+			'rateSheet.plexReview' => 'Plex 評論',
+			'rateSheet.writeReview' => '撰寫評論',
+			'rateSheet.reviewTooShort' => '請輸入至少 7 個字元。',
+			'rateSheet.rateFirst' => '請先評分，再撰寫評論。',
+			'rateSheet.reviewRateLimited' => 'Plex 每分鐘只允許發表一則新評論。請稍後再試。',
+			'rateSheet.reviewFailed' => '無法發表你的評論。',
+			'rateSheet.reviewLoadFailed' => '無法載入你的評論',
+			'rateSheet.post' => '發表',
 			'rateSheet.favorite' => '最愛',
 			'rateSheet.favorited' => '已加入最愛',
 			'rateSheet.saved' => '已儲存',
@@ -4409,6 +4425,8 @@ extension on TranslationsZhHant {
 			'profiles.incorrectPin' => 'PIN 碼不正確。',
 			'profiles.incorrectPinTryAgain' => 'PIN 碼不正確。請重試。',
 			'profiles.sourceProfileMissingParentAccount' => '來源使用者設定檔缺少其父帳戶資訊。',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => '無法載入您的 Plex Home 使用者。請檢查網路連線後重試。',
 			'profiles.failedToVerifyPin' => '無法驗證 PIN 碼。',
 			'profiles.newProfile' => '建立使用者設定檔',
@@ -4417,8 +4435,6 @@ extension on TranslationsZhHant {
 			'profiles.pinExplain' => '切換至此使用者設定檔時需要 4 位數 PIN 碼。',
 			'profiles.continueButton' => '繼續',
 			'profiles.pinsDontMatch' => 'PIN 碼不符合',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Plex 使用者設定檔權杖解析到非預期的伺服器',
 			'connections.sectionTitle' => '連線',
 			'connections.addConnection' => '新增連線',
@@ -4923,6 +4939,8 @@ extension on TranslationsZhHant {
 			'liveTv.editRule' => '編輯規則',
 			'liveTv.editRuleAction' => '編輯',
 			'liveTv.recordingRuleUpdated' => '錄製規則已更新',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => '已要求更新節目表指南',
 			'liveTv.guideReloadFailed' => '無法重新載入節目表指南',
 			'liveTv.rulesProcessRequested' => '已要求重新評估規則',
@@ -4931,8 +4949,6 @@ extension on TranslationsZhHant {
 			'liveTv.recordSettings.startEarly' => '提早開始（秒）',
 			'liveTv.recordSettings.endLate' => '延後結束（秒）',
 			'liveTv.recordSettings.newOnly' => '僅新劇集',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => '在任何頻道錄影',
 			'liveTv.recordSettings.anyTime' => '在任何時間錄影',
 			'liveTv.recordSettings.skipInLibrary' => '略過媒體庫中已有的劇集',
@@ -5437,6 +5453,8 @@ extension on TranslationsZhHant {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => '已用快取',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => '快取上限',
 			'performanceOverlay.speed' => '速度',
 			'performanceOverlay.player' => '播放器',
@@ -5445,8 +5463,6 @@ extension on TranslationsZhHant {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android 硬體',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA 硬體',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm 硬體',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek 硬體',
 			'performanceOverlay.decoderExynosHw' => 'Exynos 硬體',

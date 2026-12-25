@@ -865,6 +865,14 @@ class _Translations$rateSheet$pt_PT extends Translations$rateSheet$pt {
 	// Translations
 	@override String get title => 'Avaliar';
 	@override String get server => 'Servidor';
+	@override String get plexReview => 'Crítica no Plex';
+	@override String get writeReview => 'Escrever uma crítica';
+	@override String get reviewTooShort => 'Escreva pelo menos 7 caracteres.';
+	@override String get rateFirst => 'Primeiro atribua uma classificação e depois escreva uma crítica.';
+	@override String get reviewRateLimited => 'O Plex permite uma nova crítica por minuto. Tente novamente daqui a pouco.';
+	@override String get reviewFailed => 'Não foi possível publicar a sua crítica.';
+	@override String get reviewLoadFailed => 'Não foi possível carregar a sua crítica';
+	@override String get post => 'Publicar';
 	@override String get favorite => 'Favorito';
 	@override String get favorited => 'Adicionado aos favoritos';
 	@override String get saved => 'Guardado';
@@ -4161,6 +4169,14 @@ extension on TranslationsPtPt {
 			'mediaMenu.playVersion' => 'Reproduzir versão...',
 			'rateSheet.title' => 'Avaliar',
 			'rateSheet.server' => 'Servidor',
+			'rateSheet.plexReview' => 'Crítica no Plex',
+			'rateSheet.writeReview' => 'Escrever uma crítica',
+			'rateSheet.reviewTooShort' => 'Escreva pelo menos 7 caracteres.',
+			'rateSheet.rateFirst' => 'Primeiro atribua uma classificação e depois escreva uma crítica.',
+			'rateSheet.reviewRateLimited' => 'O Plex permite uma nova crítica por minuto. Tente novamente daqui a pouco.',
+			'rateSheet.reviewFailed' => 'Não foi possível publicar a sua crítica.',
+			'rateSheet.reviewLoadFailed' => 'Não foi possível carregar a sua crítica',
+			'rateSheet.post' => 'Publicar',
 			'rateSheet.favorite' => 'Favorito',
 			'rateSheet.favorited' => 'Adicionado aos favoritos',
 			'rateSheet.saved' => 'Guardado',
@@ -4457,6 +4473,8 @@ extension on TranslationsPtPt {
 			'profiles.borrowFromProfile' => ({required Object displayName}) => 'De ${displayName}',
 			'profiles.borrowConnectionBorrowed' => 'Ligação adicionada ao perfil.',
 			'profiles.borrowFailed' => 'Não foi possível adicionar a ligação.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.incorrectPin' => 'PIN incorreto.',
 			'profiles.incorrectPinTryAgain' => 'PIN incorreto. Tente novamente.',
 			'profiles.sourceProfileMissingParentAccount' => 'O perfil de origem não tem a conta principal.',
@@ -4465,8 +4483,6 @@ extension on TranslationsPtPt {
 			'profiles.newProfile' => 'Novo perfil',
 			'profiles.profileNameHint' => 'Ex.: Visitas, Crianças, Sala',
 			'profiles.pinProtectionOptional' => 'Proteção por PIN (opcional)',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.pinExplain' => 'PIN de 4 dígitos necessário para mudar de perfil.',
 			'profiles.continueButton' => 'Continuar',
 			'profiles.pinsDontMatch' => 'Os PINs não correspondem',
@@ -4971,6 +4987,8 @@ extension on TranslationsPtPt {
 			'liveTv.recordingFailed' => 'Não foi possível agendar a gravação',
 			'liveTv.recordingTargetMissing' => 'Não foi possível determinar a biblioteca de gravação',
 			'liveTv.recordNotAvailable' => 'Gravação indisponível para este programa',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordingCancelled' => 'Gravação cancelada',
 			'liveTv.recordingRuleDeleted' => 'Regra de gravação eliminada',
 			'liveTv.processRecordingRules' => 'Reavaliar regras',
@@ -4979,8 +4997,6 @@ extension on TranslationsPtPt {
 			'liveTv.editRule' => 'Editar regra',
 			'liveTv.editRuleAction' => 'Editar',
 			'liveTv.recordingRuleUpdated' => 'Regra de gravação atualizada',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Atualização do guia pedida',
 			'liveTv.guideReloadFailed' => 'Não foi possível atualizar o guia',
 			'liveTv.rulesProcessRequested' => 'Reavaliação de regras pedida',
@@ -5485,6 +5501,8 @@ extension on TranslationsPtPt {
 			'performanceOverlay.displayFps' => 'FPS do ecrã',
 			'performanceOverlay.avSync' => 'Sincronização A/V',
 			'performanceOverlay.dropped' => 'Descartados',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.dvRpus' => 'DV RPUs',
 			'performanceOverlay.dvRpuAverage' => 'Média DV RPU',
 			'performanceOverlay.dvSampleAverage' => 'Média amostra DV',
@@ -5493,8 +5511,6 @@ extension on TranslationsPtPt {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Cache usada',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Limite da cache',
 			'performanceOverlay.speed' => 'Velocidade',
 			'performanceOverlay.player' => 'Reprodutor',

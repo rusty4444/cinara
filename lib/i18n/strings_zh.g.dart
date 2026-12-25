@@ -860,6 +860,14 @@ class Translations$rateSheet$zh extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => '评分';
 	@override String get server => '服务器';
+	@override String get plexReview => 'Plex 评论';
+	@override String get writeReview => '撰写评论';
+	@override String get reviewTooShort => '请至少输入 7 个字符。';
+	@override String get rateFirst => '请先评分，再撰写评论。';
+	@override String get reviewRateLimited => 'Plex 每分钟只允许发布一条新评论。请稍后重试。';
+	@override String get reviewFailed => '无法发布你的评论。';
+	@override String get reviewLoadFailed => '无法加载你的评论';
+	@override String get post => '发布';
 	@override String get favorite => '收藏';
 	@override String get favorited => '已收藏';
 	@override String get saved => '已保存';
@@ -4112,6 +4120,14 @@ extension on TranslationsZh {
 			'mediaMenu.playVersion' => '播放版本…',
 			'rateSheet.title' => '评分',
 			'rateSheet.server' => '服务器',
+			'rateSheet.plexReview' => 'Plex 评论',
+			'rateSheet.writeReview' => '撰写评论',
+			'rateSheet.reviewTooShort' => '请至少输入 7 个字符。',
+			'rateSheet.rateFirst' => '请先评分，再撰写评论。',
+			'rateSheet.reviewRateLimited' => 'Plex 每分钟只允许发布一条新评论。请稍后重试。',
+			'rateSheet.reviewFailed' => '无法发布你的评论。',
+			'rateSheet.reviewLoadFailed' => '无法加载你的评论',
+			'rateSheet.post' => '发布',
 			'rateSheet.favorite' => '收藏',
 			'rateSheet.favorited' => '已收藏',
 			'rateSheet.saved' => '已保存',
@@ -4408,6 +4424,8 @@ extension on TranslationsZh {
 			'profiles.incorrectPin' => 'PIN 不正确。',
 			'profiles.incorrectPinTryAgain' => 'PIN 不正确。请重试。',
 			'profiles.sourceProfileMissingParentAccount' => '源用户资料缺少关联的主账户。',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => '无法加载您的 Plex Home 用户。请检查网络连接后重试。',
 			'profiles.failedToVerifyPin' => '无法验证 PIN。',
 			'profiles.newProfile' => '新建用户资料',
@@ -4416,8 +4434,6 @@ extension on TranslationsZh {
 			'profiles.pinExplain' => '切换用户资料时需要输入 4 位 PIN。',
 			'profiles.continueButton' => '继续',
 			'profiles.pinsDontMatch' => 'PIN 不匹配',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Plex 用户资料令牌解析到了非预期服务器',
 			'connections.sectionTitle' => '连接',
 			'connections.addConnection' => '添加连接',
@@ -4922,6 +4938,8 @@ extension on TranslationsZh {
 			'liveTv.editRule' => '编辑规则',
 			'liveTv.editRuleAction' => '编辑',
 			'liveTv.recordingRuleUpdated' => '录制规则已更新',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => '已请求更新节目指南',
 			'liveTv.guideReloadFailed' => '无法刷新节目指南',
 			'liveTv.rulesProcessRequested' => '已请求重新评估规则',
@@ -4930,8 +4948,6 @@ extension on TranslationsZh {
 			'liveTv.recordSettings.startEarly' => '提前开始（秒）',
 			'liveTv.recordSettings.endLate' => '延后结束（秒）',
 			'liveTv.recordSettings.newOnly' => '仅新剧集',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => '在任意频道录制',
 			'liveTv.recordSettings.anyTime' => '在任意时间录制',
 			'liveTv.recordSettings.skipInLibrary' => '跳过媒体库中已有的剧集',
@@ -5436,6 +5452,8 @@ extension on TranslationsZh {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => '已用缓存',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => '缓存限制',
 			'performanceOverlay.speed' => '速度',
 			'performanceOverlay.player' => '播放器',
@@ -5444,8 +5462,6 @@ extension on TranslationsZh {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android 硬件',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA 硬件',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm 硬件',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek 硬件',
 			'performanceOverlay.decoderExynosHw' => 'Exynos 硬件',

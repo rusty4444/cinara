@@ -24,6 +24,141 @@ List<MediaReview> _makeUsers(String prefix, int count, {bool isFriend = false}) 
 List<MediaReview> _makeCritics(int count) => List.generate(count, (i) => _criticReview('c$i'));
 
 void main() {
+  group('own Plex reviews', () {
+    const activity = {
+      '__typename': 'ActivityWatchReview',
+      'id': 'r1',
+      'message': 'Wonderful film',
+      'hasSpoilers': true,
+      'reviewRating': 9,
+    };
+
+    for (final update in [false, true]) {
+      final operation = update ? 'updateReview' : 'createReview';
+      test('$operation sends the account token and exact mutation variables', () async {
+        late http.Request sent;
+        final client = PlexCommunityClient(
+          httpClient: MockClient((request) async {
+            sent = request;
+            return http.Response(
+              jsonEncode({
+                'data': {
+                  operation: {...activity, 'hasSpoilers': update},
+                },
+              }),
+              200,
+            );
+          }),
+        );
+        final result = await client.saveReview(
+          metadataId: 'movie',
+          accountToken: 'account',
+          reviewId: update ? 'r1' : null,
+          message: 'Wonderful film',
+          rating: 9,
+          hasSpoilers: update,
+        );
+        expect(sent.method, 'POST');
+        expect(sent.url.toString(), 'https://community.plex.tv/api');
+        expect(sent.headers['X-Plex-Token'], 'account');
+        expect(sent.headers['Accept'], 'application/graphql+json, application/json');
+        expect(sent.headers['Content-Type'], startsWith('application/json'));
+        final body = jsonDecode(sent.body) as Map<String, dynamic>;
+        final query = update
+            ? r'mutation updateReview($id: ID!, $input: UpdateReviewInput!) { updateReview(id: $id, input: $input) { __typename id date reviewRating: rating message hasSpoilers status } }'
+            : r'mutation createReview($input: CreateReviewInput!) { createReview(input: $input) { __typename id date privacy reviewRating: rating message hasSpoilers status } }';
+        expect(
+          {...body, 'query': (body['query'] as String).replaceAll(RegExp(r'\s+'), ' ').trim()},
+          {
+            'operationName': operation,
+            'query': query,
+            'variables': {
+              if (update) 'id': 'r1',
+              'input': {'metadata': 'movie', 'hasSpoilers': update, 'message': 'Wonderful film', 'rating': 9},
+            },
+          },
+        );
+        expect(result.id, 'r1');
+        expect(result.rating, 9);
+        expect(result.hasSpoilers, update);
+      });
+    }
+
+    Future<PlexOwnReview?> load(Object? response, {int status = 200}) {
+      return PlexCommunityClient(
+        httpClient: MockClient((_) async => http.Response(jsonEncode(response), status)),
+      ).fetchOwnReview(metadataId: 'movie', accountToken: 'account');
+    }
+
+    test('GetReview returns text and distinguishes absent reviews from missing fields', () async {
+      late http.Request sent;
+      final client = PlexCommunityClient(
+        httpClient: MockClient((request) async {
+          sent = request;
+          return http.Response(
+            jsonEncode({
+              'data': {'metadataReviewV2': activity},
+            }),
+            200,
+          );
+        }),
+      );
+      final review = await client.fetchOwnReview(metadataId: 'movie', accountToken: 'account');
+      expect(sent.headers['X-Plex-Token'], 'account');
+      expect(jsonDecode(sent.body)['operationName'], 'GetReview');
+      expect(jsonDecode(sent.body)['variables'], {'metadataID': 'movie'});
+      expect(review!.message, 'Wonderful film');
+      expect(review.rating, 9);
+      expect(review.hasSpoilers, isTrue);
+      for (final type in [null, 'ActivityRating', 'ActivityWatchRating']) {
+        expect(
+          await load({
+            'data': {
+              'metadataReviewV2': type == null ? null : {'__typename': type},
+            },
+          }),
+          isNull,
+        );
+      }
+      await expectLater(load({'data': {}}), throwsA(isA<PlexCommunityException>()));
+      await expectLater(load({}, status: 500), throwsA(isA<PlexCommunityException>()));
+      await expectLater(
+        load({
+          'errors': [
+            {'message': 'Failed'},
+          ],
+          'data': {'metadataReviewV2': null},
+        }),
+        throwsA(isA<PlexCommunityException>()),
+      );
+    });
+
+    for (final error in ['Rate limit exceeded!', 'Failed', null]) {
+      test('save fails on ${error ?? 'missing mutation data'}', () async {
+        final client = PlexCommunityClient(
+          httpClient: MockClient(
+            (_) async => http.Response(
+              jsonEncode({
+                'data': {if (error != null) 'createReview': activity},
+                if (error != null)
+                  'errors': [
+                    {'message': error},
+                  ],
+              }),
+              200,
+            ),
+          ),
+        );
+        await expectLater(
+          client.saveReview(metadataId: 'movie', accountToken: 'account', message: 'Wonderful film', rating: 9),
+          throwsA(
+            isA<PlexCommunityException>().having((e) => e.rateLimited, 'rateLimited', error == 'Rate limit exceeded!'),
+          ),
+        );
+      });
+    }
+  });
+
   group('plexDiscoverIdFromGuid', () {
     test('extracts the last path segment from plex:// movie and show GUIDs', () {
       expect(plexDiscoverIdFromGuid('plex://movie/5d77682454c0f0001f301a49'), '5d77682454c0f0001f301a49');

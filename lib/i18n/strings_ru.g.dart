@@ -869,6 +869,14 @@ class _Translations$rateSheet$ru extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Оценить';
 	@override String get server => 'Сервер';
+	@override String get plexReview => 'Отзыв в Plex';
+	@override String get writeReview => 'Написать отзыв';
+	@override String get reviewTooShort => 'Введите не менее 7 символов.';
+	@override String get rateFirst => 'Сначала поставьте оценку, затем напишите отзыв.';
+	@override String get reviewRateLimited => 'Plex разрешает один новый отзыв в минуту. Попробуйте чуть позже.';
+	@override String get reviewFailed => 'Не удалось опубликовать отзыв.';
+	@override String get reviewLoadFailed => 'Не удалось загрузить ваш отзыв';
+	@override String get post => 'Опубликовать';
 	@override String get favorite => 'Добавить в избранное';
 	@override String get favorited => 'Добавлено в избранное';
 	@override String get saved => 'Сохранено';
@@ -4148,6 +4156,14 @@ extension on TranslationsRu {
 			'mediaMenu.playVersion' => 'Воспроизвести версию...',
 			'rateSheet.title' => 'Оценить',
 			'rateSheet.server' => 'Сервер',
+			'rateSheet.plexReview' => 'Отзыв в Plex',
+			'rateSheet.writeReview' => 'Написать отзыв',
+			'rateSheet.reviewTooShort' => 'Введите не менее 7 символов.',
+			'rateSheet.rateFirst' => 'Сначала поставьте оценку, затем напишите отзыв.',
+			'rateSheet.reviewRateLimited' => 'Plex разрешает один новый отзыв в минуту. Попробуйте чуть позже.',
+			'rateSheet.reviewFailed' => 'Не удалось опубликовать отзыв.',
+			'rateSheet.reviewLoadFailed' => 'Не удалось загрузить ваш отзыв',
+			'rateSheet.post' => 'Опубликовать',
 			'rateSheet.favorite' => 'Добавить в избранное',
 			'rateSheet.favorited' => 'Добавлено в избранное',
 			'rateSheet.saved' => 'Сохранено',
@@ -4444,6 +4460,8 @@ extension on TranslationsRu {
 			'profiles.incorrectPin' => 'Неверный PIN.',
 			'profiles.incorrectPinTryAgain' => 'Неверный PIN. Попробуйте ещё раз.',
 			'profiles.sourceProfileMissingParentAccount' => 'У исходного профиля отсутствует родительская учётная запись.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Не удалось загрузить пользователей Plex Home. Проверьте подключение и попробуйте ещё раз.',
 			'profiles.failedToVerifyPin' => 'Не удалось проверить PIN.',
 			'profiles.newProfile' => 'Новый профиль',
@@ -4452,8 +4470,6 @@ extension on TranslationsRu {
 			'profiles.pinExplain' => 'Для переключения профилей нужен 4-значный PIN.',
 			'profiles.continueButton' => 'Продолжить',
 			'profiles.pinsDontMatch' => 'PIN-коды не совпадают',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Токен профиля Plex указал на неожиданный сервер',
 			'connections.sectionTitle' => 'Подключения',
 			'connections.addConnection' => 'Добавить подключение',
@@ -4958,6 +4974,8 @@ extension on TranslationsRu {
 			'liveTv.editRule' => 'Изменить правило',
 			'liveTv.editRuleAction' => 'Изменить',
 			'liveTv.recordingRuleUpdated' => 'Правило записи обновлено',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Запрошено обновление гайда',
 			'liveTv.guideReloadFailed' => 'Не удалось обновить программу',
 			'liveTv.rulesProcessRequested' => 'Запрошен пересчёт правил',
@@ -4966,8 +4984,6 @@ extension on TranslationsRu {
 			'liveTv.recordSettings.startEarly' => 'Начинать раньше (секунды)',
 			'liveTv.recordSettings.endLate' => 'Заканчивать позже (секунды)',
 			'liveTv.recordSettings.newOnly' => 'Только новые эпизоды',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Записывать на любом канале',
 			'liveTv.recordSettings.anyTime' => 'Записывать в любое время',
 			'liveTv.recordSettings.skipInLibrary' => 'Пропускать эпизоды, уже имеющиеся в библиотеке',
@@ -5472,6 +5488,8 @@ extension on TranslationsRu {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Кэш использован',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Лимит кэша',
 			'performanceOverlay.speed' => 'Скорость',
 			'performanceOverlay.player' => 'Плеер',
@@ -5480,8 +5498,6 @@ extension on TranslationsRu {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android, аппаратный',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA, аппаратный',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm, аппаратный',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek, аппаратный',
 			'performanceOverlay.decoderExynosHw' => 'Exynos, аппаратный',

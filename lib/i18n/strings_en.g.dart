@@ -2375,6 +2375,30 @@ class Translations$rateSheet$en {
 	/// en: 'Server'
 	String get server => 'Server';
 
+	/// en: 'Plex review'
+	String get plexReview => 'Plex review';
+
+	/// en: 'Write a review'
+	String get writeReview => 'Write a review';
+
+	/// en: 'Write at least 7 characters.'
+	String get reviewTooShort => 'Write at least 7 characters.';
+
+	/// en: 'Rate it first, then write a review.'
+	String get rateFirst => 'Rate it first, then write a review.';
+
+	/// en: 'Plex allows one new review a minute. Try again shortly.'
+	String get reviewRateLimited => 'Plex allows one new review a minute. Try again shortly.';
+
+	/// en: 'Couldn't post your review.'
+	String get reviewFailed => 'Couldn\'t post your review.';
+
+	/// en: 'Couldn't load your review'
+	String get reviewLoadFailed => 'Couldn\'t load your review';
+
+	/// en: 'Post'
+	String get post => 'Post';
+
 	/// en: 'Favorite'
 	String get favorite => 'Favorite';
 
@@ -9414,6 +9438,14 @@ extension on Translations {
 			'mediaMenu.playVersion' => 'Play Version...',
 			'rateSheet.title' => 'Rate',
 			'rateSheet.server' => 'Server',
+			'rateSheet.plexReview' => 'Plex review',
+			'rateSheet.writeReview' => 'Write a review',
+			'rateSheet.reviewTooShort' => 'Write at least 7 characters.',
+			'rateSheet.rateFirst' => 'Rate it first, then write a review.',
+			'rateSheet.reviewRateLimited' => 'Plex allows one new review a minute. Try again shortly.',
+			'rateSheet.reviewFailed' => 'Couldn\'t post your review.',
+			'rateSheet.reviewLoadFailed' => 'Couldn\'t load your review',
+			'rateSheet.post' => 'Post',
 			'rateSheet.favorite' => 'Favorite',
 			'rateSheet.favorited' => 'Favorited',
 			'rateSheet.saved' => 'Saved',
@@ -9629,6 +9661,8 @@ extension on Translations {
 			'subtitlingStyling.borderColor' => 'Border Color',
 			'subtitlingStyling.backgroundOpacity' => 'Background Opacity',
 			'subtitlingStyling.backgroundColor' => 'Background Color',
+			_ => null,
+		} ?? switch (path) {
 			'subtitlingStyling.position' => 'Position',
 			'subtitlingStyling.assOverride' => 'ASS Override',
 			'subtitlingStyling.overrideScale' => 'Scale',
@@ -9637,8 +9671,6 @@ extension on Translations {
 			'subtitlingStyling.positionTop' => 'Top',
 			'subtitlingStyling.positionBottom' => 'Bottom',
 			'subtitlingStyling.useMargins' => 'Use margins',
-			_ => null,
-		} ?? switch (path) {
 			'subtitlingStyling.useMarginsDescription' => 'Allow text subtitles in the space outside the video. Styled subtitles may keep their original placement.',
 			'subtitlingStyling.anchorToScreen' => 'Anchor to Screen',
 			'subtitlingStyling.anchorToScreenDescription' => 'Show text subtitles in the black bars below widescreen video',
@@ -10143,6 +10175,8 @@ extension on Translations {
 			'explore.relation.parentStory' => 'Parent story',
 			'explore.relation.adaptation' => 'Adaptation',
 			'explore.relation.other' => 'Related',
+			_ => null,
+		} ?? switch (path) {
 			'explore.broadcast' => ({required Object day, required Object time}) => 'Airs ${day} at ${time}',
 			'explore.broadcastWithZone' => ({required Object day, required Object time, required Object timezone}) => 'Airs ${day} at ${time} ${timezone}',
 			'explore.detail.originalTitle' => 'Original title',
@@ -10151,8 +10185,6 @@ extension on Translations {
 			'explore.detail.country' => 'Country',
 			'explore.detail.language' => 'Language',
 			'explore.detail.released' => 'Released',
-			_ => null,
-		} ?? switch (path) {
 			'explore.detail.physicalRelease' => 'On disc',
 			'explore.detail.ended' => 'Ended',
 			'explore.detail.addedOn' => ({required Object date}) => 'Added ${date}',
@@ -10657,6 +10689,8 @@ extension on Translations {
 			'companionRemote.connectedTo' => ({required Object name}) => 'Connected to ${name}',
 			'companionRemote.unknownDevice' => 'Unknown Device',
 			'companionRemote.session.startingServer' => 'Starting remote server...',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.hostAddress' => 'Host Address',
 			'companionRemote.session.connected' => 'Connected',
 			'companionRemote.session.serverRunning' => 'Remote server active',
@@ -10665,8 +10699,6 @@ extension on Translations {
 			'companionRemote.session.serverStoppedDescription' => 'Start the server to allow mobile devices to connect',
 			'companionRemote.session.usePhoneToControl' => 'Use your mobile device to control this app',
 			'companionRemote.session.startServer' => 'Start Server',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.stopServer' => 'Stop Server',
 			'companionRemote.session.minimize' => 'Minimize',
 			'companionRemote.session.manualAddressHint' => 'Manual connection address:',

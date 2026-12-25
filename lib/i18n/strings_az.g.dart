@@ -863,6 +863,14 @@ class _Translations$rateSheet$az extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Qiymətləndir';
 	@override String get server => 'Server';
+	@override String get plexReview => 'Plex rəyi';
+	@override String get writeReview => 'Rəy yazın';
+	@override String get reviewTooShort => 'Ən azı 7 simvol yazın.';
+	@override String get rateFirst => 'Əvvəlcə qiymət verin, sonra rəy yazın.';
+	@override String get reviewRateLimited => 'Plex dəqiqədə bir yeni rəyə icazə verir. Bir az sonra yenidən cəhd edin.';
+	@override String get reviewFailed => 'Rəyiniz dərc olunmadı.';
+	@override String get reviewLoadFailed => 'Rəyiniz yüklənmədi';
+	@override String get post => 'Dərc et';
 	@override String get favorite => 'Sevimli';
 	@override String get favorited => 'Sevimlilərə əlavə edildi';
 	@override String get saved => 'Yadda saxlanıldı';
@@ -4124,6 +4132,14 @@ extension on TranslationsAz {
 			'mediaMenu.playVersion' => 'Versiyanı oynat...',
 			'rateSheet.title' => 'Qiymətləndir',
 			'rateSheet.server' => 'Server',
+			'rateSheet.plexReview' => 'Plex rəyi',
+			'rateSheet.writeReview' => 'Rəy yazın',
+			'rateSheet.reviewTooShort' => 'Ən azı 7 simvol yazın.',
+			'rateSheet.rateFirst' => 'Əvvəlcə qiymət verin, sonra rəy yazın.',
+			'rateSheet.reviewRateLimited' => 'Plex dəqiqədə bir yeni rəyə icazə verir. Bir az sonra yenidən cəhd edin.',
+			'rateSheet.reviewFailed' => 'Rəyiniz dərc olunmadı.',
+			'rateSheet.reviewLoadFailed' => 'Rəyiniz yüklənmədi',
+			'rateSheet.post' => 'Dərc et',
 			'rateSheet.favorite' => 'Sevimli',
 			'rateSheet.favorited' => 'Sevimlilərə əlavə edildi',
 			'rateSheet.saved' => 'Yadda saxlanıldı',
@@ -4420,6 +4436,8 @@ extension on TranslationsAz {
 			'profiles.incorrectPin' => 'Səhv PIN.',
 			'profiles.incorrectPinTryAgain' => 'Səhv PIN. Lütfən təzədən cəhd edin.',
 			'profiles.sourceProfileMissingParentAccount' => 'Mənbə profilin əsas hesabı yoxdur.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Plex Home istifadəçiləriniz yüklənə bilmədi. Bağlantınızı yoxlayın və yenidən cəhd edin.',
 			'profiles.failedToVerifyPin' => 'PIN təsdiqlənə bilmədi.',
 			'profiles.newProfile' => 'Yeni profil',
@@ -4428,8 +4446,6 @@ extension on TranslationsAz {
 			'profiles.pinExplain' => 'Profillər arası keçid üçün 4 rəqəmli PIN tələb olunur.',
 			'profiles.continueButton' => 'Davam et',
 			'profiles.pinsDontMatch' => 'PIN-lər uyğun gəlmir',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Plex profil tokeni gözlənilməyən serveri müəyyən etdi',
 			'connections.sectionTitle' => 'Qoşulmalar',
 			'connections.addConnection' => 'Qoşulma əlavə et',
@@ -4934,6 +4950,8 @@ extension on TranslationsAz {
 			'liveTv.editRule' => 'Qaydanı dəyişdir',
 			'liveTv.editRuleAction' => 'Düzəliş et',
 			'liveTv.recordingRuleUpdated' => 'Yazma qaydası yeniləndi',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Bələdçi yenilənməsi tələb olundu',
 			'liveTv.guideReloadFailed' => 'Bələdçi yenilənmədi',
 			'liveTv.rulesProcessRequested' => 'Qaydaların yenidən qiymətləndirilməsi tələb olundu',
@@ -4942,8 +4960,6 @@ extension on TranslationsAz {
 			'liveTv.recordSettings.startEarly' => 'Erkən başla (saniyə)',
 			'liveTv.recordSettings.endLate' => 'Gec bitir (saniyə)',
 			'liveTv.recordSettings.newOnly' => 'Yalnız yeni epizodlar',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'İstənilən kanalda yaz',
 			'liveTv.recordSettings.anyTime' => 'İstənilən vaxt yaz',
 			'liveTv.recordSettings.skipInLibrary' => 'Kitabxanada artıq olan epizodları ötür',
@@ -5448,6 +5464,8 @@ extension on TranslationsAz {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'İstifadə olunan keş',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Keş limiti',
 			'performanceOverlay.speed' => 'Sürət',
 			'performanceOverlay.player' => 'Oynadıcı',
@@ -5456,8 +5474,6 @@ extension on TranslationsAz {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',

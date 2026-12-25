@@ -860,6 +860,14 @@ class _Translations$rateSheet$ko extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => '평가';
 	@override String get server => '서버';
+	@override String get plexReview => 'Plex 리뷰';
+	@override String get writeReview => '리뷰 작성';
+	@override String get reviewTooShort => '7자 이상 입력하세요.';
+	@override String get rateFirst => '먼저 별점을 준 다음 리뷰를 작성하세요.';
+	@override String get reviewRateLimited => 'Plex에서는 1분에 새 리뷰를 하나만 작성할 수 있습니다. 잠시 후 다시 시도하세요.';
+	@override String get reviewFailed => '리뷰를 게시하지 못했습니다.';
+	@override String get reviewLoadFailed => '리뷰를 불러오지 못했습니다';
+	@override String get post => '게시';
 	@override String get favorite => '즐겨찾기';
 	@override String get favorited => '즐겨찾기됨';
 	@override String get saved => '저장됨';
@@ -4112,6 +4120,14 @@ extension on TranslationsKo {
 			'mediaMenu.playVersion' => '버전 재생...',
 			'rateSheet.title' => '평가',
 			'rateSheet.server' => '서버',
+			'rateSheet.plexReview' => 'Plex 리뷰',
+			'rateSheet.writeReview' => '리뷰 작성',
+			'rateSheet.reviewTooShort' => '7자 이상 입력하세요.',
+			'rateSheet.rateFirst' => '먼저 별점을 준 다음 리뷰를 작성하세요.',
+			'rateSheet.reviewRateLimited' => 'Plex에서는 1분에 새 리뷰를 하나만 작성할 수 있습니다. 잠시 후 다시 시도하세요.',
+			'rateSheet.reviewFailed' => '리뷰를 게시하지 못했습니다.',
+			'rateSheet.reviewLoadFailed' => '리뷰를 불러오지 못했습니다',
+			'rateSheet.post' => '게시',
 			'rateSheet.favorite' => '즐겨찾기',
 			'rateSheet.favorited' => '즐겨찾기됨',
 			'rateSheet.saved' => '저장됨',
@@ -4408,6 +4424,8 @@ extension on TranslationsKo {
 			'profiles.incorrectPin' => 'PIN이 올바르지 않습니다.',
 			'profiles.incorrectPinTryAgain' => 'PIN이 올바르지 않습니다. 다시 시도하세요.',
 			'profiles.sourceProfileMissingParentAccount' => '원본 프로필에 상위 계정이 없습니다.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Plex Home 사용자를 불러올 수 없습니다. 연결을 확인하고 다시 시도하세요.',
 			'profiles.failedToVerifyPin' => 'PIN을 확인하지 못했습니다.',
 			'profiles.newProfile' => '새 프로필',
@@ -4416,8 +4434,6 @@ extension on TranslationsKo {
 			'profiles.pinExplain' => '프로필 전환에는 4자리 PIN이 필요합니다.',
 			'profiles.continueButton' => '계속',
 			'profiles.pinsDontMatch' => 'PIN이 일치하지 않습니다',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Plex 프로필 토큰이 예상과 다른 서버로 확인되었습니다',
 			'connections.sectionTitle' => '연결',
 			'connections.addConnection' => '연결 추가',
@@ -4922,6 +4938,8 @@ extension on TranslationsKo {
 			'liveTv.editRule' => '규칙 편집',
 			'liveTv.editRuleAction' => '편집',
 			'liveTv.recordingRuleUpdated' => '녹화 규칙 업데이트됨',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => '가이드 새로고침 요청됨',
 			'liveTv.guideReloadFailed' => '편성표를 새로고침할 수 없습니다',
 			'liveTv.rulesProcessRequested' => '규칙 재평가 요청됨',
@@ -4930,8 +4948,6 @@ extension on TranslationsKo {
 			'liveTv.recordSettings.startEarly' => '일찍 시작 (초)',
 			'liveTv.recordSettings.endLate' => '늦게 종료 (초)',
 			'liveTv.recordSettings.newOnly' => '새 에피소드만',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => '모든 채널에서 녹화',
 			'liveTv.recordSettings.anyTime' => '모든 시간대에 녹화',
 			'liveTv.recordSettings.skipInLibrary' => '라이브러리에 이미 있는 에피소드 건너뛰기',
@@ -5436,6 +5452,8 @@ extension on TranslationsKo {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => '사용 캐시',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => '캐시 제한',
 			'performanceOverlay.speed' => '속도',
 			'performanceOverlay.player' => '플레이어',
@@ -5444,8 +5462,6 @@ extension on TranslationsKo {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',

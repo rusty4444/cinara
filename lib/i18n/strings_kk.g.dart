@@ -863,6 +863,14 @@ class _Translations$rateSheet$kk extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Бағалау';
 	@override String get server => 'Сервер';
+	@override String get plexReview => 'Plex пікірі';
+	@override String get writeReview => 'Пікір жазу';
+	@override String get reviewTooShort => 'Кемінде 7 таңба жазыңыз.';
+	@override String get rateFirst => 'Алдымен баға беріп, содан кейін пікір жазыңыз.';
+	@override String get reviewRateLimited => 'Plex минутына бір жаңа пікір жазуға рұқсат береді. Сәлден кейін қайталап көріңіз.';
+	@override String get reviewFailed => 'Пікіріңізді жариялау мүмкін болмады.';
+	@override String get reviewLoadFailed => 'Пікіріңіз жүктелмеді';
+	@override String get post => 'Жариялау';
 	@override String get favorite => 'Таңдаулы';
 	@override String get favorited => 'Таңдаулыларға қосылды';
 	@override String get saved => 'Сақталды';
@@ -4124,6 +4132,14 @@ extension on TranslationsKk {
 			'mediaMenu.playVersion' => 'Нұсқаны ойнату...',
 			'rateSheet.title' => 'Бағалау',
 			'rateSheet.server' => 'Сервер',
+			'rateSheet.plexReview' => 'Plex пікірі',
+			'rateSheet.writeReview' => 'Пікір жазу',
+			'rateSheet.reviewTooShort' => 'Кемінде 7 таңба жазыңыз.',
+			'rateSheet.rateFirst' => 'Алдымен баға беріп, содан кейін пікір жазыңыз.',
+			'rateSheet.reviewRateLimited' => 'Plex минутына бір жаңа пікір жазуға рұқсат береді. Сәлден кейін қайталап көріңіз.',
+			'rateSheet.reviewFailed' => 'Пікіріңізді жариялау мүмкін болмады.',
+			'rateSheet.reviewLoadFailed' => 'Пікіріңіз жүктелмеді',
+			'rateSheet.post' => 'Жариялау',
 			'rateSheet.favorite' => 'Таңдаулы',
 			'rateSheet.favorited' => 'Таңдаулыларға қосылды',
 			'rateSheet.saved' => 'Сақталды',
@@ -4420,6 +4436,8 @@ extension on TranslationsKk {
 			'profiles.incorrectPin' => 'Қате PIN код.',
 			'profiles.incorrectPinTryAgain' => 'Қате PIN код. Қайтадан байқап көріңіз.',
 			'profiles.sourceProfileMissingParentAccount' => 'Бастапқы профильде негізгі тіркелгі жоқ.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Plex Home пайдаланушыларын жүктеу мүмкін болмады.',
 			'profiles.failedToVerifyPin' => 'PIN кодын тексеру мүмкін болмады.',
 			'profiles.newProfile' => 'Жаңа профиль',
@@ -4428,8 +4446,6 @@ extension on TranslationsKk {
 			'profiles.pinExplain' => 'Профильдер арасында ауысу үшін 4 таңбалы PIN код қажет.',
 			'profiles.continueButton' => 'Жалғастыру',
 			'profiles.pinsDontMatch' => 'PIN кодтар сәйкес келмейді',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Plex профилінің токені күтілмеген серверді анықтады',
 			'connections.sectionTitle' => 'Қосылымдар',
 			'connections.addConnection' => 'Қосылым қосу',
@@ -4934,6 +4950,8 @@ extension on TranslationsKk {
 			'liveTv.editRule' => 'Ережені өңдеу',
 			'liveTv.editRuleAction' => 'Өңдеу',
 			'liveTv.recordingRuleUpdated' => 'Жазу ережесі жаңартылды',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Бағдарламаны жаңарту сұралды',
 			'liveTv.guideReloadFailed' => 'Телебағдарламаны жаңарту мүмкін болмады',
 			'liveTv.rulesProcessRequested' => 'Ережелерді қайта бағалау сұралды',
@@ -4942,8 +4960,6 @@ extension on TranslationsKk {
 			'liveTv.recordSettings.startEarly' => 'Ертерек бастау (секунд)',
 			'liveTv.recordSettings.endLate' => 'Кешірек аяқтау (секунд)',
 			'liveTv.recordSettings.newOnly' => 'Тек жаңа эпизодтар',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Кез келген арнадан жазу',
 			'liveTv.recordSettings.anyTime' => 'Кез келген уақытта жазу',
 			'liveTv.recordSettings.skipInLibrary' => 'Кітапханада бар эпизодтарды өткізіп жіберу',
@@ -5448,6 +5464,8 @@ extension on TranslationsKk {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Пайдаланылған кэш',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Кэш шегі',
 			'performanceOverlay.speed' => 'Жылдамдық',
 			'performanceOverlay.player' => 'Ойнатқыш',
@@ -5456,8 +5474,6 @@ extension on TranslationsKk {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',

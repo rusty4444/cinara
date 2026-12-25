@@ -863,6 +863,14 @@ class _Translations$rateSheet$hu extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Értékelés';
 	@override String get server => 'Szerver';
+	@override String get plexReview => 'Plex-kritika';
+	@override String get writeReview => 'Kritika írása';
+	@override String get reviewTooShort => 'Írj legalább 7 karaktert.';
+	@override String get rateFirst => 'Először pontozz, majd írj kritikát.';
+	@override String get reviewRateLimited => 'A Plex percenként egy új kritikát engedélyez. Próbáld újra kicsit később.';
+	@override String get reviewFailed => 'Nem sikerült közzétenni a kritikádat.';
+	@override String get reviewLoadFailed => 'Nem sikerült betölteni a kritikádat';
+	@override String get post => 'Közzététel';
 	@override String get favorite => 'Kedvenc';
 	@override String get favorited => 'Kedvencekhez hozzáadva';
 	@override String get saved => 'Mentve';
@@ -4124,6 +4132,14 @@ extension on TranslationsHu {
 			'mediaMenu.playVersion' => 'Verzió lejátszása...',
 			'rateSheet.title' => 'Értékelés',
 			'rateSheet.server' => 'Szerver',
+			'rateSheet.plexReview' => 'Plex-kritika',
+			'rateSheet.writeReview' => 'Kritika írása',
+			'rateSheet.reviewTooShort' => 'Írj legalább 7 karaktert.',
+			'rateSheet.rateFirst' => 'Először pontozz, majd írj kritikát.',
+			'rateSheet.reviewRateLimited' => 'A Plex percenként egy új kritikát engedélyez. Próbáld újra kicsit később.',
+			'rateSheet.reviewFailed' => 'Nem sikerült közzétenni a kritikádat.',
+			'rateSheet.reviewLoadFailed' => 'Nem sikerült betölteni a kritikádat',
+			'rateSheet.post' => 'Közzététel',
 			'rateSheet.favorite' => 'Kedvenc',
 			'rateSheet.favorited' => 'Kedvencekhez hozzáadva',
 			'rateSheet.saved' => 'Mentve',
@@ -4420,6 +4436,8 @@ extension on TranslationsHu {
 			'profiles.incorrectPin' => 'Helytelen PIN-kód.',
 			'profiles.incorrectPinTryAgain' => 'Helytelen PIN-kód. Próbáld újra.',
 			'profiles.sourceProfileMissingParentAccount' => 'A forrásprofilból hiányzik a szülőfiók.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Nem sikerült betölteni a Plex Home-felhasználókat. Ellenőrizd a kapcsolatot, majd próbáld újra.',
 			'profiles.failedToVerifyPin' => 'Nem sikerült a PIN-kód ellenőrzése.',
 			'profiles.newProfile' => 'Új profil',
@@ -4428,8 +4446,6 @@ extension on TranslationsHu {
 			'profiles.pinExplain' => '4 jegyű PIN-kód szükséges a profilváltáshoz.',
 			'profiles.continueButton' => 'Folytatás',
 			'profiles.pinsDontMatch' => 'A PIN-kódok nem egyeznek',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'A Plex-profil tokenje nem a várt szerverhez tartozik',
 			'connections.sectionTitle' => 'Kapcsolatok',
 			'connections.addConnection' => 'Kapcsolat hozzáadása',
@@ -4934,6 +4950,8 @@ extension on TranslationsHu {
 			'liveTv.editRule' => 'Szabály szerkesztése',
 			'liveTv.editRuleAction' => 'Szerkesztés',
 			'liveTv.recordingRuleUpdated' => 'Felvételi szabály frissítve',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Műsorújság frissítése kérve',
 			'liveTv.guideReloadFailed' => 'Nem sikerült frissíteni a műsorújságot',
 			'liveTv.rulesProcessRequested' => 'Szabályok újraértékelése kérve',
@@ -4942,8 +4960,6 @@ extension on TranslationsHu {
 			'liveTv.recordSettings.startEarly' => 'Korábbi kezdés (másodperc)',
 			'liveTv.recordSettings.endLate' => 'Későbbi befejezés (másodperc)',
 			'liveTv.recordSettings.newOnly' => 'Csak új epizódok',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Felvétel bármelyik csatornáról',
 			'liveTv.recordSettings.anyTime' => 'Felvétel bármikor',
 			'liveTv.recordSettings.skipInLibrary' => 'A könyvtárban már meglévő epizódok kihagyása',
@@ -5448,6 +5464,8 @@ extension on TranslationsHu {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Használt gyorsítótár',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Gyorsítótár korlátja',
 			'performanceOverlay.speed' => 'Sebesség',
 			'performanceOverlay.player' => 'Lejátszó',
@@ -5456,8 +5474,6 @@ extension on TranslationsHu {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',

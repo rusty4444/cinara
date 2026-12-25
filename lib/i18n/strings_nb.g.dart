@@ -863,6 +863,14 @@ class _Translations$rateSheet$nb extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Vurder';
 	@override String get server => 'Server';
+	@override String get plexReview => 'Plex-anmeldelse';
+	@override String get writeReview => 'Skriv en anmeldelse';
+	@override String get reviewTooShort => 'Skriv minst 7 tegn.';
+	@override String get rateFirst => 'Gi stjerner først, og skriv deretter en anmeldelse.';
+	@override String get reviewRateLimited => 'Plex tillater én ny anmeldelse i minuttet. Prøv igjen om litt.';
+	@override String get reviewFailed => 'Kunne ikke publisere anmeldelsen din.';
+	@override String get reviewLoadFailed => 'Kunne ikke laste inn anmeldelsen din';
+	@override String get post => 'Publiser';
 	@override String get favorite => 'Favoritt';
 	@override String get favorited => 'Lagt til i favoritter';
 	@override String get saved => 'Lagret';
@@ -4124,6 +4132,14 @@ extension on TranslationsNb {
 			'mediaMenu.playVersion' => 'Spill av versjon...',
 			'rateSheet.title' => 'Vurder',
 			'rateSheet.server' => 'Server',
+			'rateSheet.plexReview' => 'Plex-anmeldelse',
+			'rateSheet.writeReview' => 'Skriv en anmeldelse',
+			'rateSheet.reviewTooShort' => 'Skriv minst 7 tegn.',
+			'rateSheet.rateFirst' => 'Gi stjerner først, og skriv deretter en anmeldelse.',
+			'rateSheet.reviewRateLimited' => 'Plex tillater én ny anmeldelse i minuttet. Prøv igjen om litt.',
+			'rateSheet.reviewFailed' => 'Kunne ikke publisere anmeldelsen din.',
+			'rateSheet.reviewLoadFailed' => 'Kunne ikke laste inn anmeldelsen din',
+			'rateSheet.post' => 'Publiser',
 			'rateSheet.favorite' => 'Favoritt',
 			'rateSheet.favorited' => 'Lagt til i favoritter',
 			'rateSheet.saved' => 'Lagret',
@@ -4420,6 +4436,8 @@ extension on TranslationsNb {
 			'profiles.incorrectPin' => 'Feil PIN.',
 			'profiles.incorrectPinTryAgain' => 'Feil PIN. Prøv igjen.',
 			'profiles.sourceProfileMissingParentAccount' => 'Kildeprofilen mangler foreldrekontoen sin.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Kunne ikke laste inn Plex Home-brukerne dine. Sjekk tilkoblingen og prøv igjen.',
 			'profiles.failedToVerifyPin' => 'Kunne ikke bekrefte PIN.',
 			'profiles.newProfile' => 'Ny profil',
@@ -4428,8 +4446,6 @@ extension on TranslationsNb {
 			'profiles.pinExplain' => '4-sifret PIN kreves for å bytte profiler.',
 			'profiles.continueButton' => 'Fortsett',
 			'profiles.pinsDontMatch' => 'PIN-ene samsvarer ikke',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Plex-profiltokenet ble knyttet til en uventet server',
 			'connections.sectionTitle' => 'Tilkoblinger',
 			'connections.addConnection' => 'Legg til tilkobling',
@@ -4934,6 +4950,8 @@ extension on TranslationsNb {
 			'liveTv.editRule' => 'Rediger regel',
 			'liveTv.editRuleAction' => 'Rediger',
 			'liveTv.recordingRuleUpdated' => 'Opptaksregel oppdatert',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Oppdatering av programguiden er forespurt',
 			'liveTv.guideReloadFailed' => 'Kunne ikke oppdatere programguiden',
 			'liveTv.rulesProcessRequested' => 'Ny vurdering av reglene er forespurt',
@@ -4942,8 +4960,6 @@ extension on TranslationsNb {
 			'liveTv.recordSettings.startEarly' => 'Start tidligere (sekunder)',
 			'liveTv.recordSettings.endLate' => 'Slutt senere (sekunder)',
 			'liveTv.recordSettings.newOnly' => 'Bare nye episoder',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Ta opp på alle kanaler',
 			'liveTv.recordSettings.anyTime' => 'Ta opp når som helst',
 			'liveTv.recordSettings.skipInLibrary' => 'Hopp over episoder som allerede finnes i biblioteket',
@@ -5448,6 +5464,8 @@ extension on TranslationsNb {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Brukt hurtigbuffer',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Grense for hurtigbuffer',
 			'performanceOverlay.speed' => 'Hastighet',
 			'performanceOverlay.player' => 'Spiller',
@@ -5456,8 +5474,6 @@ extension on TranslationsNb {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android-maskinvare',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA-maskinvare',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm-maskinvare',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek-maskinvare',
 			'performanceOverlay.decoderExynosHw' => 'Exynos-maskinvare',

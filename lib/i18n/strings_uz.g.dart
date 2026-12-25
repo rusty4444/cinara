@@ -863,6 +863,14 @@ class _Translations$rateSheet$uz extends Translations$rateSheet$en {
 	// Translations
 	@override String get title => 'Baho berish';
 	@override String get server => 'Server';
+	@override String get plexReview => 'Plex sharhi';
+	@override String get writeReview => 'Sharh yozish';
+	@override String get reviewTooShort => 'Kamida 7 ta belgi kiriting.';
+	@override String get rateFirst => 'Avval baho bering, keyin sharh yozing.';
+	@override String get reviewRateLimited => 'Plex daqiqasiga bitta yangi sharhga ruxsat beradi. Birozdan so‘ng qayta urinib ko‘ring.';
+	@override String get reviewFailed => 'Sharhingizni chop etib bo‘lmadi.';
+	@override String get reviewLoadFailed => 'Sharhingizni yuklab bo‘lmadi';
+	@override String get post => 'Chop etish';
 	@override String get favorite => 'Tanlangan';
 	@override String get favorited => 'Tanlanganlarga qoʻshildi';
 	@override String get saved => 'Saqlandi';
@@ -4124,6 +4132,14 @@ extension on TranslationsUz {
 			'mediaMenu.playVersion' => 'Versiyani ijro etish...',
 			'rateSheet.title' => 'Baho berish',
 			'rateSheet.server' => 'Server',
+			'rateSheet.plexReview' => 'Plex sharhi',
+			'rateSheet.writeReview' => 'Sharh yozish',
+			'rateSheet.reviewTooShort' => 'Kamida 7 ta belgi kiriting.',
+			'rateSheet.rateFirst' => 'Avval baho bering, keyin sharh yozing.',
+			'rateSheet.reviewRateLimited' => 'Plex daqiqasiga bitta yangi sharhga ruxsat beradi. Birozdan so‘ng qayta urinib ko‘ring.',
+			'rateSheet.reviewFailed' => 'Sharhingizni chop etib bo‘lmadi.',
+			'rateSheet.reviewLoadFailed' => 'Sharhingizni yuklab bo‘lmadi',
+			'rateSheet.post' => 'Chop etish',
 			'rateSheet.favorite' => 'Tanlangan',
 			'rateSheet.favorited' => 'Tanlanganlarga qoʻshildi',
 			'rateSheet.saved' => 'Saqlandi',
@@ -4420,6 +4436,8 @@ extension on TranslationsUz {
 			'profiles.incorrectPin' => 'Notoʻgʻri PIN kod.',
 			'profiles.incorrectPinTryAgain' => 'Notoʻgʻri PIN kod. Qaytadan urinib koʻring.',
 			'profiles.sourceProfileMissingParentAccount' => 'Manba profilda asosiy hisob yoʻq.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.failedToLoadHomeUsers' => 'Plex Home foydalanuvchilarini yuklab boʻlmadi.',
 			'profiles.failedToVerifyPin' => 'PIN kodni tekshirib boʻlmadi.',
 			'profiles.newProfile' => 'Yangi profil',
@@ -4428,8 +4446,6 @@ extension on TranslationsUz {
 			'profiles.pinExplain' => 'Profillar orasida oʻtish uchun 4 xonali PIN kod talab qilinadi.',
 			'profiles.continueButton' => 'Davom ettirish',
 			'profiles.pinsDontMatch' => 'PIN kodlar mos kelmadi',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.tokenIdentityMismatch' => 'Plex profil tokeni kutilmagan serverga tegishli boʻlib chiqdi',
 			'connections.sectionTitle' => 'Ulanishlar',
 			'connections.addConnection' => 'Ulanish qoʻshish',
@@ -4934,6 +4950,8 @@ extension on TranslationsUz {
 			'liveTv.editRule' => 'Qoidani tahrirlash',
 			'liveTv.editRuleAction' => 'Tahrirlash',
 			'liveTv.recordingRuleUpdated' => 'Yozib olish qoidasi yangilandi',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.guideReloadRequested' => 'Jadvalni yangilash soʻraldi',
 			'liveTv.guideReloadFailed' => 'Dasturlar jadvalini yangilab boʻlmadi',
 			'liveTv.rulesProcessRequested' => 'Qoidalarni qayta baholash soʻraldi',
@@ -4942,8 +4960,6 @@ extension on TranslationsUz {
 			'liveTv.recordSettings.startEarly' => 'Erta boshlash (soniya)',
 			'liveTv.recordSettings.endLate' => 'Kech tugatish (soniya)',
 			'liveTv.recordSettings.newOnly' => 'Faqat yangi epizodlar',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordSettings.anyChannel' => 'Istalgan kanaldan yozib olish',
 			'liveTv.recordSettings.anyTime' => 'Istalgan vaqtda yozib olish',
 			'liveTv.recordSettings.skipInLibrary' => 'Kutubxonada mavjud epizodlarni oʻtkazib yuborish',
@@ -5448,6 +5464,8 @@ extension on TranslationsUz {
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
 			'performanceOverlay.cacheUsed' => 'Foydalanilgan kesh',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheLimit' => 'Kesh chegarasi',
 			'performanceOverlay.speed' => 'Tezlik',
 			'performanceOverlay.player' => 'Pleyer',
@@ -5456,8 +5474,6 @@ extension on TranslationsUz {
 			'performanceOverlay.fps' => 'FPS',
 			'performanceOverlay.decoderAndroidHw' => 'Android HW',
 			'performanceOverlay.decoderNvidiaHw' => 'NVIDIA HW',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.decoderQualcommHw' => 'Qualcomm HW',
 			'performanceOverlay.decoderMediatekHw' => 'MediaTek HW',
 			'performanceOverlay.decoderExynosHw' => 'Exynos HW',
