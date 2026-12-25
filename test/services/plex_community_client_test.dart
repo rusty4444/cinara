@@ -15,12 +15,8 @@ MediaReview _userReview(String id, {bool isSelf = false, bool isFriend = false})
   isFriend: isFriend,
 );
 
-MediaReview _criticReview(String id) => MediaReview(
-  reviewer: id,
-  source: 'Pub $id',
-  text: 'Critic $id',
-  verdict: ReviewVerdict.fresh,
-);
+MediaReview _criticReview(String id) =>
+    MediaReview(reviewer: id, source: 'Pub $id', text: 'Critic $id', verdict: ReviewVerdict.fresh);
 
 List<MediaReview> _makeUsers(String prefix, int count, {bool isFriend = false}) =>
     List.generate(count, (i) => _userReview('$prefix$i', isFriend: isFriend));
@@ -49,26 +45,23 @@ void main() {
 
   group('MediaReview.fromCommunityActivity', () {
     test('parses name, avatar, date, rating, message, and metadata fields', () {
-      final review = MediaReview.fromCommunityActivity(
-        {
-          '__typename': 'ActivityWatchReview',
-          'id': 'act-1',
-          'date': '2025-04-07T14:30:00Z',
-          'reactionsCount': 12,
-          'commentCount': 3,
-          'reviewRating': 4.5,
-          'message': '  Loved the cinematography.\n\nA real standout.  ',
-          'hasSpoilers': true,
-          'status': 'PUBLISHED',
-          'userV2': {
-            'id': 'u1',
-            'username': 'samr',
-            'displayName': 'Sam Russell',
-            'avatar': 'https://plex.tv/users/abc/avatar',
-          },
+      final review = MediaReview.fromCommunityActivity({
+        '__typename': 'ActivityWatchReview',
+        'id': 'act-1',
+        'date': '2025-04-07T14:30:00Z',
+        'reactionsCount': 12,
+        'commentCount': 3,
+        'reviewRating': 9,
+        'message': '  Loved the cinematography.\n\nA real standout.  ',
+        'hasSpoilers': true,
+        'status': 'PUBLISHED',
+        'userV2': {
+          'id': 'u1',
+          'username': 'samr',
+          'displayName': 'Sam Russell',
+          'avatar': 'https://plex.tv/users/abc/avatar',
         },
-        isFriend: true,
-      );
+      }, isFriend: true);
 
       expect(review, isNotNull);
       expect(review!.kind, MediaReviewKind.plexUser);
@@ -87,15 +80,12 @@ void main() {
     });
 
     test('falls back to username when displayName is missing or blank', () {
-      final review = MediaReview.fromCommunityActivity(
-        {
-          '__typename': 'ActivityReview',
-          'reviewRating': 3,
-          'message': 'Solid watch.',
-          'userV2': {'username': 'moviebuff99', 'displayName': '   '},
-        },
-        isSelf: true,
-      );
+      final review = MediaReview.fromCommunityActivity({
+        '__typename': 'ActivityReview',
+        'reviewRating': 6,
+        'message': 'Solid watch.',
+        'userV2': {'username': 'moviebuff99', 'displayName': '   '},
+      }, isSelf: true);
 
       expect(review, isNotNull);
       expect(review!.reviewer, 'moviebuff99');
@@ -106,7 +96,7 @@ void main() {
     test('drops nodes with empty or missing message (bare ratings)', () {
       final base = {
         '__typename': 'ActivityReview',
-        'reviewRating': 5,
+        'reviewRating': 10,
         'userV2': {'displayName': 'Alex'},
       };
       expect(MediaReview.fromCommunityActivity(base), isNull);
@@ -117,7 +107,7 @@ void main() {
     test('drops non-published status and allows absent status', () {
       final base = {
         '__typename': 'ActivityReview',
-        'reviewRating': 4,
+        'reviewRating': 8,
         'message': 'Great film.',
         'userV2': {'displayName': 'Alex'},
       };
@@ -136,13 +126,7 @@ void main() {
         }),
         isNull,
       );
-      expect(
-        MediaReview.fromCommunityActivity({
-          '__typename': 'ActivityReview',
-          'message': 'No user here.',
-        }),
-        isNull,
-      );
+      expect(MediaReview.fromCommunityActivity({'__typename': 'ActivityReview', 'message': 'No user here.'}), isNull);
     });
   });
 
@@ -181,10 +165,7 @@ void main() {
       expect(merged.where((r) => r.isPlexUser && !r.isFriend), hasLength(2));
       expect(merged.where((r) => !r.isPlexUser), hasLength(5));
 
-      final noFriends = mergeDetailReviews(
-        top: _makeUsers('t', 2),
-        critics: _makeCritics(15),
-      );
+      final noFriends = mergeDetailReviews(top: _makeUsers('t', 2), critics: _makeCritics(15));
       // friendCount = 0, userCount = 2, criticCount = min(15, 18) = 15
       expect(noFriends.length, 17);
       expect(noFriends.take(2).map((r) => r.reviewer), ['t0', 't1']);
@@ -229,10 +210,7 @@ void main() {
       expect(merged.sublist(3, 15).map((r) => r.reviewer), List.generate(12, (i) => 't$i'));
       expect(merged.sublist(15, 20).map((r) => r.reviewer), List.generate(5, (i) => 'c$i'));
 
-      final moderateTop = mergeDetailReviews(
-        top: _makeUsers('t', 8),
-        critics: _makeCritics(20),
-      );
+      final moderateTop = mergeDetailReviews(top: _makeUsers('t', 8), critics: _makeCritics(20));
       // friendCount = 0, userCount = 8, criticCount = min(20, 12) = 12
       expect(moderateTop.length, 20);
       expect(moderateTop.where((r) => r.isPlexUser), hasLength(8));
@@ -267,7 +245,7 @@ void main() {
               'selfReview': {
                 '__typename': 'ActivityReview',
                 'date': '2025-05-01T10:00:00Z',
-                'reviewRating': 5,
+                'reviewRating': 10,
                 'message': 'My own review.',
                 'userV2': {'displayName': 'Me', 'username': 'me'},
               },
@@ -276,13 +254,13 @@ void main() {
                   {
                     '__typename': 'ActivityWatchReview',
                     'date': '2025-04-20T10:00:00Z',
-                    'reviewRating': 4.5,
+                    'reviewRating': 9,
                     'message': 'Friend review.',
                     'userV2': {'displayName': 'Friend One'},
                   },
                   {
                     '__typename': 'ActivityWatchReview',
-                    'reviewRating': 4,
+                    'reviewRating': 8,
                     'message': '',
                     'userV2': {'displayName': 'Bare Rating Friend'},
                   },
@@ -292,14 +270,14 @@ void main() {
                 'nodes': [
                   {
                     '__typename': 'ActivityReview',
-                    'reviewRating': 3.5,
+                    'reviewRating': 7,
                     'message': 'Top community review.',
                     'status': 'PUBLISHED',
                     'userV2': {'username': 'cinephile'},
                   },
                   {
                     '__typename': 'ActivityReview',
-                    'reviewRating': 1,
+                    'reviewRating': 2,
                     'message': 'Rejected review.',
                     'status': 'REJECTED',
                     'userV2': {'username': 'spammer'},
@@ -348,31 +326,23 @@ void main() {
       final errorClient = MockClient((_) async => http.Response('Server error', 500));
       addTearDown(errorClient.close);
       expect(
-        (await PlexCommunityClient(httpClient: errorClient).fetchReviews(
-          metadataId: 'abc',
-          accountToken: 'tok',
-        )).isEmpty,
+        (await PlexCommunityClient(
+          httpClient: errorClient,
+        ).fetchReviews(metadataId: 'abc', accountToken: 'tok')).isEmpty,
         isTrue,
       );
 
       final throwingClient = MockClient((_) async => throw Exception('offline'));
       addTearDown(throwingClient.close);
       expect(
-        (await PlexCommunityClient(httpClient: throwingClient).fetchReviews(
-          metadataId: 'abc',
-          accountToken: 'tok',
-        )).isEmpty,
+        (await PlexCommunityClient(
+          httpClient: throwingClient,
+        ).fetchReviews(metadataId: 'abc', accountToken: 'tok')).isEmpty,
         isTrue,
       );
 
-      expect(
-        (await const PlexCommunityClient().fetchReviews(metadataId: '', accountToken: 'tok')).isEmpty,
-        isTrue,
-      );
-      expect(
-        (await const PlexCommunityClient().fetchReviews(metadataId: 'abc', accountToken: '')).isEmpty,
-        isTrue,
-      );
+      expect((await const PlexCommunityClient().fetchReviews(metadataId: '', accountToken: 'tok')).isEmpty, isTrue);
+      expect((await const PlexCommunityClient().fetchReviews(metadataId: 'abc', accountToken: '')).isEmpty, isTrue);
     });
   });
 }
