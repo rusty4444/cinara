@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/networks/network_brand.dart';
 import 'package:plezy/networks/network_brand_data.dart';
 
-import '../fixtures/bundled_network_brands.dart' as bundledData;
+import '../fixtures/bundled_network_brands.dart' as legacy;
 
 void main() {
   test('normalises whitespace and case; unknown names have no brand', () {
@@ -34,7 +34,7 @@ void main() {
     final credits = File('assets/networks/CREDITS.md').readAsStringSync();
     final bundled = Directory('assets/networks').listSync().whereType<File>().where((f) => f.path.endsWith('.png'));
     final used = <String>{};
-    for (final brand in bundledData.networkBrands) {
+    for (final brand in legacy.networkBrands) {
       final path = brand.logoPath;
       if (path == null) continue;
       expect(File(path).existsSync(), isTrue, reason: path);
