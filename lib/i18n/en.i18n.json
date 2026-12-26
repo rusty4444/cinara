@@ -18,6 +18,10 @@
     "showCount": {
       "one": "${n} show",
       "other": "${n} shows"
+    },
+    "movieCount": {
+      "one": "${n} movie",
+      "other": "${n} movies"
     }
   },
   "app": {

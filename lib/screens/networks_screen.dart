@@ -9,14 +9,14 @@ import 'package:provider/provider.dart';
 import '../i18n/strings.g.dart';
 import '../media/ids.dart';
 import '../media/library_network.dart';
-import '../media/media_item.dart';
+import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
 import '../mixins/refreshable.dart';
 import '../mixins/tab_visibility_aware.dart';
 import '../navigation/main_screen_scope.dart';
 import '../networks/network_brand.dart';
-import '../networks/network_libraries.dart';
 import '../networks/network_sections.dart';
+import '../networks/network_shows.dart';
 import '../providers/libraries_provider.dart';
 import '../providers/multi_server_provider.dart';
 import '../utils/app_logger.dart';
@@ -32,15 +32,21 @@ typedef _Source = ({MediaServerClient client, String library, Object session});
 class NetworkSessionCache extends ChangeNotifier {
   NetworkSessionCache({this.lookup = networkBrandFor});
   final NetworkBrand? Function(String) lookup;
-  final shows = <String, List<MediaItem>>{};
+  final titles = <String, NetworkRow>{};
+  final _movies = <_Source, NetworkMovieLibrary>{};
+  List<NetworkMovieLibrary> get movies => _movies.values.toList();
   List<_Source>? _sessions;
   final _rows = <_Source, List<LibraryNetwork>>{};
   List<NetworkSection>? _sections;
 
-  void _retain(List<_Source> sources) {
-    if (!listEquals(sources, _sessions)) {
-      shows.clear();
+  void _retain(List<_Source> sources, List<_Source> films) {
+    if (!listEquals(sources, _sessions) || !setEquals(films.toSet(), _movies.keys.toSet())) {
+      titles.clear();
       _sessions = sources;
+      _movies.removeWhere((source, _) => !films.contains(source));
+      for (final source in films) {
+        _movies.putIfAbsent(source, () => NetworkMovieLibrary(source.client, source.library));
+      }
     }
     // Keep unaffected libraries on screen while another server reconnects.
     // A changed session must never inherit another profile's rows.
@@ -69,6 +75,7 @@ abstract class NetworkListState<T extends NetworkListScreen> extends State<T>
     with FocusableTab, Refreshable, FullRefreshable, TabVisibilityAware {
   final _retry = FocusNode(debugLabel: 'networks_retry');
   List<_Source>? _sources;
+  List<_Source>? _films;
   List<NetworkSection>? _sections;
   bool _failed = false;
   bool _loading = false;
@@ -105,19 +112,27 @@ abstract class NetworkListState<T extends NetworkListScreen> extends State<T>
       return;
     }
     final sources = <_Source>[];
+    final films = <_Source>[];
     if (widget.loadNetworks == null) {
       final servers = context.watch<MultiServerProvider>();
       final libraries = context.watch<LibrariesProvider>().libraries;
-      for (final library in connectedShowLibraries(libraries, servers.onlineServerIds)) {
+      final online = servers.onlineServerIds;
+      for (final library in libraries) {
+        if ((library.kind != MediaKind.show && library.kind != MediaKind.movie) || !online.contains(library.serverId)) {
+          continue;
+        }
         final client = servers.getClientForServer(ServerId(library.serverId!));
-        if (client != null) sources.add((client: client, library: library.id, session: client.authenticationSessionId));
+        if (client == null) continue;
+        final target = library.kind == MediaKind.movie ? films : sources;
+        target.add((client: client, library: library.id, session: client.authenticationSessionId));
       }
     }
-    if (listEquals(_sources, sources)) return;
+    if (listEquals(_sources, sources) && listEquals(_films, films)) return;
+    _films = films;
     _sources = sources;
     sourcesChanged();
     final cache = widget.cache;
-    cache._retain(sources);
+    cache._retain(sources, films);
     _sections = cache._sections;
     _wantsFocus = MainScreenFocusScope.of(context, listen: false) == null || hasContentFocus;
     if (_sections != null && _wantsFocus) _restoreFocus();
@@ -289,7 +304,11 @@ class _NetworksScreenState extends NetworkListState<NetworksScreen> {
 
   Future<void> _open(MergedNetwork network) async {
     _last = network.name;
-    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => NetworkDetailScreen(network: network)));
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NetworkDetailScreen(network: network, movies: widget.cache.movies),
+      ),
+    );
     if (mounted && TickerMode.valuesOf(context).enabled) focusActiveTabIfReady();
   }
 

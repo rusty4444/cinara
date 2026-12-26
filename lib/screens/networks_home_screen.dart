@@ -10,6 +10,7 @@ import '../focus/locked_hub_controller.dart';
 import '../i18n/strings.g.dart';
 import '../media/media_hub.dart';
 import '../media/media_item.dart';
+import '../media/media_kind.dart';
 import '../networks/network_brand.dart';
 import '../networks/network_sections.dart';
 import '../networks/network_shows.dart';
@@ -57,7 +58,7 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
   ({String from, bool up})? _pendingMove;
   List<MergedNetwork> _featured = [];
 
-  Map<String, List<MediaItem>> get _shows => widget.cache.shows;
+  Map<String, NetworkRow> get _rows => widget.cache.titles;
 
   @override
   void sourcesChanged() {
@@ -108,15 +109,19 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
     final timer = Stopwatch()..start();
     final name = network.name;
     try {
-      final items =
-          await (widget.loadRow?.call(network) ?? loadNetworkRow(network, context.getMediaClientForServer, abort));
+      final loader = widget.loadRow;
+      final row = loader == null
+          ? await loadNetworkRow(network, context.getMediaClientForServer, abort, movies: widget.cache.movies)
+          : selectNetworkRow(await loader(network));
       if (!mounted || abort.isAborted) return;
-      final shows = items.take(networkRowLimit).toList();
+      final shows = row.items.where((item) => item.kind == MediaKind.show).length;
       setState(() {
         _failed.remove(name);
-        _shows[name] = shows;
+        _rows[name] = row;
       });
-      appLogger.i('Networks row $name: ${shows.length} shows in ${timer.elapsedMilliseconds} ms');
+      appLogger.i(
+        'Networks row $name: $shows shows, ${row.items.length - shows} movies in ${timer.elapsedMilliseconds} ms',
+      );
     } catch (error) {
       if (!mounted || abort.isAborted) return;
       setState(() => _failed.add(name));
@@ -167,7 +172,7 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
     }
     if (_last != null && _focus(_last!)) return true;
     for (final network in _featured) {
-      final items = _shows[network.name];
+      final items = _rows[network.name]?.items;
       if (items == null && !_failed.contains(network.name)) {
         if (_ready && !_requested.contains(network.name)) _revealNext(false, retryPendingFocus);
         return false;
@@ -187,7 +192,7 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
 
   bool _vertical(String name, bool up) {
     _pendingMove = null;
-    final rows = _featured.where((n) => _shows[n.name]?.isNotEmpty ?? !_failed.contains(n.name)).toList();
+    final rows = _featured.where((n) => _rows[n.name]?.items.isNotEmpty ?? !_failed.contains(n.name)).toList();
     return navigateVerticalHubRows(
       hubCount: rows.length,
       hubIndex: rows.indexWhere((n) => n.name == name),
@@ -203,7 +208,7 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
         final target = rows[i].name;
         if (_focus(target)) return;
         _pendingMove = (from: name, up: up);
-        if (!_requested.contains(target) || _shows[target] != null) _revealNext(up, _resumeMove);
+        if (!_requested.contains(target) || _rows[target] != null) _revealNext(up, _resumeMove);
       },
     );
   }
@@ -273,7 +278,11 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
   ];
 
   void _open(MergedNetwork network) {
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => NetworkDetailScreen(network: network)));
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => NetworkDetailScreen(network: network, movies: widget.cache.movies),
+      ),
+    );
   }
 
   void _refreshRow(MergedNetwork network) {
@@ -286,7 +295,7 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
   Widget buildNetworks(BuildContext context, List<NetworkSection> sections) {
     _modern = InterfaceStyle.of(context).isPlezy3 && PlatformDetector.shouldUseSideNavigation(context);
     _featured = featuredNetworks(sections);
-    final empty = _featured.every((n) => _shows[n.name]?.isEmpty == true);
+    final empty = _featured.every((n) => _rows[n.name]?.items.isEmpty == true);
     final list = ListView.builder(
       controller: _scroll,
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -295,9 +304,9 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
         final network = _featured[index];
         _enqueue(network);
         final name = network.name;
-        final items = _shows[name];
+        final items = _rows[name]?.items;
         if (items != null && items.isEmpty) return const SizedBox.shrink();
-        final more = items?.length == networkRowLimit;
+        final more = _rows[name]?.more ?? false;
         if (_modern) return _modernRow(network, items ?? const [], more);
         return HubSection(
           key: _hubs.putIfAbsent(name, GlobalKey<HubSectionState>.new),
