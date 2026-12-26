@@ -1,8 +1,11 @@
+import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../focus/focusable_wrapper.dart';
 import '../networks/network_brand.dart';
+import '../networks/network_brand_data.dart';
 import '../networks/network_sections.dart';
+import '../services/image_cache_service.dart';
 import '../theme/mono_tokens.dart';
 import '../utils/platform_detector.dart';
 
@@ -12,7 +15,7 @@ LinearGradient networkGradient(BuildContext context, NetworkBrand? brand) {
   return LinearGradient(
     begin: argb == null ? Alignment.topCenter : Alignment.topLeft,
     end: argb == null ? Alignment.bottomCenter : Alignment.bottomRight,
-    colors: [base, Color.lerp(base, Colors.black, argb == null ? .09 : .45)!],
+    colors: [base, Color.lerp(base, Colors.black, argb == null ? .09 : .35)!],
   );
 }
 
@@ -53,7 +56,9 @@ class NetworkLogo extends StatelessWidget {
           ),
         );
         if (brand == null || path == null) return fallback;
-        final provider = debugLogoProviderOverride?.call(brand) ?? AssetImage(path);
+        final provider =
+            debugLogoProviderOverride?.call(brand) ??
+            CachedNetworkImageProvider('$networkLogoBaseUrl$path', cacheManager: PlexImageCacheManager.instance);
         return Image(
           image: provider,
           fit: BoxFit.contain,

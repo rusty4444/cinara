@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/networks/network_brand.dart';
 import 'package:plezy/networks/network_brand_data.dart';
 
+import '../fixtures/bundled_network_brands.dart' as bundledData;
+
 void main() {
   test('normalises whitespace and case; unknown names have no brand', () {
     expect(normaliseNetworkName('  sKy \t ATLANTIC '), 'sky atlantic');
@@ -21,11 +23,18 @@ void main() {
     }
   });
 
-  test('every catalogue logo is bundled and credited', () {
+  test('remote logos resolve to PNGs on the catalogue host', () {
+    for (final path in networkBrands.map((b) => b.logoPath).nonNulls) {
+      expect(path, matches(r'^/[^/]+\.png$'));
+      expect(Uri.parse('$networkLogoBaseUrl$path').host, 'image.tmdb.org');
+    }
+  });
+
+  test('every legacy catalogue logo is bundled and credited', () {
     final credits = File('assets/networks/CREDITS.md').readAsStringSync();
     final bundled = Directory('assets/networks').listSync().whereType<File>().where((f) => f.path.endsWith('.png'));
     final used = <String>{};
-    for (final brand in networkBrands) {
+    for (final brand in bundledData.networkBrands) {
       final path = brand.logoPath;
       if (path == null) continue;
       expect(File(path).existsSync(), isTrue, reason: path);
