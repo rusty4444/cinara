@@ -1,5 +1,13 @@
 import '../media/library_network.dart';
+import 'bundled_network_brands.dart' as bundled;
 import 'network_brand.dart';
+
+final _bundledByName = {
+  for (final brand in bundled.networkBrands)
+    for (final name in brand.names) normaliseNetworkName(name): brand,
+};
+
+NetworkBrand? _browseBrand(String name) => _bundledByName[name] ?? networkBrandFor(name);
 
 class MergedNetwork {
   final String name;
@@ -19,7 +27,7 @@ List<MergedNetwork> featuredNetworks(List<NetworkSection> sections) {
 
 List<NetworkSection> groupNetworks(
   Iterable<LibraryNetwork> entries, {
-  NetworkBrand? Function(String) lookup = networkBrandFor,
+  NetworkBrand? Function(String) lookup = _browseBrand,
 }) {
   // Keyed by the catalogue brand when there is one, so every spelling of a
   // brand ('Seven', 'Seven Network', 'Channel 7') shares one tile.

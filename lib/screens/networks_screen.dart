@@ -30,8 +30,6 @@ typedef _Source = ({MediaServerClient client, String library, Object session});
 
 /// Owned by MainScreen, not shared between profiles or server sessions.
 class NetworkSessionCache extends ChangeNotifier {
-  NetworkSessionCache({this.lookup = networkBrandFor});
-  final NetworkBrand? Function(String) lookup;
   final shows = <String, List<MediaItem>>{};
   List<_Source>? _sessions;
   final _rows = <_Source, List<LibraryNetwork>>{};
@@ -47,7 +45,7 @@ class NetworkSessionCache extends ChangeNotifier {
     final oldSize = _rows.length;
     _rows.removeWhere((source, _) => !sources.contains(source));
     if (_rows.length != oldSize) {
-      _sections = _rows.isEmpty ? null : groupNetworks(_rows.values.expand((rows) => rows), lookup: lookup);
+      _sections = _rows.isEmpty ? null : groupNetworks(_rows.values.expand((rows) => rows));
       notifyListeners();
     }
   }
@@ -79,6 +77,9 @@ abstract class NetworkListState<T extends NetworkListScreen> extends State<T>
   List<Widget>? get actions => null;
   void sourcesChanged() {}
   void sectionsLoaded() {}
+  void retryPendingFocus() {
+    if (_wantsFocus) _restoreFocus();
+  }
 
   void _readHome() {
     setState(() => _sections = widget.cache._sections);
@@ -144,7 +145,7 @@ abstract class NetworkListState<T extends NetworkListScreen> extends State<T>
         setState(() => _failed = true);
         return;
       }
-      final sections = groupNetworks(rows ?? results.nonNulls.expand((batch) => batch), lookup: cache.lookup);
+      final sections = groupNetworks(rows ?? results.nonNulls.expand((batch) => batch));
       count = sections.fold(0, (n, s) => n + s.networks.length);
       cache._publish(sections);
       setState(() {
