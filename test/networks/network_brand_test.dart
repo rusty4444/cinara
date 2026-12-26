@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/networks/network_brand.dart';
 import 'package:plezy/networks/network_brand_data.dart';
 
-import 'package:plezy/networks/bundled_network_brands.dart' as legacy;
+import '../fixtures/bundled_network_brands.dart' as legacy;
 
 void main() {
   test('normalises whitespace and case; unknown names have no brand', () {

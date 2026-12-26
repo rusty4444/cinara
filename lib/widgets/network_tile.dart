@@ -27,14 +27,6 @@ class NetworkLogo extends StatelessWidget {
   @visibleForTesting
   static ImageProvider Function(NetworkBrand brand)? debugLogoProviderOverride;
 
-  static ImageProvider providerFor(NetworkBrand brand) {
-    final path = brand.logoPath!;
-    return debugLogoProviderOverride?.call(brand) ??
-        (path.startsWith('assets/')
-            ? AssetImage(path)
-            : CachedNetworkImageProvider('$networkLogoBaseUrl$path', cacheManager: PlexImageCacheManager.instance));
-  }
-
   @override
   Widget build(BuildContext context) {
     final brand = network.brand;
@@ -64,8 +56,11 @@ class NetworkLogo extends StatelessWidget {
           ),
         );
         if (brand == null || path == null) return fallback;
+        final provider =
+            debugLogoProviderOverride?.call(brand) ??
+            CachedNetworkImageProvider('$networkLogoBaseUrl$path', cacheManager: PlexImageCacheManager.instance);
         return Image(
-          image: providerFor(brand),
+          image: provider,
           fit: BoxFit.contain,
           alignment: alignment,
           errorBuilder: (_, _, _) => fallback,
