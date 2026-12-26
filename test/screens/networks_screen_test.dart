@@ -138,7 +138,8 @@ void main() {
       await press(tester, LogicalKeyboardKey.arrowDown);
     }
     final label = FocusManager.instance.primaryFocus?.debugLabel;
-    expect(label, 'network:Station 070');
+    // Six columns at 1920 wide (tiles cap at 340), so ten rows down is index 60.
+    expect(label, 'network:Station 060');
     final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
     final offset = position.pixels;
     expect(offset, greaterThan(0));

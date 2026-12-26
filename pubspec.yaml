@@ -208,6 +208,7 @@ flutter:
   assets:
     - assets/licenses/SpatialAudioBridge.txt
     - assets/cinara_logo.png
+    - assets/networks/
     - assets/cinara_icon.png
     - assets/cinara_wordmark.png
     - assets/plex_chevron.svg

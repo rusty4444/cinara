@@ -266,7 +266,10 @@ class _NetworksScreenState extends State<NetworksScreen>
     return LayoutBuilder(
       builder: (context, bounds) {
         const gap = 16.0;
-        final columns = math.max(2, ((bounds.maxWidth - 32 + gap) / (300 + gap)).ceil());
+        // Widest a tile grows before the grid adds a column: five across beside
+        // the sidebar on a 1920-wide TV, so logos read from the couch.
+        const maxTileWidth = 340.0;
+        final columns = math.max(2, ((bounds.maxWidth - 32 + gap) / (maxTileWidth + gap)).ceil());
         return CustomScrollView(
           controller: _scroll,
           slivers: [

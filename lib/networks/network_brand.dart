@@ -6,7 +6,7 @@ class NetworkBrand {
   /// Every server-side spelling that maps to this brand.
   final List<String> names;
 
-  /// Path appended to [networkLogoBaseUrl]. Null draws the name.
+  /// Bundled asset path of the white logo. Null draws the name.
   final String? logoPath;
 
   /// ARGB brand colour. Null uses a neutral tile.

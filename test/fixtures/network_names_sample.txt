@@ -1,0 +1,342 @@
+5
+5 (Online)
+7mate
+7plus
+10
+10 (Online)
+10 Comedy
+A&E
+ABA
+ABC
+ABC (US)
+ABC Family
+ABC iview
+ABC Kids
+ABC Me
+ABC TV
+ABC TV Plus
+ABC2
+ABS
+Acorn TV
+Adult Swim
+Akita Asahi Broadcasting
+AKT
+Alpha
+AMC
+ANIMAX
+Anime OAV
+Antena 3
+Apple TV
+Arena
+ARTE
+Asahi Broadcasting Nagano
+AT-X
+Atresplayer
+ATV
+Audience
+BBC America
+BBC Four
+BBC One
+BBC Scotland
+BBC Three
+BBC Three (Online)
+BBC Two
+Beacon
+BET
+BET+
+bilibili
+Binge
+Bravo
+BritBox
+BS TV Tokyo
+BS11
+BSN
+BSS
+Canal+
+Cartoon Network
+Cartoonito
+CBBC
+CBC
+CBC Television
+CBS
+CBS All Access
+CCTV-8
+Channel 4
+Channel 7
+Chukyo TV
+Cinemax
+CITV
+Citytv
+CMT
+Comedy Central
+Crackle
+Crave
+CTV
+Daiichi-TV
+DailyWire+
+DC Universe
+Discovery
+discovery+
+Disney Channel
+Disney Junior
+Disney XD
+Disney+
+DR1
+E!
+E4
+Ehime Asahi TV
+Ehime Broadcasting
+Eleven
+Epix
+ESPN
+Exxen
+Facebook Watch
+Family Channel
+Family Chrgd
+FBC
+FBS
+FCT
+FIFA+
+FOX
+Fox Family
+Fox Kids
+Fox Life
+FOX Showcase
+Foxtel
+FR3
+France 2
+Freeform
+Fuji TV
+Fukui TV
+Fukushima TV
+FX
+FXX
+GBS
+Global TV
+GMM 25
+Gunma TV
+Hallmark Channel
+Hallmark+
+Hayu
+HBC
+HBO
+HBO Asia
+HBO España
+HBO Europe
+HBO Max
+HGTV
+History
+Hokkaido Cultural Broadcasting
+Hokuriku Asahi Broadcasting
+HOME
+HOT3
+HTB
+HTV
+Hulu
+i-Television
+IBC
+ICI Radio-Canada Télé
+ICI TOU.TV Extra
+IFC
+Investigation Discovery
+iQiyi
+Ishikawa TV
+ITV Encore
+ITV1
+ITV2
+ITVBe
+ITVX
+Iwate Asahi TV
+Iwate Menkoi Television
+JRT
+JTBC
+Kagoshima Broadcasting
+Kansai TV
+KBC
+KBS Kyoto
+KFB
+khb
+KKT
+KNB
+Kochi Sun Sun Broadcasting
+KRY
+KSB
+KTK
+KTN
+KTS
+Kumamoto Asahi Broadcasting
+KUTV
+KYT
+LifeStyle
+Lifetime
+London Weekend Television
+M-Net
+Machinima
+Max
+MBC
+MBS
+MGM Brasil
+MGM+
+MMT
+MRO
+MRT
+MTV
+Nagoya TV
+National Geographic
+NBC
+NBS
+NCC
+Netflix
+NHK BS Premium
+NHK BS2
+NHK G
+NIB
+Nick Jr.
+Nickelodeon
+Nicktoons
+Niigata Television Network 21
+Nine Network
+Nippon TV
+NKT
+NRK P3
+NRK1
+NRK3
+NST
+OAB
+OBS
+OHK
+Okinawa Television Broadcasting
+OWN
+Paramount Network
+Paramount+
+Paramount+ with Showtime
+PBS
+PBS Kids
+Peacock
+Prime Video
+RAB
+Rai 1
+RBC
+RCC
+Reelz
+RKB
+RKC
+RKK
+RNB
+RNC
+Rooster Teeth
+RSK
+RTÉ One
+Ryu-Q Asahi Broadcasting
+SAGA TV
+Sakuranbo TV
+SBC
+SBS
+SBS On Demand
+Science
+Sendai Television
+Seven
+Seven Network
+Shizuoka Asahi TV
+showcase
+Showtime
+Sky
+Sky Atlantic
+Sky Atlantic 
+Sky History
+Sky Living
+Sky Max
+Sky One
+Sky Showcase
+SoHo
+SonyLIV
+Space
+Spike
+Stan
+STAR World
+Star+
+StarPlus
+STARZ
+STV
+Sun TV
+SundanceTV
+Syfy
+Syndication
+tbc
+TBS
+Teletama
+Television Shin Hiroshima System
+Tencent Video
+TeNY
+The 101
+The Comedy Channel
+The CW
+The Family Channel
+The Movie Network
+The WB
+Three
+TLC
+TLC UK
+TNC
+TNT
+TNT (US)
+Tochigi TV
+Tokai Television Broadcasting
+Tokyo MX
+Toon Disney
+TOS
+Toyama Television
+Treehouse TV
+truTV
+TSB
+TSC
+TSK
+Tubi
+TUF
+Tulip Television
+Turner Classic Movies
+TUY
+TV Aichi
+tv asahi
+TV Kumamoto
+TV Land
+TV Osaka
+TV Shizuoka
+TV Tokyo
+TVh
+TVI
+tvk
+tvN
+TVNZ 1
+TVNZ 2
+TVNZ+
+TVP1
+TVQ
+Twitch
+tys
+U&Alibi
+U&Dave
+U&Drama
+U&W
+UMK TV Miyazaki
+Univision
+UPN
+USA Network
+UTY
+VH1
+Viceland
+Warner Bros.
+Warner Bros. Home Entertainment Group
+Warner Home Video
+wavve
+WGN America
+WOWOW Prime
+Yahoo! Screen
+Yamagata Television System
+Yamaguchi Asahi Broadcasting
+YBC
+YBS
+Youku
+YouTube
+YouTube Premium
+YTV

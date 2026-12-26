@@ -14,11 +14,15 @@ List<NetworkSection> groupNetworks(
   Iterable<LibraryNetwork> entries, {
   NetworkBrand? Function(String) lookup = networkBrandFor,
 }) {
-  final byName = <String, MergedNetwork>{};
+  // Keyed by the catalogue brand when there is one, so every spelling of a
+  // brand ('Seven', 'Seven Network', 'Channel 7') shares one tile.
+  final byName = <Object, MergedNetwork>{};
   for (final entry in entries) {
     final key = normaliseNetworkName(entry.title);
     if (key.isEmpty) continue;
-    final network = byName.putIfAbsent(key, () => MergedNetwork(entry.title.trim(), lookup(key), []));
+    final brand = lookup(key);
+    final title = brand != null && brand.names.length > 1 ? brand.names.first : entry.title.trim();
+    final network = byName.putIfAbsent(brand ?? key, () => MergedNetwork(title, brand, []));
     if (!network.sources.any(
       (s) => s.serverId == entry.serverId && s.libraryId == entry.libraryId && s.key == entry.key,
     )) {
@@ -37,6 +41,9 @@ List<NetworkSection> groupNetworks(
       if (y == null) return -1;
       return x.compareTo(y);
     }
+    // Logos before name-only tiles, so each section opens as a wall of marks.
+    final aLogo = a.brand?.logoPath != null;
+    if (aLogo != (b.brand?.logoPath != null)) return aLogo ? -1 : 1;
     return normaliseNetworkName(a.name).compareTo(normaliseNetworkName(b.name));
   }
 

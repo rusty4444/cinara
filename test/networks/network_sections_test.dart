@@ -32,4 +32,23 @@ void main() {
     expect(sections.last.networks[1].sources.map((s) => s.key), ['6', '7']);
     expect(groupNetworks([]), isEmpty);
   });
+
+  test('every spelling of one brand shares a tile named after the brand', () {
+    const seven = NetworkBrand(names: ['Seven Network', 'Seven', 'Channel 7'], group: NetworkGroup.australia);
+    final sections = groupNetworks([
+      for (final (i, title) in ['Channel 7', 'Seven', 'Other'].indexed)
+        LibraryNetwork(serverId: ServerId('s'), libraryId: 'l', key: '$i', title: title),
+    ], lookup: (s) => s == 'other' ? null : seven);
+    expect(sections.first.networks.single.name, 'Seven Network');
+    expect(sections.first.networks.single.sources.map((s) => s.key), ['0', '1']);
+    expect(sections.last.networks.single.name, 'Other');
+  });
+
+  test('unranked brands with a logo come before name-only ones', () {
+    final sections = groupNetworks([
+      for (final (i, title) in ['Aaa', 'Bbb', 'Ccc'].indexed)
+        LibraryNetwork(serverId: ServerId('s'), libraryId: 'l', key: '$i', title: title),
+    ], lookup: (s) => NetworkBrand(names: [s], group: NetworkGroup.kids, logoPath: s == 'aaa' ? null : 'assets/x.png'));
+    expect(sections.single.networks.map((n) => n.name), ['Bbb', 'Ccc', 'Aaa']);
+  });
 }

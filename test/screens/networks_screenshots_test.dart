@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -104,17 +105,6 @@ final _boundary = GlobalKey();
 
 Future<void> _capture(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
-  final logos = tester
-      .widgetList<Image>(find.descendant(of: find.byType(NetworkLogo), matching: find.byType(Image)))
-      .map((image) => image.image)
-      .whereType<FileImage>()
-      .toList();
-  if (logos.isNotEmpty) {
-    await tester.runAsync(
-      () => Future.wait([for (final logo in logos) precacheImage(logo, _boundary.currentContext!, onError: (_, _) {})]),
-    );
-    await tester.pumpAndSettle();
-  }
   final boundary = _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   await tester.runAsync(() async {
     final image = await boundary.toImage();
@@ -124,6 +114,18 @@ Future<void> _capture(WidgetTester tester, String name) async {
     Directory('build/network-shots').createSync(recursive: true);
     File('build/network-shots/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
   });
+}
+
+class _DecodedLogo extends ImageProvider<_DecodedLogo> {
+  const _DecodedLogo(this.image);
+  final ui.Image image;
+
+  @override
+  Future<_DecodedLogo> obtainKey(ImageConfiguration configuration) => SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(_DecodedLogo key, ImageDecoderCallback decode) =>
+      OneFrameImageStreamCompleter(SynchronousFuture(ImageInfo(image: image.clone())));
 }
 
 void main() {
@@ -148,12 +150,20 @@ void main() {
     final namesPath = Platform.environment['NETWORK_SHOT_NAMES'];
     final logoDir = Platform.environment['NETWORK_SHOT_LOGO_DIR'];
     final rows = networkRows(namesPath == null ? _sample : File(namesPath).readAsLinesSync());
+    // Decode every logo up front: file reads and codecs never finish inside
+    // the fake-async zone, so tiles get an already-decoded image.
+    final decoded = <String, ui.Image>{};
+    if (logoDir != null) {
+      await tester.runAsync(() async {
+        for (final file in Directory(logoDir).listSync().whereType<File>().where((f) => f.path.endsWith('.png'))) {
+          final codec = await ui.instantiateImageCodec(file.readAsBytesSync());
+          decoded[file.uri.pathSegments.last] = (await codec.getNextFrame()).image;
+        }
+      });
+    }
     NetworkLogo.debugLogoProviderOverride = (brand) {
-      if (logoDir != null) {
-        final file = File('$logoDir/${brand.logoPath!.split('/').last}');
-        if (file.existsSync()) return FileImage(file);
-      }
-      return const MissingNetworkLogo();
+      final image = decoded[brand.logoPath!.split('/').last];
+      return image == null ? const MissingNetworkLogo() : _DecodedLogo(image);
     };
     Future<void> show(Widget page) async {
       await tester.pumpWidget(const SizedBox());
