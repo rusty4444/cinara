@@ -43,7 +43,7 @@ rebuilt here, including an optional Modern skin based on Plezy 3.0's TV design.
 
 ## Screenshots
 
-Captured from Cinara 2.30 signed in to Jellyfin's public demo server, whose library is old public-domain films and
+The app shots were captured from Cinara 2.30 signed in to Jellyfin's public demo server, whose library is old public-domain films and
 open movies from the Blender Foundation.
 
 <p>
@@ -59,6 +59,13 @@ open movies from the Blender Foundation.
   <img src="docs/screenshots/iphone-detail.jpg" width="24%" alt="iPhone: a film's details" />
   <img src="docs/screenshots/iphone-library.jpg" width="24%" alt="iPhone: the Movies library" />
   <img src="docs/screenshots/ipad-library.jpg" width="24%" alt="iPad: the Movies library in the light theme" />
+</p>
+
+The Networks section, drawn by the app's own screens with invented sample titles:
+
+<p>
+  <img src="docs/screenshots/networks-home.jpg" width="49%" alt="Networks: a row of titles for each network, starting with Netflix and Disney+" />
+  <img src="docs/screenshots/networks-wall.jpg" width="49%" alt="All networks: a wall of logo tiles grouped into sections, starting with Streaming" />
 </p>
 
 <p align="center">
@@ -148,6 +155,20 @@ Changes on top of Plezy 2.x. Anything that changes the app's behaviour has a set
 - **Context menu.** Add to Watchlist sits directly below Mark as Watched, and Plex items gain Refresh Metadata.
 - **Spoiler protection.** Hides unwatched episode titles, including in playlists and downloads.
 - **Collections.** Episodes started from a collection play through the collection's queue.
+
+### Networks
+
+- **Networks section.** A sidebar section that opens on a row of titles for each network or streaming service in your
+  library, such as Netflix, Disney+, HBO Max, the ABC and the BBC. Each row holds up to 20 shows and movies, highest
+  rated first. *Setting: Appearance → Show Networks in Sidebar.*
+- **All networks.** A button at the top opens a wall of logo tiles for every network on your servers, grouped into
+  Streaming, Australia, United States, United Kingdom, Kids, Japan and International. Each tile opens that network's
+  page, with its shows and movies in one grid.
+- **Shows and movies together.** Shows come from the network your server records for them (Plex networks, or studios
+  on Jellyfin and Emby). Movies are matched by film studio, so Pixar and Marvel films sit under Disney+.
+- **Logos.** 240 white logos ship with the app. They come from Wikimedia Commons and are credited in
+  [assets/networks/CREDITS.md](assets/networks/CREDITS.md). They are trademarks of their owners and are used only to
+  identify each network. A network without a logo shows its name.
 
 ### Live TV
 

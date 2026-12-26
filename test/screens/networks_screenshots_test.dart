@@ -14,6 +14,7 @@ import 'package:plezy/screens/networks_home_screen.dart';
 import 'package:plezy/screens/networks_screen.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/utils/platform_detector.dart';
+import 'package:plezy/utils/media_image_helper.dart';
 import 'package:plezy/widgets/network_tile.dart';
 
 import '../test_helpers/network_fixtures.dart';
@@ -143,6 +144,7 @@ void main() {
     tester.view.physicalSize = const Size(1920, 1080);
     addTearDown(() {
       NetworkLogo.debugLogoProviderOverride = null;
+      MediaImageHelper.debugServerArtworkProviderOverride = null;
       TvDetectionService.debugSetAppleTVOverride(null);
       tester.view.resetDevicePixelRatio();
       tester.view.resetPhysicalSize();
@@ -162,6 +164,22 @@ void main() {
         }
       });
     }
+    // Optional invented posters, named <index>.png in sampleShows() order.
+    final posterDir = Platform.environment['NETWORK_SHOT_POSTER_DIR'];
+    final posters = <String, ui.Image>{};
+    if (posterDir != null) {
+      await tester.runAsync(() async {
+        for (final file in Directory(posterDir).listSync().whereType<File>().where((f) => f.path.endsWith('.png'))) {
+          final codec = await ui.instantiateImageCodec(file.readAsBytesSync());
+          posters[file.uri.pathSegments.last] = (await codec.getNextFrame()).image;
+        }
+      });
+      MediaImageHelper.debugServerArtworkProviderOverride = (url) {
+        final image = posters[Uri.parse(url).pathSegments.last];
+        return image == null ? const MissingNetworkLogo() : _DecodedLogo(image);
+      };
+    }
+    final art = posters.isNotEmpty;
     NetworkLogo.debugLogoProviderOverride = (brand) {
       final image = decoded[brand.logoPath!.split('/').last];
       return image == null ? const MissingNetworkLogo() : _DecodedLogo(image);
@@ -177,7 +195,7 @@ void main() {
       cache: NetworkSessionCache(),
       loadNetworks: () async => rows,
       loadRow: (network) async {
-        final shows = sampleShows(mixed: network.brand?.movieStudios.isNotEmpty ?? false);
+        final shows = sampleShows(mixed: network.brand?.movieStudios.isNotEmpty ?? false, artwork: art);
         final start = ((network.brand?.rank ?? 1) - 1) * 8 % shows.length;
         return [...shows.skip(start), ...shows.take(start)];
       },
@@ -196,7 +214,12 @@ void main() {
     await _capture(tester, 'networks-scrolled-1920x1080');
     final networks = groupNetworks(rows).expand((section) => section.networks);
     final network = networks.firstWhere((n) => n.name.toLowerCase() == 'netflix', orElse: () => networks.first);
-    await show(NetworkDetailScreen(network: network, loadShows: () async => sampleShows()));
+    await show(
+      NetworkDetailScreen(
+        network: network,
+        loadShows: () async => sampleShows(artwork: art),
+      ),
+    );
     expect(find.text('24 shows'), findsOneWidget);
     await _capture(tester, 'network-detail-1920x1080');
     TvDetectionService.debugSetAppleTVOverride(false);

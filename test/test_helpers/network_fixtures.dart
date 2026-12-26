@@ -27,7 +27,8 @@ List<LibraryNetwork> networkRows(Iterable<String> names) => [
     LibraryNetwork(serverId: ServerId('server'), libraryId: '7', key: '$i', title: name),
 ];
 
-List<MediaItem> sampleShows({bool mixed = false}) => [
+/// [artwork] gives each title a poster URL (`https://img.test/poster/<index>.png`) for harnesses that stub artwork.
+List<MediaItem> sampleShows({bool mixed = false, bool artwork = false}) => [
   for (final (i, name) in [
     'After Midnight',
     'Black Ice',
@@ -60,6 +61,7 @@ List<MediaItem> sampleShows({bool mixed = false}) => [
       serverId: 'server',
       title: name,
       year: 2020 + i % 6,
+      thumbPath: artwork ? 'https://img.test/poster/$i.png' : null,
     ),
 ];
 
