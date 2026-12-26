@@ -9,6 +9,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF8F1D21,
     group: NetworkGroup.streaming,
     rank: 1,
+    movieStudios: ['Netflix', 'Netflix International Pictures', 'Netflix Animation', 'Netflix Studios'],
   ),
   NetworkBrand(
     names: ['Disney+', 'Disney Plus'],
@@ -16,6 +17,18 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF0B2A5B,
     group: NetworkGroup.streaming,
     rank: 2,
+    movieStudios: [
+      'Walt Disney Pictures',
+      'Walt Disney Animation Studios',
+      'Walt Disney Productions',
+      'Walt Disney Feature Animation',
+      'DisneyToon Studios',
+      'Disney Television Animation',
+      'Pixar',
+      'Marvel Studios',
+      'Lucasfilm Ltd.',
+      'Lucasfilm',
+    ],
   ),
   NetworkBrand(
     names: ['HBO Max'],
@@ -23,6 +36,18 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF4A1FB8,
     group: NetworkGroup.streaming,
     rank: 3,
+    movieStudios: [
+      'Warner Bros. Pictures',
+      'Warner Bros.',
+      'Warner Animation Group',
+      'Warner Bros. Animation',
+      'Warner Bros. Feature Animation',
+      'Warner Bros. Pictures Animation',
+      'Warner Independent Pictures',
+      'New Line Cinema',
+      'DC Studios',
+      'DC Films',
+    ],
   ),
   NetworkBrand(
     names: ['Max'],
@@ -37,6 +62,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF0A6FB8,
     group: NetworkGroup.streaming,
     rank: 5,
+    movieStudios: ['Amazon MGM Studios', 'Amazon Studios', 'Metro-Goldwyn-Mayer', 'MGM', 'Orion Pictures'],
   ),
   NetworkBrand(
     names: ['Apple TV', 'Apple TV+'],
@@ -44,6 +70,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF2C2C30,
     group: NetworkGroup.streaming,
     rank: 6,
+    movieStudios: ['Apple Studios', 'Apple Original Films', 'Apple'],
   ),
   NetworkBrand(
     names: ['Paramount+'],
@@ -51,6 +78,14 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF1D4A8F,
     group: NetworkGroup.streaming,
     rank: 7,
+    movieStudios: [
+      'Paramount Pictures',
+      'Paramount',
+      'Paramount Players',
+      'Paramount Animation',
+      'Paramount Vantage',
+      'Paramount Television Studios',
+    ],
   ),
   NetworkBrand(
     names: ['Hulu'],
@@ -58,6 +93,14 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF1D8F57,
     group: NetworkGroup.streaming,
     rank: 8,
+    movieStudios: [
+      'Searchlight Pictures',
+      'Fox Searchlight Pictures',
+      '20th Century Studios',
+      '20th Century Fox',
+      'Fox 2000 Pictures',
+      'Hulu',
+    ],
   ),
   NetworkBrand(
     names: ['Peacock'],
@@ -65,6 +108,14 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF1D1D24,
     group: NetworkGroup.streaming,
     rank: 9,
+    movieStudios: [
+      'Universal Pictures',
+      'Universal International Pictures',
+      'Focus Features',
+      'DreamWorks Animation',
+      'Illumination',
+      'Illumination Entertainment',
+    ],
   ),
   NetworkBrand(
     names: ['Stan'],
@@ -72,6 +123,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF1D5D8F,
     group: NetworkGroup.streaming,
     rank: 10,
+    movieStudios: ['Stan'],
   ),
   NetworkBrand(names: ['Binge'], logoPath: 'assets/networks/binge.png', group: NetworkGroup.streaming, rank: 11),
   NetworkBrand(
@@ -221,6 +273,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF17171C,
     group: NetworkGroup.unitedStates,
     rank: 1,
+    movieStudios: ['HBO', 'HBO Films', 'HBO Documentary Films'],
   ),
   NetworkBrand(
     names: ['ABC', 'ABC (US)'],
@@ -305,6 +358,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF1B1B20,
     group: NetworkGroup.unitedStates,
     rank: 13,
+    movieStudios: ['Comedy Central'],
   ),
   NetworkBrand(names: ['A&E'], logoPath: 'assets/networks/a_and_e.png', group: NetworkGroup.unitedStates),
   NetworkBrand(
@@ -419,6 +473,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF1B1B20,
     group: NetworkGroup.unitedKingdom,
     rank: 1,
+    movieStudios: ['BBC', 'BBC Film', 'BBC Films', 'British Broadcasting Corporation (BBC)'],
   ),
   NetworkBrand(
     names: ['BBC Two'],
@@ -447,6 +502,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF1B1B20,
     group: NetworkGroup.unitedKingdom,
     rank: 5,
+    movieStudios: ['Film4', 'Film4 Productions', 'Channel 4'],
   ),
   NetworkBrand(names: ['5', '5 (Online)', 'Channel 5'], group: NetworkGroup.unitedKingdom, rank: 6),
   NetworkBrand(names: ['Sky Atlantic'], group: NetworkGroup.unitedKingdom, rank: 7),
@@ -495,6 +551,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF1B1B20,
     group: NetworkGroup.kids,
     rank: 1,
+    movieStudios: ['Cartoon Network', 'Cartoon Network Studios'],
   ),
   NetworkBrand(
     names: ['Nickelodeon'],
@@ -502,6 +559,7 @@ const List<NetworkBrand> networkBrands = [
     color: 0xFF8F4C1D,
     group: NetworkGroup.kids,
     rank: 2,
+    movieStudios: ['Nickelodeon Movies', 'Nickelodeon'],
   ),
   NetworkBrand(
     names: ['Disney Channel'],

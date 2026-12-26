@@ -15,7 +15,18 @@ class NetworkBrand {
 
   /// Lowest first. Null sorts after ranked brands, A to Z.
   final int? rank;
-  const NetworkBrand({required this.names, this.logoPath, this.color, required this.group, this.rank});
+
+  /// Film studios whose movies belong with this brand, as spelt in a movie
+  /// library's studio field. Empty: the brand has shows only.
+  final List<String> movieStudios;
+  const NetworkBrand({
+    required this.names,
+    this.logoPath,
+    this.color,
+    required this.group,
+    this.rank,
+    this.movieStudios = const [],
+  });
 }
 
 final _spaces = RegExp(r'\s+');

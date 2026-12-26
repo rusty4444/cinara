@@ -169,6 +169,34 @@ T = [
     "ICI TOU.TV Extra", "Fox Life"]]
 
 
+# Film studios whose movies sit with a brand (matched against the movie library's
+# studio field, which holds a film's first production company).
+MOVIE_STUDIOS = {
+    "Netflix": ["Netflix", "Netflix International Pictures", "Netflix Animation", "Netflix Studios"],
+    "Disney+": ["Walt Disney Pictures", "Walt Disney Animation Studios", "Walt Disney Productions",
+                "Walt Disney Feature Animation", "DisneyToon Studios", "Disney Television Animation", "Pixar",
+                "Marvel Studios", "Lucasfilm Ltd.", "Lucasfilm"],
+    "HBO Max": ["Warner Bros. Pictures", "Warner Bros.", "Warner Animation Group", "Warner Bros. Animation",
+                "Warner Bros. Feature Animation", "Warner Bros. Pictures Animation", "Warner Independent Pictures",
+                "New Line Cinema", "DC Studios", "DC Films"],
+    "Prime Video": ["Amazon MGM Studios", "Amazon Studios", "Metro-Goldwyn-Mayer", "MGM", "Orion Pictures"],
+    "Apple TV": ["Apple Studios", "Apple Original Films", "Apple"],
+    "Paramount+": ["Paramount Pictures", "Paramount", "Paramount Players", "Paramount Animation", "Paramount Vantage",
+                   "Paramount Television Studios"],
+    "Hulu": ["Searchlight Pictures", "Fox Searchlight Pictures", "20th Century Studios", "20th Century Fox",
+             "Fox 2000 Pictures", "Hulu"],
+    "Peacock": ["Universal Pictures", "Universal International Pictures", "Focus Features", "DreamWorks Animation",
+                "Illumination", "Illumination Entertainment"],
+    "Stan": ["Stan"],
+    "HBO": ["HBO", "HBO Films", "HBO Documentary Films"],
+    "BBC One": ["BBC", "BBC Film", "BBC Films", "British Broadcasting Corporation (BBC)"],
+    "Channel 4": ["Film4", "Film4 Productions", "Channel 4"],
+    "Comedy Central": ["Comedy Central"],
+    "Nickelodeon": ["Nickelodeon Movies", "Nickelodeon"],
+    "Cartoon Network": ["Cartoon Network", "Cartoon Network Studios"],
+}
+
+
 def norm(s):
     return re.sub(r"\s+", " ", s.strip().lower())
 
@@ -270,6 +298,7 @@ def main():
 
     wd = json.loads(pathlib.Path(args.wikidata).read_text()) if args.wikidata else {}
     table = list(T)
+    assert set(MOVIE_STUDIOS) <= {names[0] for names, *_ in table}, "MOVIE_STUDIOS key is not a brand"
     seen = {norm(n) for names, *_ in table for n in names}
     assert len(seen) == sum(len(names) for names, *_ in table), "duplicate name in table"
     if args.names and wd:
@@ -398,6 +427,8 @@ def main():
         parts.append(f"group: NetworkGroup.{e['group']}")
         if e["rank"] is not None:
             parts.append(f"rank: {e['rank']}")
+        if MOVIE_STUDIOS.get(e["names"][0]):
+            parts.append(f"movieStudios: [{', '.join(dart_str(n) for n in MOVIE_STUDIOS[e['names'][0]])}]")
         d.append(f"  NetworkBrand({', '.join(parts)}),")
     d.append("];")
     (repo / "lib" / "networks").mkdir(parents=True, exist_ok=True)
