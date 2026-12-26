@@ -10,6 +10,13 @@ class MergedNetwork {
 
 typedef NetworkSection = ({NetworkGroup? group, List<MergedNetwork> networks});
 
+/// [groupNetworks] already orders the wall by group, rank and tie-breakers.
+List<MergedNetwork> featuredNetworks(List<NetworkSection> sections) {
+  final wall = sections.expand((section) => section.networks);
+  final ranked = wall.where((network) => network.brand?.rank != null).take(24).toList();
+  return ranked.isEmpty ? wall.take(12).toList() : ranked;
+}
+
 List<NetworkSection> groupNetworks(
   Iterable<LibraryNetwork> entries, {
   NetworkBrand? Function(String) lookup = networkBrandFor,

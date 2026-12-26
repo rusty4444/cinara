@@ -1,5 +1,6 @@
 import '../media/ids.dart';
 import '../media/library_query.dart';
+import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
@@ -27,19 +28,43 @@ Future<List<MediaItem>> loadNetworkShows(
   return sortedNetworkShows(lists.expand((list) => list));
 }
 
-List<MediaItem> sortedNetworkShows(Iterable<MediaItem> items) {
+const networkRowLimit = 20;
+
+Future<List<MediaItem>> loadNetworkRow(
+  MergedNetwork network,
+  MediaServerClient Function(ServerId) clientFor,
+  AbortController abort,
+) async {
+  final pages = await Future.wait(
+    network.sources.map((source) {
+      final client = clientFor(source.serverId);
+      final sort = LibrarySort(field: client.backend == MediaBackend.plex ? 'audienceRating' : 'rating');
+      return client.fetchLibraryPagedContent(
+        source.libraryId,
+        query: source.shows(0, networkRowLimit).copyWith(sort: sort),
+        abort: abort,
+      );
+    }),
+  );
+  return _uniqueShows(pages.expand((page) => page.items)).take(networkRowLimit).toList();
+}
+
+Iterable<MediaItem> _uniqueShows(Iterable<MediaItem> items) sync* {
   final ids = <String>{};
   final guids = <String>{};
   final titles = <(String, int)>{};
-  final result = <MediaItem>[];
   for (final item in items) {
     if (item.kind != MediaKind.show || !ids.add(item.globalKey)) continue;
     final guid = item.guid;
     if (guid != null && guid.isNotEmpty && !guids.add(guid)) continue;
     final name = item.title?.trim().toLowerCase();
     if (name != null && name.isNotEmpty && item.year != null && !titles.add((name, item.year!))) continue;
-    result.add(item);
+    yield item;
   }
+}
+
+List<MediaItem> sortedNetworkShows(Iterable<MediaItem> items) {
+  final result = _uniqueShows(items).toList();
   String key(MediaItem item) => (item.titleSort ?? item.title ?? '').toLowerCase();
   return result..sort((a, b) => key(a).compareTo(key(b)));
 }

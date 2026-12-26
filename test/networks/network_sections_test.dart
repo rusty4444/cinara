@@ -5,6 +5,27 @@ import 'package:plezy/networks/network_brand.dart';
 import 'package:plezy/networks/network_sections.dart';
 
 void main() {
+  test('featured keeps group then rank order and caps ranked networks at 24', () {
+    final sections = groupNetworks(
+      [for (var i = 30; i >= 0; i--) LibraryNetwork(serverId: ServerId('s'), libraryId: 'l', key: '$i', title: '$i')],
+      lookup: (name) {
+        final i = int.parse(name);
+        return NetworkBrand(
+          names: [name],
+          group: i >= 28 ? NetworkGroup.streaming : NetworkGroup.australia,
+          rank: i == 30 ? null : i,
+        );
+      },
+    );
+    expect(featuredNetworks(sections).map((n) => n.name), ['28', '29', for (var i = 0; i < 22; i++) '$i']);
+  });
+
+  test('without ranks the first twelve in wall order are featured', () {
+    final wall = [for (var i = 16; i > 0; i--) MergedNetwork('$i', null, [])];
+    expect(featuredNetworks([(group: null, networks: wall)]), wall.take(12));
+    expect(featuredNetworks([]), isEmpty);
+  });
+
   test('orders nonempty groups and ranks, retains every distinct source', () {
     const names = ['zzz', 'B', 'a', 'Y', 'Z', 'Tokyo', 'Sky Atlantic ', ' sky   ATLANTIC', 'Alpha'];
     final sections = groupNetworks(

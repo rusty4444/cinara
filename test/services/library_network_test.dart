@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/media/ids.dart';
+import 'package:plezy/networks/network_sections.dart';
+import 'package:plezy/networks/network_shows.dart';
+import 'package:plezy/utils/media_server_http_client.dart' show AbortController;
 import 'package:plezy/services/plex_api_cache.dart';
 
 import '../test_helpers/backend_client_fixtures.dart';
@@ -42,6 +45,10 @@ void main() {
     expect(urls.last.path, '/library/sections/7/all');
     expect(urls.last.queryParameters, containsPair('type', '2'));
     expect(urls.last.queryParameters, containsPair('network', '81'));
+    await loadNetworkRow(groupNetworks([network]).single.networks.single, (_) => client, AbortController());
+    expect(urls.length, 3);
+    expect(urls.last.queryParameters, containsPair('sort', 'audienceRating:desc'));
+    expect(urls.last.queryParameters, containsPair('X-Plex-Container-Size', '20'));
   });
 
   for (final emby in [false, true]) {
@@ -67,6 +74,11 @@ void main() {
       await client.fetchLibraryPagedContent('7', query: network.shows(0, 200));
       expect(urls.last.queryParameters, containsPair('StudioIds', 'abc'));
       expect(urls.last.queryParameters, containsPair('IncludeItemTypes', 'Series'));
+      await loadNetworkRow(groupNetworks([network]).single.networks.single, (_) => client, AbortController());
+      expect(urls.length, 3);
+      expect(urls.last.queryParameters, containsPair('SortBy', 'CommunityRating'));
+      expect(urls.last.queryParameters, containsPair('SortOrder', 'Descending'));
+      expect(urls.last.queryParameters, containsPair('Limit', '20'));
     });
   }
 }
