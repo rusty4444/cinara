@@ -556,7 +556,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     });
     return [
       for (final row in rows)
-        if (row case {'Id': String id, 'Name': String name} when id.isNotEmpty && name.trim().isNotEmpty)
+        if (row case {'Id': final String id, 'Name': final String name} when id.isNotEmpty && name.trim().isNotEmpty)
           LibraryNetwork(serverId: serverId, libraryId: libraryId, key: id, title: name.trim()),
     ];
   }

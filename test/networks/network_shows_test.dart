@@ -1,0 +1,57 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/media/ids.dart';
+import 'package:plezy/media/library_network.dart';
+import 'package:plezy/media/library_query.dart';
+import 'package:plezy/media/media_item.dart';
+import 'package:plezy/media/media_kind.dart';
+import 'package:plezy/media/media_server_client.dart';
+import 'package:plezy/networks/network_sections.dart';
+import 'package:plezy/networks/network_shows.dart';
+import 'package:plezy/utils/media_server_http_client.dart';
+
+class _Client extends Fake implements MediaServerClient {
+  final queries = <(String, int)>[];
+  @override
+  Future<LibraryPage<MediaItem>> fetchLibraryPagedContent(
+    String libraryId, {
+    required LibraryQuery query,
+    MediaKind? libraryKind,
+    AbortController? abort,
+  }) async {
+    queries.add((libraryId, query.offset));
+    final total = libraryId == 'a' ? 201 : 1;
+    final items = [
+      for (var i = query.offset; i < query.offset + query.limit && i < total; i++)
+        MediaItem.plex(
+          id: '$libraryId$i',
+          serverId: libraryId,
+          kind: MediaKind.show,
+          guid: 'plex://show/$i',
+          title: i == 200 ? 'The Academy' : 'Drama $i',
+          titleSort: i == 200 ? 'Academy' : null,
+        ),
+    ];
+    return LibraryPage(items: items, totalCount: total, offset: query.offset);
+  }
+}
+
+void main() {
+  test('pages every source, merges matching GUIDs, then orders by sort title', () async {
+    final client = _Client();
+    final network = MergedNetwork('Example', null, [
+      for (final id in ['a', 'b']) LibraryNetwork(serverId: ServerId(id), libraryId: id, key: '1', title: 'Example'),
+    ]);
+    final shows = await loadNetworkShows(network, (_) => client, AbortController());
+    expect(client.queries, [('a', 0), ('b', 0), ('a', 200)]);
+    expect(shows, hasLength(201));
+    expect(shows.first.title, 'The Academy');
+  });
+
+  test('merges the same show across servers but preserves remakes', () {
+    final shows = sortedNetworkShows([
+      for (final (i, year) in [2005, 2005, 2020].indexed)
+        MediaItem.plex(id: '1', kind: MediaKind.show, serverId: 's$i', title: 'Example', year: year),
+    ]);
+    expect(shows.map((s) => s.year), unorderedEquals([2005, 2020]));
+  });
+}

@@ -32,12 +32,11 @@ List<NetworkSection> groupNetworks(
   int compare(MergedNetwork a, MergedNetwork b) {
     final x = a.brand?.rank;
     final y = b.brand?.rank;
-    if (x != y)
-      return x == null
-          ? 1
-          : y == null
-          ? -1
-          : x.compareTo(y);
+    if (x != y) {
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return x.compareTo(y);
+    }
     return normaliseNetworkName(a.name).compareTo(normaliseNetworkName(b.name));
   }
 

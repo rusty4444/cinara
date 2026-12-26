@@ -4387,7 +4387,7 @@ class PlexClient
     if (rows is! List) return const [];
     return [
       for (final row in rows)
-        if (row case {'key': String key, 'title': String title} when key.isNotEmpty && title.trim().isNotEmpty)
+        if (row case {'key': final String key, 'title': final String title} when key.isNotEmpty && title.trim().isNotEmpty)
           LibraryNetwork(serverId: serverId, libraryId: libraryId, key: key, title: title.trim()),
     ];
   }
