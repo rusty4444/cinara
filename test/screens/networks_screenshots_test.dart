@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/networks/network_sections.dart';
 import 'package:plezy/screens/network_detail_screen.dart';
+import 'package:plezy/screens/networks_home_screen.dart';
 import 'package:plezy/screens/networks_screen.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/utils/platform_detector.dart';
@@ -132,7 +133,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final enabled = Platform.environment['NETWORK_SHOTS'] == '1';
   if (enabled) setUpAll(_loadFonts);
-  testWidgets('Networks TV, scrolled TV, detail and phone', (tester) async {
+  testWidgets('Networks landing, wall, scrolled wall and detail at TV and phone sizes', (tester) async {
     resetSharedPreferencesForTest();
     SettingsService.resetForTesting();
     await SettingsService.getInstance();
@@ -172,6 +173,18 @@ void main() {
     }
 
     NetworksScreen wall() => NetworksScreen(cache: NetworkSessionCache(), loadNetworks: () async => rows);
+    NetworksHomeScreen home() => NetworksHomeScreen(
+      cache: NetworkSessionCache(),
+      loadNetworks: () async => rows,
+      loadRow: (network) async {
+        final shows = sampleShows();
+        final start = ((network.brand?.rank ?? 1) - 1) * 8 % shows.length;
+        return [...shows.skip(start), ...shows.take(start)].take(20).toList();
+      },
+    );
+    await show(home());
+    expect(FocusManager.instance.primaryFocus?.debugLabel, startsWith('hub_network:'));
+    await _capture(tester, 'networks-home-1920x1080');
     await show(wall());
     await _capture(tester, 'networks-1920x1080');
     for (var i = 0; i < 7; i++) {
@@ -188,6 +201,8 @@ void main() {
     await _capture(tester, 'network-detail-1920x1080');
     TvDetectionService.debugSetAppleTVOverride(false);
     tester.view.physicalSize = const Size(390, 844);
+    await show(home());
+    await _capture(tester, 'networks-home-phone-390x844');
     await show(wall());
     await _capture(tester, 'networks-phone-390x844');
   }, skip: !enabled);
