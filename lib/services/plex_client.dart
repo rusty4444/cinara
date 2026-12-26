@@ -4381,13 +4381,19 @@ class PlexClient
   }
 
   @override
-  Future<List<LibraryNetwork>> fetchLibraryNetworks(String libraryId) async {
-    final response = await _getWithFailover('/library/sections/$libraryId/network');
+  Future<List<LibraryNetwork>> fetchLibraryNetworks(String libraryId, {bool movieStudios = false}) async {
+    final facet = movieStudios ? 'studio' : 'network';
+    final response = await _getWithFailover('/library/sections/$libraryId/$facet');
     final rows = _getMediaContainer(response)?['Directory'];
     if (rows is! List) return const [];
     return [
       for (final row in rows)
-        if (row case {'key': final String key, 'title': final String title} when key.isNotEmpty && title.trim().isNotEmpty)
+        if (row case {'title': final String title} when movieStudios && title.trim().isNotEmpty)
+          LibraryNetwork(serverId: serverId, libraryId: libraryId, key: title.trim(), title: title.trim())
+        else if (row case {
+          'key': final String key,
+          'title': final String title,
+        } when key.isNotEmpty && title.trim().isNotEmpty)
           LibraryNetwork(serverId: serverId, libraryId: libraryId, key: key, title: title.trim()),
     ];
   }
@@ -4597,7 +4603,11 @@ class PlexClient
       if (sources.every((source) => source == null)) return null;
       return StackedScrubPreviewSource(timeline: timeline, sources: sources);
     }
-    return _loadBifPreview(mediaSource.partId, aspectRatio: mediaSource.videoAspectRatio, indexes: mediaSource.partIndexes);
+    return _loadBifPreview(
+      mediaSource.partId,
+      aspectRatio: mediaSource.videoAspectRatio,
+      indexes: mediaSource.partIndexes,
+    );
   }
 
   /// Pick the BIF index to download from the part's `indexes` attribute, the
@@ -4627,7 +4637,10 @@ class PlexClient
     final service = BifThumbnailService();
     try {
       appLogger.i('SeekPreview: downloading BIF part=$partId index=$index');
-      await service.load((maxBytes) => downloadBifFile(partId, maxBytes: maxBytes, index: index), aspectRatio: aspectRatio);
+      await service.load(
+        (maxBytes) => downloadBifFile(partId, maxBytes: maxBytes, index: index),
+        aspectRatio: aspectRatio,
+      );
       return service;
     } catch (e, st) {
       appLogger.w('BIF thumbnail load failed for part $partId', error: e, stackTrace: st);

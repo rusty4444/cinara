@@ -547,12 +547,12 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
   }
 
   @override
-  Future<List<LibraryNetwork>> fetchLibraryNetworks(String libraryId) async {
+  Future<List<LibraryNetwork>> fetchLibraryNetworks(String libraryId, {bool movieStudios = false}) async {
     final rows = await _fetchItemsArray('/Studios', {
       'UserId': connection.userId,
       'ParentId': libraryId,
       'Recursive': 'true',
-      'IncludeItemTypes': 'Series',
+      'IncludeItemTypes': movieStudios ? 'Movie' : 'Series',
     });
     return [
       for (final row in rows)

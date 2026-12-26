@@ -950,6 +950,7 @@ class PlexMetadataDto {
 
 Map<String, Object?>? _rawMetadata(PlexMetadataDto dto) {
   final raw = <String, Object?>{};
+  if (dto.audienceRating != null) raw['audienceRating'] = dto.audienceRating;
   if (dto.key != null) raw['key'] = dto.key;
   if (dto.skipChildren != null) raw['skipChildren'] = dto.skipChildren;
   if (dto.flattenSeasons != null) raw['flattenSeasons'] = dto.flattenSeasons;

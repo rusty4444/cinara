@@ -209,7 +209,7 @@ abstract class MediaServerClient {
   /// selects at least one Browse row. Failures throw.
   Future<List<LibraryGenre>> fetchLibraryGenres(String libraryId, {required MediaKind libraryKind});
 
-  Future<List<LibraryNetwork>> fetchLibraryNetworks(String libraryId);
+  Future<List<LibraryNetwork>> fetchLibraryNetworks(String libraryId, {bool movieStudios = false});
 
   /// Queue a metadata refresh for [libraryId]. The id is the backend-native
   /// library identifier (Plex section id / Jellyfin view item id, both
