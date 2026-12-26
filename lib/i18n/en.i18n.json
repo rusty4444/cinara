@@ -1,6 +1,9 @@
 {
   "networks": {
     "title": "Networks",
+    "allNetworks": "All networks",
+    "originals": "Originals",
+    "seeAll": "See all",
     "streaming": "Streaming",
     "australia": "Australia",
     "unitedStates": "United States",

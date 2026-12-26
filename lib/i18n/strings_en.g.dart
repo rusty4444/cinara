@@ -112,6 +112,15 @@ class Translations$networks$en {
 	/// en: 'Networks'
 	String get title => 'Networks';
 
+	/// en: 'All networks'
+	String get allNetworks => 'All networks';
+
+	/// en: 'Originals'
+	String get originals => 'Originals';
+
+	/// en: 'See all'
+	String get seeAll => 'See all';
+
 	/// en: 'Streaming'
 	String get streaming => 'Streaming';
 
@@ -8694,6 +8703,9 @@ extension on Translations {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
 			'networks.title' => 'Networks',
+			'networks.allNetworks' => 'All networks',
+			'networks.originals' => 'Originals',
+			'networks.seeAll' => 'See all',
 			'networks.streaming' => 'Streaming',
 			'networks.australia' => 'Australia',
 			'networks.unitedStates' => 'United States',
@@ -9202,11 +9214,11 @@ extension on Translations {
 			'settings.exitFullscreenOnPlayerClose' => 'Exit fullscreen on player close',
 			'settings.exitFullscreenOnPlayerCloseDescription' => 'Automatically exit fullscreen when closing the video player',
 			'settings.autoHidePerformanceOverlay' => 'Auto-Hide Performance Overlay',
+			_ => null,
+		} ?? switch (path) {
 			'settings.autoHidePerformanceOverlayDescription' => 'Fade the performance overlay with the playback controls',
 			'settings.showNavBarLabels' => 'Show Navigation Bar Labels',
 			'settings.showNavBarLabelsDescription' => 'Display text labels under navigation bar icons',
-			_ => null,
-		} ?? switch (path) {
 			'settings.startupSection' => 'Startup Section',
 			'settings.showExploreTab' => 'Show Explore Tab',
 			'settings.showExploreTabDescription' => 'Display the Explore tab with content from Plex Discover and connected trackers',
@@ -9716,11 +9728,11 @@ extension on Translations {
 			'messages.logsUploadFailed' => 'Failed to upload logs',
 			'messages.logId' => 'Log ID',
 			'messages.burnedSubtitlesUseMenu' => 'Subtitles are burned into this stream. Change them from the subtitle menu.',
+			_ => null,
+		} ?? switch (path) {
 			'messages.noVideoUrl' => 'No video URL available',
 			'messages.playbackNoMediaSources' => 'The server returned no playable media sources',
 			'messages.playbackDataNotPrepared' => 'Playback was started before its data was ready',
-			_ => null,
-		} ?? switch (path) {
 			'messages.streamSelectionUnavailable' => 'Stream selection is not available for this source',
 			'messages.streamSelectionFailed' => 'Could not apply the selected streams',
 			'messages.trackSelectionNotRemembered' => 'This track choice applies to the current playback only.',
@@ -10230,11 +10242,11 @@ extension on Translations {
 			'explore.sourceMaterial.novel' => 'Novel',
 			'explore.sourceMaterial.visualNovel' => 'Visual novel',
 			'explore.sourceMaterial.game' => 'Game',
+			_ => null,
+		} ?? switch (path) {
 			'explore.sourceMaterial.webComic' => 'Web comic',
 			'explore.sourceMaterial.musicRelease' => 'Music',
 			'explore.sourceMaterial.otherMedia' => 'Other',
-			_ => null,
-		} ?? switch (path) {
 			'explore.creditRole.actor' => 'Actor',
 			'explore.creditRole.director' => 'Director',
 			'explore.creditRole.writer' => 'Writer',
@@ -10744,11 +10756,11 @@ extension on Translations {
 			'shaders.qualityHQ' => 'High Quality',
 			'shaders.mode' => 'Mode',
 			'shaders.importShader' => 'Import Shader',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.customShaderDescription' => 'Custom GLSL shader',
 			'shaders.shaderImported' => 'Shader imported',
 			'shaders.shaderImportFailed' => 'Failed to import shader',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.deleteShader' => 'Delete Shader',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Delete "${name}"?',
 			'plezy3.episodeCode' => ({required Object season, required Object episode}) => 'S${season} E${episode}',
