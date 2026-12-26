@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../i18n/strings.g.dart';
 import '../media/ids.dart';
 import '../media/library_network.dart';
+import '../media/media_item.dart';
 import '../media/media_server_client.dart';
 import '../mixins/refreshable.dart';
 import '../mixins/tab_visibility_aware.dart';
@@ -28,44 +29,74 @@ import 'network_detail_screen.dart';
 typedef _Source = ({MediaServerClient client, String library, Object session});
 
 /// Owned by MainScreen, not shared between profiles or server sessions.
-class NetworkSessionCache {
+class NetworkSessionCache extends ChangeNotifier {
+  NetworkSessionCache({this.lookup = networkBrandFor});
+  final NetworkBrand? Function(String) lookup;
+  final shows = <String, List<MediaItem>>{};
+  List<_Source>? _sessions;
   final _rows = <_Source, List<LibraryNetwork>>{};
   List<NetworkSection>? _sections;
 
   void _retain(List<_Source> sources) {
+    if (!listEquals(sources, _sessions)) {
+      shows.clear();
+      _sessions = sources;
+    }
     // Keep unaffected libraries on screen while another server reconnects.
     // A changed session must never inherit another profile's rows.
     final oldSize = _rows.length;
     _rows.removeWhere((source, _) => !sources.contains(source));
     if (_rows.length != oldSize) {
-      _sections = _rows.isEmpty ? null : groupNetworks(_rows.values.expand((rows) => rows));
+      _sections = _rows.isEmpty ? null : groupNetworks(_rows.values.expand((rows) => rows), lookup: lookup);
+      notifyListeners();
     }
+  }
+
+  void _publish(List<NetworkSection> sections) {
+    _sections = sections;
+    notifyListeners();
   }
 }
 
-class NetworksScreen extends StatefulWidget {
-  const NetworksScreen({super.key, required this.cache, this.loadNetworks});
+abstract class NetworkListScreen extends StatefulWidget {
+  const NetworkListScreen({super.key, required this.cache, this.loadNetworks, this.fromHome = false});
+  final bool fromHome;
   final NetworkSessionCache cache;
   final Future<List<LibraryNetwork>> Function()? loadNetworks;
-  @override
-  State<NetworksScreen> createState() => _NetworksScreenState();
 }
 
-class _NetworksScreenState extends State<NetworksScreen>
+abstract class NetworkListState<T extends NetworkListScreen> extends State<T>
     with FocusableTab, Refreshable, FullRefreshable, TabVisibilityAware {
-  final _nodes = <String, FocusNode>{};
   final _retry = FocusNode(debugLabel: 'networks_retry');
-  final _scroll = ScrollController();
   List<_Source>? _sources;
   List<NetworkSection>? _sections;
   bool _failed = false;
   bool _loading = false;
   bool _wantsFocus = false;
-  String? _last;
+  bool get hasContentFocus;
+  bool focusContent(List<NetworkSection> sections);
+  Widget buildNetworks(BuildContext context, List<NetworkSection> sections);
+  List<Widget>? get actions => null;
+  void sourcesChanged() {}
+  void sectionsLoaded() {}
+
+  void _readHome() {
+    setState(() => _sections = widget.cache._sections);
+    if (_wantsFocus) _restoreFocus();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (widget.fromHome) {
+      if (_sources != null) return;
+      _sources = [];
+      widget.cache.addListener(_readHome);
+      _wantsFocus = true;
+      _sections = widget.cache._sections;
+      _restoreFocus();
+      return;
+    }
     final sources = <_Source>[];
     if (widget.loadNetworks == null) {
       final servers = context.watch<MultiServerProvider>();
@@ -77,10 +108,11 @@ class _NetworksScreenState extends State<NetworksScreen>
     }
     if (listEquals(_sources, sources)) return;
     _sources = sources;
+    sourcesChanged();
     final cache = widget.cache;
     cache._retain(sources);
     _sections = cache._sections;
-    _wantsFocus = MainScreenFocusScope.of(context, listen: false) == null || _nodes.values.any((n) => n.hasFocus);
+    _wantsFocus = MainScreenFocusScope.of(context, listen: false) == null || hasContentFocus;
     if (_sections != null && _wantsFocus) _restoreFocus();
     unawaited(_load(sources));
   }
@@ -112,9 +144,13 @@ class _NetworksScreenState extends State<NetworksScreen>
         setState(() => _failed = true);
         return;
       }
-      final sections = groupNetworks(rows ?? results.nonNulls.expand((batch) => batch));
+      final sections = groupNetworks(rows ?? results.nonNulls.expand((batch) => batch), lookup: cache.lookup);
       count = sections.fold(0, (n, s) => n + s.networks.length);
-      setState(() => cache._sections = _sections = sections);
+      cache._publish(sections);
+      setState(() {
+        _sections = sections;
+        sectionsLoaded();
+      });
     } catch (error, stack) {
       if (!mounted || sources != _sources) return;
       appLogger.w('Networks: could not load libraries', error: error, stackTrace: stack);
@@ -130,7 +166,7 @@ class _NetworksScreenState extends State<NetworksScreen>
 
   @override
   void refresh() {
-    if (!_loading) {
+    if (!_loading && !widget.fromHome) {
       setState(() => _failed = false);
       unawaited(_load(_sources!));
     }
@@ -148,32 +184,97 @@ class _NetworksScreenState extends State<NetworksScreen>
     _restoreFocus();
   }
 
-  FocusNode _node(MergedNetwork network) =>
-      _nodes.putIfAbsent(network.name, () => FocusNode(debugLabel: 'network:${network.name}'));
-
   void _restoreFocus() {
     // MainScreen can hand focus to this tab from a post-frame callback.
     WidgetsBinding.instance.ensureVisualUpdate();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_wantsFocus || ModalRoute.isCurrentOf(context) == false) return;
-      final previous = _nodes[_last];
       if (_failed) {
         _retry.requestFocus();
-      } else if (previous?.context != null) {
-        previous!.requestFocus();
-      } else if (_sections?.isNotEmpty ?? false) {
-        if (_scroll.hasClients) _scroll.jumpTo(0);
-        _node(_sections!.first.networks.first).requestFocus();
-      } else {
+      } else if (_sections == null || !focusContent(_sections!)) {
         return;
       }
       _wantsFocus = false;
     });
   }
 
-  void _sidebar() {
+  void sidebar() {
     _wantsFocus = false;
     MainScreenFocusScope.focusSidebarOf(context);
+  }
+
+  @override
+  void dispose() {
+    if (widget.fromHome) widget.cache.removeListener(_readHome);
+    _retry.dispose();
+    super.dispose();
+  }
+
+  Widget _body(BuildContext context) {
+    final sections = _sections;
+    if (_failed) {
+      return ErrorStateWidget(
+        message: t.networks.error,
+        icon: Symbols.error_outline_rounded,
+        actionFocusNode: _retry,
+        onActionNavigateLeft: sidebar,
+        onActionBack: sidebar,
+        onRetry: () {
+          _wantsFocus = true;
+          refresh();
+        },
+      );
+    }
+    if (sections == null) return const Center(child: CinaraLoadingLogo(size: 140));
+    if (sections.isEmpty) return emptyNetworks();
+    return buildNetworks(context, sections);
+  }
+
+  Widget emptyNetworks() =>
+      EmptyStateWidget(icon: Symbols.cell_tower_rounded, message: t.networks.empty, subtitle: t.networks.hint);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(t.networks.title),
+      actions: actions,
+      automaticallyImplyLeading: widget.fromHome && !PlatformDetector.isTV(),
+      centerTitle: false,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+    ),
+    body: SafeArea(top: false, child: _body(context)),
+  );
+}
+
+class NetworksScreen extends NetworkListScreen {
+  const NetworksScreen({super.key, required super.cache, super.loadNetworks, super.fromHome});
+  @override
+  State<NetworksScreen> createState() => _NetworksScreenState();
+}
+
+class _NetworksScreenState extends NetworkListState<NetworksScreen> {
+  final _nodes = <String, FocusNode>{};
+  final _scroll = ScrollController();
+  String? _last;
+
+  FocusNode _node(MergedNetwork network) =>
+      _nodes.putIfAbsent(network.name, () => FocusNode(debugLabel: 'network:${network.name}'));
+
+  @override
+  bool get hasContentFocus => _nodes.values.any((n) => n.hasFocus);
+
+  @override
+  bool focusContent(List<NetworkSection> sections) {
+    if (sections.isEmpty) return false;
+    final previous = _nodes[_last];
+    if (previous?.context != null) {
+      previous!.requestFocus();
+    } else {
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      _node(sections.first.networks.first).requestFocus();
+    }
+    return true;
   }
 
   Future<void> _open(MergedNetwork network) async {
@@ -187,7 +288,6 @@ class _NetworksScreenState extends State<NetworksScreen>
     for (final node in _nodes.values) {
       node.dispose();
     }
-    _retry.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -214,11 +314,11 @@ class _NetworksScreenState extends State<NetworksScreen>
       network: network,
       focusNode: _node(network),
       onOpen: () => _open(network),
-      onBack: _sidebar,
+      onBack: widget.fromHome ? () => Navigator.of(context).pop() : sidebar,
       onFocusChange: (focused) {
         if (focused) _last = network.name;
       },
-      onNavigateLeft: column == 0 ? _sidebar : () => move(list, index - 1),
+      onNavigateLeft: column == 0 ? sidebar : () => move(list, index - 1),
       onNavigateRight: () {
         if (column + 1 < columns && index + 1 < list.length) move(list, index + 1);
       },
@@ -240,25 +340,8 @@ class _NetworksScreenState extends State<NetworksScreen>
     );
   }
 
-  Widget _body(BuildContext context) {
-    final sections = _sections;
-    if (_failed) {
-      return ErrorStateWidget(
-        message: t.networks.error,
-        icon: Symbols.error_outline_rounded,
-        actionFocusNode: _retry,
-        onActionNavigateLeft: _sidebar,
-        onActionBack: _sidebar,
-        onRetry: () {
-          _wantsFocus = true;
-          refresh();
-        },
-      );
-    }
-    if (sections == null) return const Center(child: CinaraLoadingLogo(size: 140));
-    if (sections.isEmpty) {
-      return EmptyStateWidget(icon: Symbols.cell_tower_rounded, message: t.networks.empty, subtitle: t.networks.hint);
-    }
+  @override
+  Widget buildNetworks(BuildContext context, List<NetworkSection> sections) {
     final tv = PlatformDetector.isTV();
     final heading = Theme.of(
       context,
@@ -298,16 +381,4 @@ class _NetworksScreenState extends State<NetworksScreen>
       },
     );
   }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(t.networks.title),
-      automaticallyImplyLeading: false,
-      centerTitle: false,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
-    ),
-    body: SafeArea(top: false, child: _body(context)),
-  );
 }
