@@ -546,6 +546,21 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     return genres;
   }
 
+  @override
+  Future<List<LibraryNetwork>> fetchLibraryNetworks(String libraryId) async {
+    final rows = await _fetchItemsArray('/Studios', {
+      'UserId': connection.userId,
+      'ParentId': libraryId,
+      'Recursive': 'true',
+      'IncludeItemTypes': 'Series',
+    });
+    return [
+      for (final row in rows)
+        if (row case {'Id': String id, 'Name': String name} when id.isNotEmpty && name.trim().isNotEmpty)
+          LibraryNetwork(serverId: serverId, libraryId: libraryId, key: id, title: name.trim()),
+    ];
+  }
+
   Future<Map<String, dynamic>?> _safeFetchFilterPayload(String libraryId) async {
     if (!dialect.supportsAggregateItemFilters) {
       // Emby 4.9.5 returns 404 for `/Items/Filters`; its three facet routes below are verified 200.

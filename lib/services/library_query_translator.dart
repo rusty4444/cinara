@@ -243,6 +243,8 @@ class JellyfinLibraryQueryTranslator implements LibraryQueryTranslator {
           // form, so it is dropped rather than approximated.
           if (values.first != '1' || negated) break;
           wireFilters.add('IsFavorite');
+        case 'network':
+          params['StudioIds'] = values.join(',');
         case MediaFilterField.genre:
           params['Genres'] = values.join('|');
         case MediaFilterField.contentRating:

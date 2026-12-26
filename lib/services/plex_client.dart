@@ -13,6 +13,7 @@ import '../media/download_resolution.dart';
 import '../media/episode_collection.dart';
 import '../media/library_filter_result.dart';
 import '../media/library_genre.dart';
+import '../media/library_network.dart';
 import '../media/library_first_character.dart';
 import '../media/library_query.dart';
 import '../media/live_tv_support.dart';
@@ -4377,6 +4378,18 @@ class PlexClient
       genres.add(LibraryGenre(title: title, filterValue: value, artPath: artPath, accentRgb: accentRgb));
     }
     return genres;
+  }
+
+  @override
+  Future<List<LibraryNetwork>> fetchLibraryNetworks(String libraryId) async {
+    final response = await _getWithFailover('/library/sections/$libraryId/network');
+    final rows = _getMediaContainer(response)?['Directory'];
+    if (rows is! List) return const [];
+    return [
+      for (final row in rows)
+        if (row case {'key': String key, 'title': String title} when key.isNotEmpty && title.trim().isNotEmpty)
+          LibraryNetwork(serverId: serverId, libraryId: libraryId, key: key, title: title.trim()),
+    ];
   }
 
   static ({String? artPath, int? accentRgb}) _splitCategoryThumb(Object? thumb) {
