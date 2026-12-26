@@ -27,7 +27,7 @@ List<LibraryNetwork> networkRows(Iterable<String> names) => [
     LibraryNetwork(serverId: ServerId('server'), libraryId: '7', key: '$i', title: name),
 ];
 
-List<MediaItem> sampleShows() => [
+List<MediaItem> sampleShows({bool mixed = false}) => [
   for (final (i, name) in [
     'After Midnight',
     'Black Ice',
@@ -54,7 +54,13 @@ List<MediaItem> sampleShows() => [
     'West End',
     'Wild Country',
   ].indexed)
-    MediaItem.plex(id: '$i', kind: MediaKind.show, serverId: 'server', title: name, year: 2020 + i % 6),
+    MediaItem.plex(
+      id: '$i',
+      kind: mixed && i % 4 == 1 ? MediaKind.movie : MediaKind.show,
+      serverId: 'server',
+      title: name,
+      year: 2020 + i % 6,
+    ),
 ];
 
 Widget networkApp(Widget page, {List<MediaServerClient> clients = const []}) {

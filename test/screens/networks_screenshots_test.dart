@@ -177,9 +177,9 @@ void main() {
       cache: NetworkSessionCache(),
       loadNetworks: () async => rows,
       loadRow: (network) async {
-        final shows = sampleShows();
+        final shows = sampleShows(mixed: network.brand?.movieStudios.isNotEmpty ?? false);
         final start = ((network.brand?.rank ?? 1) - 1) * 8 % shows.length;
-        return [...shows.skip(start), ...shows.take(start)].take(20).toList();
+        return [...shows.skip(start), ...shows.take(start)];
       },
     );
     await show(home());
