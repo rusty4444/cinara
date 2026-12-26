@@ -82,8 +82,12 @@ abstract class NetworkListState<T extends NetworkListScreen> extends State<T>
   }
 
   void _readHome() {
-    setState(() => _sections = widget.cache._sections);
-    if (_wantsFocus) _restoreFocus();
+    // A session change can arrive while the underlying tab is building.
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      setState(() => _sections = widget.cache._sections);
+      retryPendingFocus();
+    });
   }
 
   @override
@@ -155,7 +159,10 @@ abstract class NetworkListState<T extends NetworkListScreen> extends State<T>
     } catch (error, stack) {
       if (!mounted || sources != _sources) return;
       appLogger.w('Networks: could not load libraries', error: error, stackTrace: stack);
-      setState(() => _failed = _sections == null);
+      setState(() {
+        _failed = _sections == null;
+        if (!_failed) sectionsLoaded();
+      });
     } finally {
       appLogger.i('Networks: $count networks from ${sources.length} libraries in ${timer.elapsedMilliseconds} ms');
       if (mounted && sources == _sources) {
@@ -238,7 +245,7 @@ abstract class NetworkListState<T extends NetworkListScreen> extends State<T>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(t.networks.title),
-      actions: actions,
+      actions: _sections == null ? null : actions,
       automaticallyImplyLeading: widget.fromHome && !PlatformDetector.isTV(),
       centerTitle: false,
       scrolledUnderElevation: 0,

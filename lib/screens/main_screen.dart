@@ -76,6 +76,7 @@ import 'discover_screen.dart';
 import 'explore_screen.dart';
 import '../networks/network_libraries.dart';
 import 'networks_screen.dart';
+import 'networks_home_screen.dart';
 import 'watchlist_screen.dart';
 import 'libraries/library_quick_picker_sheet.dart';
 import 'libraries/libraries_screen.dart';
@@ -1142,6 +1143,7 @@ class _MainScreenState extends State<MainScreen>
 
   @override
   void dispose() {
+    _networkCache.dispose();
     if (_watchTogether?.navigatorOpener == _navigateToWatchTogetherMedia) _watchTogether?.navigatorOpener = null;
     WidgetsBinding.instance.removeObserver(this);
     _profileRouteObserver?.unsubscribe(this);
@@ -1397,7 +1399,7 @@ class _MainScreenState extends State<MainScreen>
     return switch (tab) {
       NavigationTabId.discover => DiscoverScreen(key: _screenKeys[tab]),
       NavigationTabId.explore => ExploreScreen(key: _screenKeys[tab]),
-      NavigationTabId.networks => NetworksScreen(key: _screenKeys[tab], cache: _networkCache),
+      NavigationTabId.networks => NetworksHomeScreen(key: _screenKeys[tab], cache: _networkCache),
       NavigationTabId.watchlist => WatchlistScreen(key: _screenKeys[tab]),
       NavigationTabId.libraries => LibrariesScreen(
         key: _screenKeys[tab],
