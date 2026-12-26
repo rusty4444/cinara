@@ -44,11 +44,11 @@ void main() {
     expect(sections.last.networks.single.name, 'Other');
   });
 
-  test('unranked brands with a logo come before name-only ones', () {
+  test('unranked brands sort A to Z regardless of logo availability', () {
     final sections = groupNetworks([
       for (final (i, title) in ['Aaa', 'Bbb', 'Ccc'].indexed)
         LibraryNetwork(serverId: ServerId('s'), libraryId: 'l', key: '$i', title: title),
-    ], lookup: (s) => NetworkBrand(names: [s], group: NetworkGroup.kids, logoPath: s == 'aaa' ? null : 'assets/x.png'));
-    expect(sections.single.networks.map((n) => n.name), ['Bbb', 'Ccc', 'Aaa']);
+    ], lookup: (s) => NetworkBrand(names: [s], group: NetworkGroup.kids, logoPath: s == 'aaa' ? null : '/x.png'));
+    expect(sections.single.networks.map((n) => n.name), ['Aaa', 'Bbb', 'Ccc']);
   });
 }

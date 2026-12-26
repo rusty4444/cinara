@@ -138,8 +138,11 @@ void main() {
       await press(tester, LogicalKeyboardKey.arrowDown);
     }
     final label = FocusManager.instance.primaryFocus?.debugLabel;
-    // Six columns at 1920 wide (tiles cap at 340), so ten rows down is index 60.
-    expect(label, 'network:Station 060');
+    // Seven columns at 1920 wide, with 16 px gaps and outer padding.
+    expect(label, 'network:Station 070');
+    final tileSize = tester.getSize(find.byType(NetworkTile).first);
+    expect(tileSize.width, lessThanOrEqualTo(300));
+    expect(tileSize.aspectRatio, closeTo(16 / 9, .001));
     final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
     final offset = position.pixels;
     expect(offset, greaterThan(0));
@@ -148,6 +151,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(FocusManager.instance.primaryFocus?.debugLabel, label);
     expect(position.pixels, closeTo(offset, 1));
+  });
+
+  testWidgets('moving up from a long section reveals its heading with the first row', (tester) async {
+    size(tester);
+    final many = networkRows(['Netflix', for (var i = 0; i < 100; i++) 'Station $i']);
+    await tester.pumpWidget(networkApp(NetworksScreen(cache: NetworkSessionCache(), loadNetworks: () async => many)));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 9; i++) {
+      await press(tester, LogicalKeyboardKey.arrowDown);
+    }
+    for (var i = 0; i < 8; i++) {
+      await press(tester, LogicalKeyboardKey.arrowUp);
+    }
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'network:Station 0');
+    final viewport = tester.getRect(find.byType(CustomScrollView));
+    final heading = tester.getRect(find.text('More networks'));
+    final tile = tester.getRect(find.widgetWithText(NetworkTile, 'Station 0'));
+    expect(heading.top, greaterThanOrEqualTo(viewport.top));
+    expect(heading.bottom, lessThan(tile.top));
+    expect(tile.bottom, lessThanOrEqualTo(viewport.bottom));
   });
 
   testWidgets('second open paints cached sections while the refresh is pending', (tester) async {

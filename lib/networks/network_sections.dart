@@ -41,9 +41,6 @@ List<NetworkSection> groupNetworks(
       if (y == null) return -1;
       return x.compareTo(y);
     }
-    // Logos before name-only tiles, so each section opens as a wall of marks.
-    final aLogo = a.brand?.logoPath != null;
-    if (aLogo != (b.brand?.logoPath != null)) return aLogo ? -1 : 1;
     return normaliseNetworkName(a.name).compareTo(normaliseNetworkName(b.name));
   }
 
