@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
+import 'package:plezy/providers/catalog_sources_provider.dart';
 import 'package:plezy/providers/theme_provider.dart';
 import 'package:plezy/screens/settings/appearance_settings_screen.dart';
 import 'package:plezy/screens/settings/theme_settings_screen.dart';
@@ -13,12 +14,44 @@ import 'package:provider/provider.dart';
 
 import '../../test_helpers/prefs.dart';
 
+class _Sources extends CatalogSourcesProvider {
+  @override
+  bool get hasAnySource => true;
+}
+
 void main() {
   setUp(() async {
     resetSharedPreferencesForTest();
     SettingsService.resetForTesting();
     await SettingsService.getInstance();
     LocaleSettings.setLocaleSync(AppLocale.en);
+  });
+
+  testWidgets('Networks switch follows Watchlist and updates the preference', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1500, 5000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final supporter = SupporterService.forTesting(availability: SupporterAvailability.hidden);
+    addTearDown(supporter.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CatalogSourcesProvider>(create: (_) => _Sources()),
+          ChangeNotifierProvider(create: (_) => ThemeProvider(supporter: supporter)),
+        ],
+        child: MaterialApp(theme: monoTheme(MonoPalette.dark), home: const AppearanceSettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final watchlist = find.text(t.settings.showWatchlistInSidebar);
+    final networks = find.text(t.settings.showNetworksInSidebar);
+    expect(tester.getTopLeft(networks).dy, greaterThan(tester.getTopLeft(watchlist).dy));
+    expect(find.text(t.settings.showNetworksInSidebarDescription), findsOneWidget);
+    expect(SettingsService.instance.read(SettingsService.showNetworksInSidebar), isTrue);
+    await tester.tap(networks);
+    await tester.pumpAndSettle();
+    expect(SettingsService.instance.read(SettingsService.showNetworksInSidebar), isFalse);
   });
 
   testWidgets('appearance screen renders every reorganized group', (tester) async {

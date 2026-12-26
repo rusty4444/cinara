@@ -1,4 +1,22 @@
 {
+  "networks": {
+    "title": "Networks",
+    "streaming": "Streaming",
+    "australia": "Australia",
+    "unitedStates": "United States",
+    "unitedKingdom": "United Kingdom",
+    "kids": "Kids",
+    "japan": "Japan",
+    "international": "International",
+    "more": "More networks",
+    "empty": "No networks found",
+    "hint": "Networks appear once your TV libraries have shows.",
+    "error": "Could not load networks.",
+    "showCount": {
+      "one": "${n} show",
+      "other": "${n} shows"
+    }
+  },
   "app": {
     "title": "Cinara"
   },
@@ -526,6 +544,8 @@
     "showExploreTabDescription": "Display the Explore tab with content from Plex Discover and connected trackers",
     "showWatchlistInSidebar": "Show Watchlist in Sidebar",
     "showWatchlistInSidebarDescription": "Add a sidebar shortcut to your Plex Discover or tracker watchlist",
+    "showNetworksInSidebar": "Show Networks in Sidebar",
+    "showNetworksInSidebarDescription": "Add a sidebar section that groups your TV shows by network",
     "showWatchlistBadge": "Mark Watchlist Titles",
     "showWatchlistBadgeDescription": "Show a bright bookmark next to the year of movies and shows on your watchlist",
     "watchlistAddAnimation": "Animate Watchlist Adds",

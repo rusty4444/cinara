@@ -262,6 +262,12 @@ class AppearanceSettingsScreen extends StatelessWidget {
                 title: t.settings.showWatchlistInSidebar,
                 subtitle: t.settings.showWatchlistInSidebarDescription,
               ),
+            SettingSwitchTile(
+              pref: SettingsService.showNetworksInSidebar,
+              icon: Symbols.cell_tower_rounded,
+              title: t.settings.showNetworksInSidebar,
+              subtitle: t.settings.showNetworksInSidebarDescription,
+            ),
             if (hasExplore)
               SettingSwitchTile(
                 pref: SettingsService.showWatchlistBadge,

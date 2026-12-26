@@ -40,6 +40,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	Translations $copyWith({TranslationMetadata<AppLocale, Translations>? meta}) => Translations(meta: meta ?? this.$meta);
 
 	// Translations
+	late final Translations$networks$en networks = Translations$networks$en.internal(_root);
 	late final Translations$app$en app = Translations$app$en.internal(_root);
 	late final Translations$appIcon$en appIcon = Translations$appIcon$en.internal(_root);
 	late final Translations$auth$en auth = Translations$auth$en.internal(_root);
@@ -98,6 +99,57 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$addServer$en addServer = Translations$addServer$en.internal(_root);
 	late final Translations$deepLinks$en deepLinks = Translations$deepLinks$en.internal(_root);
 	late final Translations$watchlist$en watchlist = Translations$watchlist$en.internal(_root);
+}
+
+// Path: networks
+class Translations$networks$en {
+	Translations$networks$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Networks'
+	String get title => 'Networks';
+
+	/// en: 'Streaming'
+	String get streaming => 'Streaming';
+
+	/// en: 'Australia'
+	String get australia => 'Australia';
+
+	/// en: 'United States'
+	String get unitedStates => 'United States';
+
+	/// en: 'United Kingdom'
+	String get unitedKingdom => 'United Kingdom';
+
+	/// en: 'Kids'
+	String get kids => 'Kids';
+
+	/// en: 'Japan'
+	String get japan => 'Japan';
+
+	/// en: 'International'
+	String get international => 'International';
+
+	/// en: 'More networks'
+	String get more => 'More networks';
+
+	/// en: 'No networks found'
+	String get empty => 'No networks found';
+
+	/// en: 'Networks appear once your TV libraries have shows.'
+	String get hint => 'Networks appear once your TV libraries have shows.';
+
+	/// en: 'Could not load networks.'
+	String get error => 'Could not load networks.';
+
+	/// en: '(one) {${n} show} (other) {${n} shows}'
+	String showCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} show',
+		other: '${n} shows',
+	);
 }
 
 // Path: app
@@ -1528,6 +1580,12 @@ class Translations$settings$en {
 
 	/// en: 'Add a sidebar shortcut to your Plex Discover or tracker watchlist'
 	String get showWatchlistInSidebarDescription => 'Add a sidebar shortcut to your Plex Discover or tracker watchlist';
+
+	/// en: 'Show Networks in Sidebar'
+	String get showNetworksInSidebar => 'Show Networks in Sidebar';
+
+	/// en: 'Add a sidebar section that groups your TV shows by network'
+	String get showNetworksInSidebarDescription => 'Add a sidebar section that groups your TV shows by network';
 
 	/// en: 'Mark Watchlist Titles'
 	String get showWatchlistBadge => 'Mark Watchlist Titles';
@@ -8635,6 +8693,19 @@ class Translations$services$libraryFilter$en {
 extension on Translations {
 	dynamic _flatMapFunction(String path) {
 		return switch (path) {
+			'networks.title' => 'Networks',
+			'networks.streaming' => 'Streaming',
+			'networks.australia' => 'Australia',
+			'networks.unitedStates' => 'United States',
+			'networks.unitedKingdom' => 'United Kingdom',
+			'networks.kids' => 'Kids',
+			'networks.japan' => 'Japan',
+			'networks.international' => 'International',
+			'networks.more' => 'More networks',
+			'networks.empty' => 'No networks found',
+			'networks.hint' => 'Networks appear once your TV libraries have shows.',
+			'networks.error' => 'Could not load networks.',
+			'networks.showCount' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} show', other: '${n} shows', ), 
 			'app.title' => 'Cinara',
 			'appIcon.title' => 'App icon',
 			'appIcon.defaultIcon' => 'Default',
@@ -9134,11 +9205,15 @@ extension on Translations {
 			'settings.autoHidePerformanceOverlayDescription' => 'Fade the performance overlay with the playback controls',
 			'settings.showNavBarLabels' => 'Show Navigation Bar Labels',
 			'settings.showNavBarLabelsDescription' => 'Display text labels under navigation bar icons',
+			_ => null,
+		} ?? switch (path) {
 			'settings.startupSection' => 'Startup Section',
 			'settings.showExploreTab' => 'Show Explore Tab',
 			'settings.showExploreTabDescription' => 'Display the Explore tab with content from Plex Discover and connected trackers',
 			'settings.showWatchlistInSidebar' => 'Show Watchlist in Sidebar',
 			'settings.showWatchlistInSidebarDescription' => 'Add a sidebar shortcut to your Plex Discover or tracker watchlist',
+			'settings.showNetworksInSidebar' => 'Show Networks in Sidebar',
+			'settings.showNetworksInSidebarDescription' => 'Add a sidebar section that groups your TV shows by network',
 			'settings.showWatchlistBadge' => 'Mark Watchlist Titles',
 			'settings.showWatchlistBadgeDescription' => 'Show a bright bookmark next to the year of movies and shows on your watchlist',
 			'settings.watchlistAddAnimation' => 'Animate Watchlist Adds',
@@ -9147,8 +9222,6 @@ extension on Translations {
 			'settings.showLibrariesInlineDescription' => 'List each library in the sidebar instead of under a Libraries heading',
 			'settings.liveTvDefaultFavorites' => 'Default to Favorite Channels',
 			'settings.liveTvDefaultFavoritesDescription' => 'Show only favorite channels when opening Live TV',
-			_ => null,
-		} ?? switch (path) {
 			'settings.liveTvColourCodeGuide' => 'Colour-code the guide',
 			'settings.liveTvColourCodeGuideDescription' => 'Tint programmes by category: movies, sport, news and kids',
 			'settings.cinemaExtras' => 'Cinema extras',
@@ -9646,6 +9719,8 @@ extension on Translations {
 			'messages.noVideoUrl' => 'No video URL available',
 			'messages.playbackNoMediaSources' => 'The server returned no playable media sources',
 			'messages.playbackDataNotPrepared' => 'Playback was started before its data was ready',
+			_ => null,
+		} ?? switch (path) {
 			'messages.streamSelectionUnavailable' => 'Stream selection is not available for this source',
 			'messages.streamSelectionFailed' => 'Could not apply the selected streams',
 			'messages.trackSelectionNotRemembered' => 'This track choice applies to the current playback only.',
@@ -9661,8 +9736,6 @@ extension on Translations {
 			'subtitlingStyling.borderColor' => 'Border Color',
 			'subtitlingStyling.backgroundOpacity' => 'Background Opacity',
 			'subtitlingStyling.backgroundColor' => 'Background Color',
-			_ => null,
-		} ?? switch (path) {
 			'subtitlingStyling.position' => 'Position',
 			'subtitlingStyling.assOverride' => 'ASS Override',
 			'subtitlingStyling.overrideScale' => 'Scale',
@@ -10160,6 +10233,8 @@ extension on Translations {
 			'explore.sourceMaterial.webComic' => 'Web comic',
 			'explore.sourceMaterial.musicRelease' => 'Music',
 			'explore.sourceMaterial.otherMedia' => 'Other',
+			_ => null,
+		} ?? switch (path) {
 			'explore.creditRole.actor' => 'Actor',
 			'explore.creditRole.director' => 'Director',
 			'explore.creditRole.writer' => 'Writer',
@@ -10175,8 +10250,6 @@ extension on Translations {
 			'explore.relation.parentStory' => 'Parent story',
 			'explore.relation.adaptation' => 'Adaptation',
 			'explore.relation.other' => 'Related',
-			_ => null,
-		} ?? switch (path) {
 			'explore.broadcast' => ({required Object day, required Object time}) => 'Airs ${day} at ${time}',
 			'explore.broadcastWithZone' => ({required Object day, required Object time, required Object timezone}) => 'Airs ${day} at ${time} ${timezone}',
 			'explore.detail.originalTitle' => 'Original title',
@@ -10674,6 +10747,8 @@ extension on Translations {
 			'shaders.customShaderDescription' => 'Custom GLSL shader',
 			'shaders.shaderImported' => 'Shader imported',
 			'shaders.shaderImportFailed' => 'Failed to import shader',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.deleteShader' => 'Delete Shader',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Delete "${name}"?',
 			'plezy3.episodeCode' => ({required Object season, required Object episode}) => 'S${season} E${episode}',
@@ -10689,8 +10764,6 @@ extension on Translations {
 			'companionRemote.connectedTo' => ({required Object name}) => 'Connected to ${name}',
 			'companionRemote.unknownDevice' => 'Unknown Device',
 			'companionRemote.session.startingServer' => 'Starting remote server...',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.hostAddress' => 'Host Address',
 			'companionRemote.session.connected' => 'Connected',
 			'companionRemote.session.serverRunning' => 'Remote server active',
