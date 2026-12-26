@@ -24,6 +24,9 @@ class NetworkLogo extends StatelessWidget {
   @visibleForTesting
   static ImageProvider Function(NetworkBrand brand)? debugLogoProviderOverride;
 
+  static ImageProvider providerFor(NetworkBrand brand) =>
+      debugLogoProviderOverride?.call(brand) ?? AssetImage(brand.logoPath!);
+
   @override
   Widget build(BuildContext context) {
     final brand = network.brand;
@@ -53,9 +56,8 @@ class NetworkLogo extends StatelessWidget {
           ),
         );
         if (brand == null || path == null) return fallback;
-        final provider = debugLogoProviderOverride?.call(brand) ?? AssetImage(path);
         return Image(
-          image: provider,
+          image: providerFor(brand),
           fit: BoxFit.contain,
           alignment: alignment,
           errorBuilder: (_, _, _) => fallback,

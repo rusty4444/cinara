@@ -79,6 +79,9 @@ abstract class NetworkListState<T extends NetworkListScreen> extends State<T>
   List<Widget>? get actions => null;
   void sourcesChanged() {}
   void sectionsLoaded() {}
+  void retryPendingFocus() {
+    if (_wantsFocus) _restoreFocus();
+  }
 
   void _readHome() {
     // A session change can arrive while the underlying tab is building.

@@ -8,7 +8,7 @@ import 'package:plezy/media/library_network.dart';
 import 'package:plezy/media/media_item.dart';
 import 'package:plezy/mixins/refreshable.dart';
 import 'package:plezy/navigation/main_screen_scope.dart';
-import 'package:plezy/networks/bundled_network_brands.dart';
+import 'package:plezy/networks/network_brand_data.dart';
 import 'package:plezy/networks/network_sections.dart';
 import 'package:plezy/screens/network_detail_screen.dart';
 import 'package:plezy/screens/networks_home_screen.dart';
