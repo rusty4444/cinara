@@ -7,6 +7,7 @@ import '../utils/grid_size_calculator.dart';
 import '../utils/layout_constants.dart';
 import '../utils/platform_detector.dart';
 import 'media_card.dart';
+import 'settings_builder.dart';
 
 /// Shared grid metric helpers for media item grids — spacing, cell height,
 /// and max cross-axis extent. [MediaGridGeometry.resolve] is the single place
@@ -84,7 +85,7 @@ class MediaGridDelegate {
     final base = _resolveShape(shape, useWideAspectRatio) == CardShape.square
         ? GridLayoutConstants.squareGridSpacing
         : GridLayoutConstants.crossAxisSpacing;
-    return math.max(base, SettingsService.instance.read(SettingsService.gridSpacing).gridGap);
+    return math.max(base, context.settingsRead(SettingsService.gridSpacing).gridGap);
   }
 
   /// Height of a grid cell [itemWidth] wide. A full-bleed cell is the artwork

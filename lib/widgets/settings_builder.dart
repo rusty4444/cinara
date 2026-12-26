@@ -8,7 +8,10 @@ import '../services/settings_service.dart';
 /// need to rebuild on change. For reactive reads in build methods, prefer
 /// [SettingValueBuilder] / [SettingsBuilder] so only the dependent subtree rebuilds.
 extension SettingsContextRead on BuildContext {
-  T settingsRead<T>(Pref<T> pref) => SettingsService.instance.read(pref);
+  T settingsRead<T>(Pref<T> pref) {
+    final service = SettingsService.instanceOrNull;
+    return service == null ? pref.resolvedDefault : service.read(pref);
+  }
 }
 
 /// Rebuild [builder] when any of [prefs] changes. Use when a widget's output
@@ -42,6 +45,7 @@ class _SettingsBuilderState extends State<SettingsBuilder> {
 
   @override
   Widget build(BuildContext context) {
+    if (SettingsService.instanceOrNull == null) return widget.builder(context);
     return ListenableBuilder(listenable: _merged, builder: (context, _) => widget.builder(context));
   }
 }

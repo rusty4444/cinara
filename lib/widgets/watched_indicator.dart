@@ -8,6 +8,7 @@ import '../services/settings_service.dart';
 import '../theme/mono_tokens.dart';
 import 'app_icon.dart';
 import 'media_progress_bar.dart';
+import 'settings_builder.dart';
 import 'unwatched_count_badge.dart';
 
 /// Size preset for [WatchedIndicator]: [standard] for grid/poster cards,
@@ -76,8 +77,8 @@ class WatchedIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool showCount = showUnwatchedCount ?? SettingsService.instance.read(SettingsService.showUnwatchedCount);
-    final bool showWatched = SettingsService.instance.read(SettingsService.showWatchedIndicators);
+    final bool showCount = showUnwatchedCount ?? context.settingsRead(SettingsService.showUnwatchedCount);
+    final bool showWatched = context.settingsRead(SettingsService.showWatchedIndicators);
     final hasActiveProgress = item.hasActiveProgress;
     final unwatched = item.unwatchedCount;
     final barRadius = BorderRadius.only(

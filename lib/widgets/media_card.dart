@@ -1153,7 +1153,7 @@ Widget _buildPosterImage(
   } else if (item is MediaItem) {
     final EpisodePosterMode episodePosterMode =
         episodePosterModeOverride ?? SettingsService.instance.cardEpisodePosterMode();
-    final hideSpoilers = SettingsService.instance.read(SettingsService.hideSpoilers);
+    final hideSpoilers = context.settingsRead(SettingsService.hideSpoilers);
     final shouldBlur =
         hideSpoilers && item.shouldHideSpoiler && episodePosterMode == EpisodePosterMode.episodeThumbnail;
     // Catalog artwork is absolute provider URLs already sized by variant

@@ -36,6 +36,7 @@ class TabChipStrip extends StatelessWidget {
 /// - BACK key to navigate to sidenav
 class FocusableTabChip extends StatefulWidget {
   final String label;
+  final IconData? icon;
   final bool isSelected;
   final VoidCallback onSelect;
 
@@ -73,6 +74,7 @@ class FocusableTabChip extends StatefulWidget {
   const FocusableTabChip({
     super.key,
     required this.label,
+    this.icon,
     required this.isSelected,
     required this.onSelect,
     this.focusNode,
@@ -187,7 +189,16 @@ class _FocusableTabChipState extends State<FocusableTabChip> with FocusableChipS
                 label,
               ],
             )
-          : label,
+          : widget.icon == null
+          ? label
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(widget.icon, size: 20, color: foregroundColor),
+                const SizedBox(width: 8),
+                label,
+              ],
+            ),
     );
   }
 }

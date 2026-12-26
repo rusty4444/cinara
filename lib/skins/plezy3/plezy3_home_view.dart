@@ -1,5 +1,6 @@
 import '../../widgets/cinara_logo.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../i18n/strings.g.dart';
@@ -108,7 +109,7 @@ class Plezy3HomeViewState extends State<Plezy3HomeView> {
       children.addAll([
         _header(t.discover.continueWatching),
         const SizedBox(height: 18),
-        _row(
+        plezy3HomeRow(
           height: Plezy3Metrics.wideCardHeight + 80,
           itemCount: widget.continueWatching.length,
           gap: 26,
@@ -129,7 +130,7 @@ class Plezy3HomeViewState extends State<Plezy3HomeView> {
 
     if (widget.shortcuts.isNotEmpty) {
       children.addAll([
-        _row(
+        plezy3HomeRow(
           height: Plezy3Metrics.pillHeight + 16,
           itemCount: widget.shortcuts.length,
           gap: 20,
@@ -155,7 +156,7 @@ class Plezy3HomeViewState extends State<Plezy3HomeView> {
       children.addAll([
         _header(hub.title),
         const SizedBox(height: 18),
-        _row(
+        plezy3HomeRow(
           height: Plezy3Metrics.posterHeight + 76,
           itemCount: hub.items.length,
           gap: 24,
@@ -185,7 +186,7 @@ class Plezy3HomeViewState extends State<Plezy3HomeView> {
               child: ListView(
                 controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(Plezy3Metrics.contentInset - 8, 44, 0, 48),
-                cacheExtent: 1200,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(1200),
                 children: children,
               ),
             )
@@ -219,24 +220,24 @@ class Plezy3HomeViewState extends State<Plezy3HomeView> {
   }
 
   Widget _header(String title) => Padding(padding: const EdgeInsets.only(left: 8), child: Plezy3SectionHeader(title));
+}
 
-  Widget _row({
-    required double height,
-    required int itemCount,
-    required double gap,
-    required IndexedWidgetBuilder itemBuilder,
-  }) {
-    return SizedBox(
-      height: height,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        cacheExtent: 900,
-        // Room for the focus ring, which the row's clip would otherwise cut.
-        padding: const EdgeInsets.only(left: 8, right: Plezy3Metrics.contentInset, top: 8),
-        itemCount: itemCount,
-        separatorBuilder: (_, _) => SizedBox(width: gap),
-        itemBuilder: itemBuilder,
-      ),
-    );
-  }
+Widget plezy3HomeRow({
+  required double height,
+  required int itemCount,
+  required double gap,
+  required IndexedWidgetBuilder itemBuilder,
+}) {
+  return SizedBox(
+    height: height,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      scrollCacheExtent: const ScrollCacheExtent.pixels(900),
+      // Room for the focus ring, which the row's clip would otherwise cut.
+      padding: const EdgeInsets.only(left: 8, right: Plezy3Metrics.contentInset, top: 8),
+      itemCount: itemCount,
+      separatorBuilder: (_, _) => SizedBox(width: gap),
+      itemBuilder: itemBuilder,
+    ),
+  );
 }

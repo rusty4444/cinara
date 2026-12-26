@@ -52,6 +52,9 @@ class HubSection extends StatefulWidget {
   final MediaHub hub;
   final HubFocusMemory focusMemory;
   final IconData icon;
+  final Widget? heading;
+  final Widget? moreCard;
+  final VoidCallback? onMore;
   final void Function(MediaItem source)? onRefresh;
   final VoidCallback? onRemoveFromContinueWatching;
   final bool isInContinueWatching;
@@ -104,6 +107,9 @@ class HubSection extends StatefulWidget {
     required this.hub,
     required this.focusMemory,
     required this.icon,
+    this.heading,
+    this.moreCard,
+    this.onMore,
     this.onRefresh,
     this.onRemoveFromContinueWatching,
     this.isInContinueWatching = false,
@@ -457,6 +463,10 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
   }
 
   void _navigateToHubDetail(BuildContext context) {
+    if (widget.onMore case final open?) {
+      open();
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -521,61 +531,64 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
             child: ExcludeFocus(
               child: InkWell(
                 mouseCursor: widget.hub.more ? SystemMouseCursors.click : MouseCursor.defer,
-                onTap: widget.hub.more ? () => _navigateToHubDetail(context) : null,
+                onTap: widget.onMore ?? (widget.hub.more ? () => _navigateToHubDetail(context) : null),
                 borderRadius: BorderRadius.circular(tokens(context).radiusSm),
                 child: Padding(
                   padding: widget.inset
                       ? const EdgeInsets.symmetric(vertical: 2)
                       : const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Row(
-                    mainAxisSize: .min,
-                    children: [
-                      AppIcon(widget.icon, fill: 1, size: isTv ? 28 : null),
-                      SizedBox(width: isTv ? 12 : 8),
-                      Flexible(
-                        child: Text(widget.hub.title, style: titleStyle, overflow: .ellipsis, maxLines: 1),
+                  child:
+                      widget.heading ??
+                      Row(
+                        mainAxisSize: .min,
+                        children: [
+                          AppIcon(widget.icon, fill: 1, size: isTv ? 28 : null),
+                          SizedBox(width: isTv ? 12 : 8),
+                          Flexible(
+                            child: Text(widget.hub.title, style: titleStyle, overflow: .ellipsis, maxLines: 1),
+                          ),
+                          if (widget.totalResults case final totalResults?) ...[
+                            SizedBox(width: isTv ? 12 : 8),
+                            Text(
+                              t.explore.totalResults(n: totalResults),
+                              maxLines: 1,
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+                                fontSize: isTv ? 17 : null,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                          if (widget.showServerName && widget.hub.serverName != null) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              '•',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              widget.hub.serverName!,
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ],
+                          if (widget.hub.more && !isKeyboardMode) ...[
+                            const SizedBox(width: 4),
+                            AppIcon(Symbols.chevron_right_rounded, fill: 1, size: isTv ? 26 : 20),
+                          ],
+                        ],
                       ),
-                      if (widget.totalResults case final totalResults?) ...[
-                        SizedBox(width: isTv ? 12 : 8),
-                        Text(
-                          t.explore.totalResults(n: totalResults),
-                          maxLines: 1,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
-                            fontSize: isTv ? 17 : null,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                      if (widget.showServerName && widget.hub.serverName != null) ...[
-                        const SizedBox(width: 8),
-                        Text(
-                          '•',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          widget.hub.serverName!,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ],
-                      if (widget.hub.more && !isKeyboardMode) ...[
-                        const SizedBox(width: 4),
-                        AppIcon(Symbols.chevron_right_rounded, fill: 1, size: isTv ? 26 : 20),
-                      ],
-                    ],
-                  ),
                 ),
               ),
             ),
           ),
 
-          if (widget.hub.items.isNotEmpty)
+          if (widget.hub.items.isNotEmpty || widget.heading != null)
             Focus(
+              canRequestFocus: widget.hub.items.isNotEmpty,
               focusNode: _hubFocusNode,
               onKeyEvent: _handleKeyEvent,
               child: SettingsBuilder(
@@ -588,13 +601,13 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                 builder: (context) => LayoutBuilder(
                   builder: (context, constraints) {
                     final svc = SettingsService.instanceOrNull;
-                    if (svc == null) return const SizedBox.shrink();
-                    final density = svc.read(SettingsService.libraryDensity);
+                    final density = context.settingsRead(SettingsService.libraryDensity);
                     final EpisodePosterMode episodePosterMode =
                         widget.episodePosterModeOverride ??
-                        svc.cardEpisodePosterMode(
+                        svc?.cardEpisodePosterMode(
                           continueWatching: widget.isInContinueWatching || widget.hub.isContinueWatchingHub,
-                        );
+                        ) ??
+                        SettingsService.episodePosterMode.resolvedDefault;
 
                     final hasEpisodes = widget.hub.items.any((item) => item.usesWideAspectRatio(episodePosterMode));
                     final hasNonEpisodes = widget.hub.items.any((item) => !item.usesWideAspectRatio(episodePosterMode));
@@ -617,7 +630,7 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                     // A hub row is one row of the grid: cells pack with the
                     // same gutter the grid uses, so a row and the "see all"
                     // grid behind it render the same card at equal width.
-                    final gridGap = svc.read(SettingsService.gridSpacing).gridGap;
+                    final gridGap = context.settingsRead(SettingsService.gridSpacing).gridGap;
                     final cardWidth = isTv && widget.cardSizing == HubCardSizing.shelf
                         ? _getTvCardWidth(
                             context,
@@ -653,6 +666,8 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                     final containerHeight = posterHeight + (isTv ? 48 : 33);
                     final focusBorderWidth = FocusTheme.focusBorderWidth;
                     final focusExtra = focusBorderWidth * 2; // border on both sides
+                    final rowHeight = containerHeight + focusExtra + (isTv ? 12 : 4);
+                    if (widget.hub.items.isEmpty) return SizedBox(height: rowHeight);
                     _itemExtent = cardWidth + focusExtra + cardGap;
 
                     // Everything the card closures capture; a change flushes
@@ -671,7 +686,7 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                     );
 
                     return SizedBox(
-                      height: containerHeight + focusExtra + (isTv ? 12 : 4), // extra for scale + border top/bottom
+                      height: rowHeight,
                       child: HorizontalScrollWithArrows(
                         controller: _scrollController,
                         builder: (scrollController) => ListView.builder(
@@ -692,7 +707,9 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                           padding: widget.inset
                               ? EdgeInsets.symmetric(vertical: isTv ? 6 : 2)
                               : EdgeInsets.symmetric(horizontal: isTv ? leadingPadding : 8, vertical: isTv ? 6 : 2),
-                          itemCount: isKeyboardMode ? _totalItemCount : widget.hub.items.length,
+                          itemCount: isKeyboardMode || widget.moreCard != null
+                              ? _totalItemCount
+                              : widget.hub.items.length,
                           itemBuilder: (context, index) {
                             final isItemFocused = hasFocus && index == _focusedIndex;
 
@@ -707,30 +724,47 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                                     _onItemTapped(index);
                                     _navigateToHubDetail(context);
                                   },
-                                  child: SizedBox(
-                                    width: isTv ? 118 : 80,
-                                    height: containerHeight - 10,
-                                    child: Center(
-                                      child: Column(
-                                        mainAxisSize: .min,
-                                        children: [
-                                          AppIcon(
-                                            Symbols.arrow_forward_rounded,
-                                            size: isTv ? 42 : 32,
-                                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            t.common.viewAll,
-                                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                              fontSize: isTv ? 16 : null,
+                                  child: widget.moreCard != null
+                                      ? SizedBox(
+                                          width: cardWidth,
+                                          child: Align(
+                                            alignment: Alignment.topCenter,
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(3),
+                                              child: SizedBox(
+                                                width: posterWidth,
+                                                height: posterHeight,
+                                                child: widget.moreCard,
+                                              ),
                                             ),
                                           ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                                        )
+                                      : SizedBox(
+                                          width: isTv ? 118 : 80,
+                                          height: containerHeight - 10,
+                                          child: Center(
+                                            child: Column(
+                                              mainAxisSize: .min,
+                                              children: [
+                                                AppIcon(
+                                                  Symbols.arrow_forward_rounded,
+                                                  size: isTv ? 42 : 32,
+                                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  t.common.viewAll,
+                                                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.onSurface.withValues(alpha: 0.7),
+                                                    fontSize: isTv ? 16 : null,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
                                 ),
                               );
                             }
