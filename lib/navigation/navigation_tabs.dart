@@ -7,7 +7,7 @@ import '../utils/platform_detector.dart';
 import '../widgets/watchlist_fly_animation.dart';
 
 /// Navigation tab identifiers
-enum NavigationTabId { discover, watchlist, explore, libraries, liveTv, search, downloads, settings }
+enum NavigationTabId { discover, watchlist, explore, libraries, liveTv, networks, search, downloads, settings }
 
 /// Represents a navigation tab with its configuration
 class NavigationTab {
@@ -50,11 +50,13 @@ class NavigationTab {
     bool hasLiveTv = false,
     bool hasExplore = false,
     bool hasWatchlist = false,
+    bool hasNetworks = false,
   }) {
     return allNavigationTabs.where((tab) {
       if (isOffline && tab.onlineOnly) return false;
       if (tab.id == NavigationTabId.liveTv && !hasLiveTv) return false;
       if (tab.id == NavigationTabId.explore && !hasExplore) return false;
+      if (tab.id == NavigationTabId.networks && !hasNetworks) return false;
       if (tab.id == NavigationTabId.watchlist && !hasWatchlist) return false;
       if (tab.id == NavigationTabId.downloads && PlatformDetector.isAppleTV()) return false;
       return true;
@@ -71,6 +73,7 @@ class NavigationTab {
     required bool hasLiveTv,
     bool hasExplore = false,
     bool hasWatchlist = false,
+    bool hasNetworks = false,
     required NavigationTabId? preferredStartup,
   }) {
     final tabs = getVisibleTabs(
@@ -78,6 +81,7 @@ class NavigationTab {
       hasLiveTv: hasLiveTv,
       hasExplore: hasExplore,
       hasWatchlist: hasWatchlist,
+      hasNetworks: hasNetworks,
     );
     if (isOffline && tabs.any((t) => t.id == NavigationTabId.downloads)) {
       return NavigationTabId.downloads;
@@ -104,6 +108,7 @@ const startupSectionTabs = [
 String _getHomeLabel() => t.common.home;
 String _getExploreLabel() => t.navigation.explore;
 String _getWatchlistLabel() => t.explore.rows.watchlist;
+String _getNetworksLabel() => t.networks.title;
 String _getLibrariesLabel() => t.navigation.libraries;
 String _getLiveTvLabel() => t.navigation.liveTv;
 String _getSearchLabel() => t.common.search;
@@ -120,6 +125,12 @@ const allNavigationTabs = [
     getLabel: _getLibrariesLabel,
   ),
   NavigationTab(id: NavigationTabId.liveTv, onlineOnly: true, icon: Symbols.live_tv_rounded, getLabel: _getLiveTvLabel),
+  NavigationTab(
+    id: NavigationTabId.networks,
+    onlineOnly: true,
+    icon: Symbols.cell_tower_rounded,
+    getLabel: _getNetworksLabel,
+  ),
   NavigationTab(
     id: NavigationTabId.watchlist,
     onlineOnly: true,

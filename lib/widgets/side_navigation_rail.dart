@@ -16,6 +16,7 @@ import '../media/media_item.dart';
 import '../media/media_library.dart';
 import '../mixins/mounted_set_state_mixin.dart';
 import '../navigation/navigation_tabs.dart';
+import '../networks/network_libraries.dart';
 import '../providers/catalog_sources_provider.dart';
 import '../providers/hidden_libraries_provider.dart';
 import '../providers/libraries_provider.dart';
@@ -484,6 +485,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   static const _kHome = 'home';
   static const _kExplore = 'explore';
   static const _kWatchlist = 'watchlist';
+  static const _kNetworks = 'networks';
   static const _kNowPlaying = 'nowPlaying';
   static const _kLibraries = 'libraries';
   static const _kSearch = 'search';
@@ -642,6 +644,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
         return _kHome;
       case NavigationTabId.explore:
         return _kExplore;
+      case NavigationTabId.networks:
+        return _kNetworks;
       case NavigationTabId.watchlist:
         return _kWatchlist;
       case NavigationTabId.libraries:
@@ -696,12 +700,14 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     required bool hasNowPlaying,
     required bool hasExplore,
     required bool hasWatchlist,
+    required bool hasNetworks,
   }) {
     return {
       _kHome,
       if (hasNowPlaying) _kNowPlaying,
       if (!_librariesInline) _kLibraries,
       if (hasExplore) _kExplore,
+      if (hasNetworks) _kNetworks,
       if (hasWatchlist) _kWatchlist,
       _kSearch,
       if (_showDownloads) _kDownloads,
@@ -779,6 +785,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     required bool hasNowPlaying,
     required bool hasExplore,
     required bool hasWatchlist,
+    required bool hasNetworks,
     required bool isCollapsed,
   }) {
     return [
@@ -799,6 +806,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           ],
         ],
         if (hasLiveTv) 'liveTv',
+        if (hasNetworks) _kNetworks,
         if (hasWatchlist) _kWatchlist,
         if (hasExplore) _kExplore,
         _kSearch,
@@ -925,12 +933,14 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
         SettingsService.instance.listenable(SettingsService.showExploreTab),
         SettingsService.instance.listenable(SettingsService.librariesSectionExpanded),
         SettingsService.instance.listenable(SettingsService.showWatchlistInSidebar),
+        SettingsService.instanceOrNull?.listenable(SettingsService.showNetworksInSidebar),
         SettingsService.instance.listenable(SettingsService.showLibrariesInline),
       ]),
       builder: (context, _) {
         final hasExplore = hasExploreSource && SettingsService.instance.read(SettingsService.showExploreTab);
         // Independent of the Explore tab toggle: the watchlist works while
         // the tab is hidden (catalog sources stay connected).
+        final hasNetworks = networksVisible(allLibraries, context.read<MultiServerProvider>().onlineServerIds);
         final hasWatchlist = hasExploreSource && SettingsService.instance.read(SettingsService.showWatchlistInSidebar);
         // Server grouping: only when multi-server AND the user-facing toggle is on.
         final groupByServerSetting = SettingsService.instance.read(SettingsService.groupLibrariesByServer);
@@ -957,6 +967,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
             hasNowPlaying: nowPlayingTrack != null,
             hasExplore: hasExplore,
             hasWatchlist: hasWatchlist,
+            hasNetworks: hasNetworks,
           ),
         );
         final focusOrder = _buildFocusOrder(
@@ -967,6 +978,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           hasNowPlaying: nowPlayingTrack != null,
           hasExplore: hasExplore,
           hasWatchlist: hasWatchlist,
+          hasNetworks: hasNetworks,
           isCollapsed: isCollapsed,
         );
         _debugAssertUniqueFocusOrder(focusOrder);
@@ -1084,6 +1096,18 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                                         ),
                                         const SizedBox(height: _itemGap),
                                       ],
+                                      if (hasNetworks) ...[
+                                        _buildNavItem(
+                                          icon: Symbols.cell_tower_rounded,
+                                          selectedIcon: Symbols.cell_tower_rounded,
+                                          label: Translations.of(context).networks.title,
+                                          isSelected: widget.selectedTab == NavigationTabId.networks,
+                                          onTap: () => widget.onDestinationSelected(NavigationTabId.networks),
+                                          focusNode: _focusTracker.get(_kNetworks),
+                                          isCollapsed: isCollapsed,
+                                        ),
+                                        const SizedBox(height: _itemGap),
+                                      ],
                                       if (hasWatchlist) ...[
                                         WatchlistFlyTarget(
                                           child: _buildNavItem(
@@ -1187,9 +1211,14 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       listenable: Listenable.merge([
         SettingsService.instance.listenable(SettingsService.showExploreTab),
         SettingsService.instance.listenable(SettingsService.showWatchlistInSidebar),
+        SettingsService.instanceOrNull?.listenable(SettingsService.showNetworksInSidebar),
       ]),
       builder: (context, _) {
         final hasExplore = hasExploreSource && SettingsService.instance.read(SettingsService.showExploreTab);
+        final hasNetworks = networksVisible(
+          context.read<LibrariesProvider>().libraries,
+          context.read<MultiServerProvider>().onlineServerIds,
+        );
         final hasWatchlist = hasExploreSource && SettingsService.instance.read(SettingsService.showWatchlistInSidebar);
         Plezy3RailDestination tab(String key, IconData icon, String label, NavigationTabId id) => Plezy3RailDestination(
           id: key,
@@ -1235,6 +1264,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
               focusNode: _focusTracker.get(_kLibraries),
             ),
             if (hasLiveTv) tab('liveTv', Symbols.live_tv_rounded, strings.navigation.liveTv, NavigationTabId.liveTv),
+            if (hasNetworks)
+              tab(_kNetworks, Symbols.cell_tower_rounded, strings.networks.title, NavigationTabId.networks),
             if (hasWatchlist)
               tab(_kWatchlist, Symbols.bookmark_rounded, strings.explore.rows.watchlist, NavigationTabId.watchlist),
             if (hasExplore)

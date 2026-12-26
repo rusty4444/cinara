@@ -1,7 +1,52 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plezy/media/media_backend.dart';
+import 'package:plezy/media/media_kind.dart';
+import 'package:plezy/media/media_library.dart';
 import 'package:plezy/navigation/navigation_tabs.dart';
+import 'package:plezy/networks/network_libraries.dart';
+import 'package:plezy/services/settings_service.dart';
+
+import '../test_helpers/prefs.dart';
 
 void main() {
+  test('Networks needs a connected show library and an enabled preference', () async {
+    resetSharedPreferencesForTest();
+    SettingsService.resetForTesting();
+    addTearDown(SettingsService.resetForTesting);
+    const shows = MediaLibrary(
+      id: '1',
+      backend: MediaBackend.plex,
+      title: 'Shows',
+      kind: MediaKind.show,
+      serverId: 's',
+    );
+    const movies = MediaLibrary(
+      id: '2',
+      backend: MediaBackend.plex,
+      title: 'Movies',
+      kind: MediaKind.movie,
+      serverId: 's',
+    );
+    Iterable<NavigationTabId> tabs(List<MediaLibrary> libraries, {bool offline = false}) =>
+        NavigationTab.getVisibleTabs(
+          isOffline: offline,
+          hasLiveTv: true,
+          hasWatchlist: true,
+          hasNetworks: networksVisible(libraries, ['s']),
+        ).map((t) => t.id);
+    expect(tabs([movies]), isNot(contains(NavigationTabId.networks)));
+    expect(networksVisible([shows], []), isFalse);
+    expect(tabs([shows], offline: true), isNot(contains(NavigationTabId.networks)));
+    expect(tabs([shows]).skip(2).take(3), [
+      NavigationTabId.liveTv,
+      NavigationTabId.networks,
+      NavigationTabId.watchlist,
+    ]);
+    expect(startupSectionTabs, isNot(contains(NavigationTabId.networks)));
+    final settings = await SettingsService.getInstance();
+    await settings.write(SettingsService.showNetworksInSidebar, false);
+    expect(tabs([shows]), isNot(contains(NavigationTabId.networks)));
+  });
   group('NavigationTab.resolveDefaultTab', () {
     test('offline prefers Downloads when available', () {
       expect(

@@ -113,6 +113,7 @@ Future<void> _pumpBasicRail(
   bool alwaysExpanded = false,
   double? height,
   CatalogSourcesProvider? catalogSources,
+  MediaServerClient? onlineClient,
   ValueChanged<bool>? onFloatingPanelChanged,
 }) async {
   await SettingsService.getInstance();
@@ -128,6 +129,7 @@ Future<void> _pumpBasicRail(
   addTearDown(hiddenLibrariesProvider.dispose);
 
   final manager = MultiServerManager();
+  if (onlineClient != null) manager.debugRegisterClientForTesting(onlineClient);
   final multiServerProvider = testMultiServerProvider(manager);
   addTearDown(multiServerProvider.dispose);
 
@@ -451,6 +453,28 @@ void main() {
 
     client.libraries.complete([movies]);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('Networks follows connected show libraries and the live switch', (tester) async {
+    const shows = MediaLibrary(
+      id: '7',
+      backend: MediaBackend.plex,
+      title: 'Shows',
+      kind: MediaKind.show,
+      serverId: 'server-a',
+    );
+    final row = find.widgetWithText(NavigationRailItem, 'Networks');
+    await _pumpBasicRail(tester, alwaysExpanded: true, libraries: [shows]);
+    expect(row, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await _pumpBasicRail(tester, alwaysExpanded: true, libraries: [shows], onlineClient: _GatedLibrariesClient());
+    expect(row, findsOneWidget);
+    await SettingsService.instance.write(SettingsService.showNetworksInSidebar, false);
+    await tester.pumpAndSettle();
+    expect(row, findsNothing);
+    await SettingsService.instance.write(SettingsService.showNetworksInSidebar, true);
+    await tester.pumpAndSettle();
+    expect(row, findsOneWidget);
   });
 
   testWidgets('Explore item follows the showExploreTab appearance setting', (tester) async {

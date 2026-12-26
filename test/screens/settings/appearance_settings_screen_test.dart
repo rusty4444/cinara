@@ -40,7 +40,10 @@ void main() {
           ChangeNotifierProvider<CatalogSourcesProvider>(create: (_) => _Sources()),
           ChangeNotifierProvider(create: (_) => ThemeProvider(supporter: supporter)),
         ],
-        child: MaterialApp(theme: monoTheme(MonoPalette.dark), home: const AppearanceSettingsScreen()),
+        child: MaterialApp(
+          theme: monoTheme(MonoPalette.dark).copyWith(platform: TargetPlatform.macOS),
+          home: const AppearanceSettingsScreen(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

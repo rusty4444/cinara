@@ -74,6 +74,8 @@ import '../focus/dpad_navigator.dart';
 import '../focus/key_event_utils.dart';
 import 'discover_screen.dart';
 import 'explore_screen.dart';
+import '../networks/network_libraries.dart';
+import 'networks_screen.dart';
 import 'watchlist_screen.dart';
 import 'libraries/library_quick_picker_sheet.dart';
 import 'libraries/libraries_screen.dart';
@@ -476,6 +478,10 @@ class _MainScreenState extends State<MainScreen>
   bool _lastHasLiveTv = false;
   bool _lastHasExplore = false;
   bool _lastHasWatchlist = false;
+  bool _lastHasNetworks = false;
+  LibrariesProvider? _networkLibraries;
+  ValueListenable<bool>? _showNetworksListenable;
+  final _networkCache = NetworkSessionCache();
 
   /// Whether a reconnection attempt is in progress
   bool _isReconnecting = false;
@@ -632,6 +638,11 @@ class _MainScreenState extends State<MainScreen>
     _showExploreTabListenable?.addListener(_handleCatalogSourcesChanged);
     _showWatchlistListenable = SettingsService.instanceOrNull?.listenable(SettingsService.showWatchlistInSidebar);
     _showWatchlistListenable?.addListener(_handleCatalogSourcesChanged);
+    _networkLibraries = context.read<LibrariesProvider?>();
+    _lastHasNetworks = _networksAvailable;
+    _networkLibraries?.addListener(_handleNetworksChanged);
+    _showNetworksListenable = SettingsService.instanceOrNull?.listenable(SettingsService.showNetworksInSidebar);
+    _showNetworksListenable?.addListener(_handleNetworksChanged);
     _browseScreensaverListenable = SettingsService.instanceOrNull?.listenable(SettingsService.browseScreensaver);
     _browseScreensaverListenable?.addListener(_syncScreensaverEligibility);
     _screensaverTimeoutListenable = SettingsService.instanceOrNull?.listenable(SettingsService.screensaverTimeout);
@@ -1143,6 +1154,8 @@ class _MainScreenState extends State<MainScreen>
     _catalogSourcesProvider?.removeListener(_handleCatalogSourcesChanged);
     _showExploreTabListenable?.removeListener(_handleCatalogSourcesChanged);
     _showWatchlistListenable?.removeListener(_handleCatalogSourcesChanged);
+    _networkLibraries?.removeListener(_handleNetworksChanged);
+    _showNetworksListenable?.removeListener(_handleNetworksChanged);
     _browseScreensaverListenable?.removeListener(_syncScreensaverEligibility);
     _screensaverTimeoutListenable?.removeListener(_syncScreensaverEligibility);
     _screensaverContentListenable?.removeListener(_onScreensaverContentChanged);
@@ -1384,6 +1397,7 @@ class _MainScreenState extends State<MainScreen>
     return switch (tab) {
       NavigationTabId.discover => DiscoverScreen(key: _screenKeys[tab]),
       NavigationTabId.explore => ExploreScreen(key: _screenKeys[tab]),
+      NavigationTabId.networks => NetworksScreen(key: _screenKeys[tab], cache: _networkCache),
       NavigationTabId.watchlist => WatchlistScreen(key: _screenKeys[tab]),
       NavigationTabId.libraries => LibrariesScreen(
         key: _screenKeys[tab],
@@ -1410,6 +1424,7 @@ class _MainScreenState extends State<MainScreen>
     hasLiveTv: _hasLiveTv,
     hasExplore: _lastHasExplore,
     hasWatchlist: _lastHasWatchlist,
+    hasNetworks: _lastHasNetworks,
     preferredStartup: SettingsService.instanceOrNull?.read(SettingsService.startupSection),
   );
 
@@ -1472,7 +1487,20 @@ class _MainScreenState extends State<MainScreen>
     }
   }
 
+  bool get _networksAvailable => networksVisible(
+    _networkLibraries?.libraries ?? const [],
+    context.read<MultiServerProvider?>()?.onlineServerIds ?? const [],
+  );
+
+  void _handleNetworksChanged() {
+    final available = _networksAvailable;
+    if (available == _lastHasNetworks) return;
+    _lastHasNetworks = available;
+    _handleTabAvailabilityChanged();
+  }
+
   void _handleLiveTvChanged() {
+    _handleNetworksChanged();
     final hasLiveTv = _multiServerProvider?.hasLiveTv ?? false;
     if (hasLiveTv == _lastHasLiveTv) return;
     _lastHasLiveTv = hasLiveTv;
@@ -2193,6 +2221,7 @@ class _MainScreenState extends State<MainScreen>
       hasLiveTv: _hasLiveTv,
       hasExplore: _lastHasExplore,
       hasWatchlist: _lastHasWatchlist,
+      hasNetworks: _lastHasNetworks,
     );
   }
 
