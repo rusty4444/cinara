@@ -96,7 +96,7 @@ void main() {
     await open(info: _sourceInfo);
     await player.selectSubtitleTrack(player.state.tracks.subtitle[1]);
     await player.selectSubtitleTrack(SubtitleTrack.off);
-    expect(calls, ['selectTrack subtitle 1', 'subtitleEnable  1', 'subtitleEnable  0']);
+    expect(calls, ['subtitleEnable  1', 'selectTrack text 1', 'subtitleEnable  0']);
     expect(player.state.track.subtitle?.id, 'no');
   });
 

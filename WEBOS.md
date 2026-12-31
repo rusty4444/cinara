@@ -3,8 +3,8 @@
 Status: **in development.** The player, build flag and plugin wiring are done. LG's
 [flutter-webos](https://github.com/lg-flutter-webos/flutter-webos) SDK is now Flutter 3.47.9 (Dart 3.13.7), which
 meets Cinara's Flutter 3.47 and Dart 3.12 minimums. The `webos26` build uses NDK 11.4.0. A release build installs
-and starts on a retail LG 55NANO80ASA (webOS 11.2.0, sold as webOS 26). Sign-in, remote control and playback have not
-been checked there yet.
+and starts on a retail LG 55NANO80ASA (webOS 11.2.0, sold as webOS 26). Text size, posters, audio
+switching and subtitles inside a file were checked there.
 
 ## What the port does
 
@@ -13,9 +13,13 @@ been checked there yet.
 - **Playback:** `lib/mpv/player/platform/player_webos.dart` (`PlayerWebos`) maps Cinara's player contract onto LG's
   `video_player_webos`, which plays through the TV's own media pipeline on a hardware video plane under a transparent
   Flutter surface (`transparent: true` in `webos/meta/appinfo.json`). It is modelled on the Samsung player.
-- **Limits of LG's plugin today:** no HTTP headers (so the server token goes in the URL query: `X-Plex-Token` for Plex,
-  `api_key` for Jellyfin and Emby), no audio or subtitle track list (the server's default audio track plays, and
-  subtitles need a server burn-in or transcode), and no app volume (the TV's volume is used).
+- **Tracks:** `packages/video_player_webos` is LG's plugin (commit 1ed3e58) with track and subtitle calls added. The
+  track list comes from the TV and leaves out audio it cannot decode. Text subtitles inside the file are drawn by the
+  TV, which offers five sizes. Separate subtitle files are drawn by Cinara in the user's subtitle style.
+- **Audio formats:** a 55NANO80ASA drops DTS and TrueHD tracks and plays FLAC, so the server converts only the first two
+  (`TvAudioSupport`).
+- **Limits:** LG's plugin sends no HTTP headers, so the server token goes in the URL query (`X-Plex-Token` for Plex,
+  `api_key` for Jellyfin and Emby). There is no app volume, so theme songs play at the TV's volume.
 - **Scale:** LG's engine reports a pixel ratio of 1, so `FormFactorScale` lays the UI out 960 wide and scales it up, as
   Samsung's engine does. LG's video plugin ignores that scale, so `WebosUnscaledPlane` undoes it around the video.
 - **Back button:** needs `disableBackHistoryAPI` in `webos/meta/appinfo.json`; without it webOS keeps the key.

@@ -74,6 +74,7 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
     TizenSubtitleStyle.fromSettings(SettingsService.instanceOrNull),
   );
   Duration subtitleDelay = Duration.zero;
+  bool _nativeSubtitleSizeSet = false;
 
   static vp.VideoPlayerController _defaultControllerFactory(Uri uri, {vp.VideoFormat? formatHint}) =>
       vp.VideoPlayerController.networkUrl(uri, formatHint: formatHint);
@@ -509,6 +510,16 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
     }
   }
 
+  /// The TV draws subtitles inside the file itself and offers five sizes. Its
+  /// own default is left alone until the user changes Cinara's size setting.
+  Future<void> _applyNativeSubtitleSize() async {
+    final percent = TizenSubtitleStyle.fontSizeToPercent(subtitleStyle.value.fontSize);
+    if (percent == 100 && !_nativeSubtitleSizeSet) return;
+    _nativeSubtitleSizeSet = true;
+    final size = percent < 75 ? 0 : (percent < 95 ? 1 : (percent <= 120 ? 2 : (percent <= 160 ? 3 : 4)));
+    await _callPlatform('subtitleFontSize', number: size);
+  }
+
   Future<bool> _callPlatform(String action, {String text = '', int number = 0}) async {
     final c = controller.value;
     if (c == null || !c.value.isInitialized) return false;
@@ -650,8 +661,12 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
     final index = track.isExternal ? null : int.tryParse(track.id);
     cues.value = const [];
     if (index != null) {
-      if (!await _callPlatform('selectTrack', text: 'subtitle', number: index)) return;
-      await _callPlatform('subtitleEnable', number: 1);
+      // Measured on webOS 26: the type is "text" ("subtitle" is accepted and
+      // ignored), and a choice made while subtitles are hidden after having
+      // been shown is lost, so show them first.
+      if (!await _callPlatform('subtitleEnable', number: 1)) return;
+      await _callPlatform('selectTrack', text: 'text', number: index);
+      await _applyNativeSubtitleSize();
     } else {
       await _callPlatform('subtitleEnable');
     }
@@ -809,6 +824,8 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
       bold: bold,
       italic: italic,
     );
+    final selected = _state.track.subtitle;
+    if (selected != null && !selected.isExternal && int.tryParse(selected.id) != null) await _applyNativeSubtitleSize();
   }
 
   @override
