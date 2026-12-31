@@ -426,7 +426,14 @@ jobs:
           mkdir -p dmg-staging
           cp -R build/macos/Build/Products/Release/Cinara.app dmg-staging/
           ln -s /Applications dmg-staging/Applications
-          hdiutil create -format ULMO -srcfolder dmg-staging -volname "Cinara" cinara-macos.dmg
+          # hdiutil fails now and then on hosted runners with "Resource busy".
+          for attempt in 1 2 3 4 5; do
+            if hdiutil create -ov -format ULMO -srcfolder dmg-staging -volname "Cinara" cinara-macos.dmg; then
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          exit 1
 
       - name: Attest macOS DMG
         uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4
