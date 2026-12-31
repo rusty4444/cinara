@@ -46,7 +46,10 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
   final _scroll = ScrollController();
   final _hubs = <String, GlobalKey<HubSectionState>>{};
   final _modernNodes = <String, FocusNode>{};
-  final _memory = HubFocusMemory();
+  final _memory = HubFocusMemory(shareColumn: false);
+  // Holds each row's scroll offset while the lazy list disposes it, so coming
+  // back does not slide the row from its start. Lives as long as [_memory].
+  final _rowOffsets = PageStorageBucket();
   final _queue = Queue<MergedNetwork>();
   final _requested = <String>{};
   final _failed = <String>{};
@@ -308,7 +311,7 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
         if (items != null && items.isEmpty) return const SizedBox.shrink();
         final more = _rows[name]?.more ?? false;
         if (_modern) return _modernRow(network, items ?? const [], more);
-        return HubSection(
+        final row = HubSection(
           key: _hubs.putIfAbsent(name, GlobalKey<HubSectionState>.new),
           hub: MediaHub(id: 'network:$name', title: name, type: 'show', items: items ?? const [], more: more),
           heading: _NetworkHeading(network),
@@ -322,6 +325,7 @@ class _NetworksHomeScreenState extends NetworkListState<NetworksHomeScreen> {
           onNavigateToSidebar: sidebar,
           onBack: sidebar,
         );
+        return PageStorage(key: PageStorageKey('network:$name'), bucket: _rowOffsets, child: row);
       },
     );
     if (empty) return Stack(children: [list, emptyNetworks()]);
