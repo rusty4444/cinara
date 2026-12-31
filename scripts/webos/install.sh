@@ -8,7 +8,7 @@ set -euo pipefail
 
 IPK="$1"
 TV="${CINARA_WEBOS_SSH:-$HOME/.ssh/lgtv_ssh.sh}"
-APP=net.samrusselltech.cinara
+APP="${CINARA_WEBOS_APP:-net.samrusselltech.cinara}"
 REMOTE="/media/developer/temp/$(basename "$IPK")"
 
 # luna-send-pub prints nothing without a terminal, hence -tt.

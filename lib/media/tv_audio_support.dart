@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../utils/tizen_build.dart';
+import '../utils/webos_build.dart';
 import 'media_source_info.dart';
 
 /// Audio a TV's own player cannot decode, and how playback works around it.
@@ -11,6 +12,8 @@ import 'media_source_info.dart';
 /// DTS decoder (and cannot pass DTS out over ARC/eARC either), no TrueHD
 /// decoder, and no FLAC in video containers (Samsung's TV media
 /// specifications list AC3, DD+, AAC, MP3, LPCM, Opus, Vorbis, WMA and AC-4).
+/// An LG TV (55NANO80A, webOS 26) was measured to drop DTS and TrueHD tracks
+/// from the file altogether but to play FLAC.
 /// Played directly, such a track is silent or the file fails to start.
 ///
 /// The official Plex app's answer is the one used here: when the track that
@@ -25,7 +28,10 @@ class TvAudioSupport {
   static bool? debugLimitedOverride;
 
   /// Whether this build's player has the codec limits above.
-  static bool get isLimited => debugLimitedOverride ?? kTizenBuild;
+  static bool get isLimited => debugLimitedOverride ?? kLinuxTvBuild;
+
+  @visibleForTesting
+  static bool flacPlays = kWebosBuild;
 
   /// Whether the player can decode [codec] (a server-reported codec name).
   /// An unknown or missing codec counts as decodable: only a known-bad codec
@@ -42,7 +48,7 @@ class TvAudioSupport {
       name.startsWith('dca') || // dca, dca-ma (Plex, FFmpeg)
       name == 'truehd' ||
       name == 'mlp' ||
-      name == 'flac' ||
+      (name == 'flac' && !flacPlays) ||
       name == 'alac';
 
   /// Audio codecs to list in a MediaBrowser HLS transcoding profile on this

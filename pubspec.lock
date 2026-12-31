@@ -1566,11 +1566,9 @@ packages:
   video_player_webos:
     dependency: "direct main"
     description:
-      path: "packages/video_player"
-      ref: "1ed3e58318b3c821ac7b99282c5393bdb63b7bf5"
-      resolved-ref: "1ed3e58318b3c821ac7b99282c5393bdb63b7bf5"
-      url: "https://github.com/lg-flutter-webos/plugins"
-    source: git
+      path: "packages/video_player_webos"
+      relative: true
+    source: path
     version: "1.0.1"
   vm_service:
     dependency: transitive

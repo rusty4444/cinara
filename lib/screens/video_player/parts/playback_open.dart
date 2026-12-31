@@ -695,7 +695,7 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
   /// [Player.setSubtitleStyle] is a no-op on mpv backends, which style via
   /// `sub-*` properties — so the style settings reads are skipped there.
   Future<void> _applyNativeSubtitleStyle(Player player, SettingsService settingsService) async {
-    if (player.playerType != 'exoplayer' && player.playerType != 'tizen') return;
+    if (!const {'exoplayer', 'tizen', 'webos'}.contains(player.playerType)) return;
     await player.setSubtitleStyle(
       fontSize: settingsService.read(SettingsService.subtitleFontSize).toDouble(),
       textColor: settingsService.read(SettingsService.subtitleTextColor),

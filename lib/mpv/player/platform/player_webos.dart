@@ -1,17 +1,26 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show HttpClient, HttpException;
 
 import 'package:flutter/foundation.dart';
 import 'package:video_player/video_player.dart' as vp;
+import 'package:video_player_webos/video_player_webos.dart' show VideoPlayerWebOs;
 
 import '../../../media/playback_rate.dart';
 import '../../../models/audio_channel_limit.dart';
 import '../../../utils/app_logger.dart';
+import '../../../services/settings_service.dart';
 import '../../models.dart';
+import '../../subtitle_cues.dart';
+import '../../tizen_subtitle_style.dart';
 import '../audio_rendering_mode.dart';
 import '../player.dart';
 import '../player_state.dart';
 import '../player_stream_controllers.dart';
 import '../player_streams.dart';
+
+/// Calls a track or subtitle function of LG's media library.
+typedef WebosPlatformControl = Future<bool> Function(int playerId, String action, {String text, int number});
 
 typedef WebosVideoControllerFactory = vp.VideoPlayerController Function(Uri uri, {vp.VideoFormat? formatHint});
 
@@ -26,16 +35,45 @@ typedef WebosVideoControllerFactory = vp.VideoPlayerController Function(Uri uri,
 /// * `video_player_webos` does not send HTTP headers, so the server auth
 ///   headers are moved into the query string (Plex `X-Plex-Token`, Jellyfin
 ///   and Emby `api_key`). The query is never logged.
-/// * The standard controller exposes no track list: one audio track (the
-///   server's default) and no embedded subtitles. Track choice is left to the
-///   server (transcode) until LG's plugin exposes tracks.
+/// * Tracks come from the pipeline's `sourceInfo` event, which the vendored
+///   plugin forwards. It lists only what the TV can decode: a DTS or TrueHD
+///   track is missing from it (see `TvAudioSupport`).
+/// * Subtitles inside the file are drawn by the TV. Separate subtitle files
+///   are downloaded and drawn by Cinara in the user's subtitle style.
 /// * `setVolume` is unsupported on webOS (system volume only), so it is a
 ///   no-op here rather than a thrown error.
 class PlayerWebos with PlayerStreamControllersMixin implements Player {
-  PlayerWebos({this.audioOnly = false, @visibleForTesting WebosVideoControllerFactory? controllerFactory})
-    : _controllerFactory = controllerFactory ?? _defaultControllerFactory {
+  PlayerWebos({
+    this.audioOnly = false,
+    @visibleForTesting WebosVideoControllerFactory? controllerFactory,
+    @visibleForTesting Stream<(int, String)>? platformEvents,
+    @visibleForTesting WebosPlatformControl? control,
+    @visibleForTesting Future<String> Function(Uri uri)? fetchText,
+  }) : _controllerFactory = controllerFactory ?? _defaultControllerFactory,
+       _control = control ?? VideoPlayerWebOs.control,
+       _fetchText = fetchText ?? _download {
     _streams = createStreams();
+    _platformSubscription = (platformEvents ?? VideoPlayerWebOs.platformEvents).listen(_onPlatformEvent);
   }
+
+  final WebosPlatformControl _control;
+  final Future<String> Function(Uri uri) _fetchText;
+  late final StreamSubscription<(int, String)> _platformSubscription;
+
+  /// The latest `sourceInfo` per native player, since it can arrive before
+  /// `initialize()` returns.
+  final Map<int, Map<String, dynamic>> _sourceInfo = {};
+  Completer<void>? _sourceInfoArrived;
+  List<SubtitleTrack> _sidecars = const [];
+  int _subtitleRequest = 0;
+
+  /// Cues of the selected separate subtitle file; empty when none is shown.
+  final ValueNotifier<List<SubtitleCue>> cues = ValueNotifier(const []);
+
+  late final ValueNotifier<TizenSubtitleStyle> subtitleStyle = ValueNotifier(
+    TizenSubtitleStyle.fromSettings(SettingsService.instanceOrNull),
+  );
+  Duration subtitleDelay = Duration.zero;
 
   static vp.VideoPlayerController _defaultControllerFactory(Uri uri, {vp.VideoFormat? formatHint}) =>
       vp.VideoPlayerController.networkUrl(uri, formatHint: formatHint);
@@ -58,11 +96,6 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
 
   /// Extra zoom on top of [boxFitMode].
   final ValueNotifier<double> videoZoom = ValueNotifier(1.0);
-
-  /// Whether text captions should be drawn. The player keeps decoding the
-  /// selected text track; "off" just hides it. Hidden until a subtitle track
-  /// is selected.
-  final ValueNotifier<bool> captionsVisible = ValueNotifier(false);
 
   int _sourceId = 0;
   int _openGeneration = 0;
@@ -170,13 +203,12 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
     _add(sourceStartedController, PlayerSourceStarted(sourceId));
     if (media.start != null) _add(playheadJumpController, media.start);
 
-    if (externalSubtitles != null && externalSubtitles.isNotEmpty) {
-      _log(
-        PlayerLogLevel.info,
-        'External subtitle sidecars are not supported on webOS; ignoring '
-        '${externalSubtitles.length}',
-      );
-    }
+    _subtitleRequest++;
+    cues.value = const [];
+    _sidecars = [
+      for (final s in externalSubtitles ?? const <SubtitleTrack>[])
+        if (_isTextFile(s)) s,
+    ];
 
     final uri = media.uri;
     appLogger.i(
@@ -365,14 +397,127 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
     _add(playingController, false);
   }
 
+  /// LG draws nothing from a bitmap subtitle file, and Cinara only parses text.
+  static bool _isTextFile(SubtitleTrack track) {
+    if (track.uri == null) return false;
+    final codec = track.codec?.toLowerCase() ?? '';
+    return !const ['pgs', 'hdmv', 'dvd', 'vob', 'dvb', 'sup'].any(codec.contains);
+  }
+
+  // The plugin's events and controls are keyed by this id.
+  // ignore: invalid_use_of_visible_for_testing_member
+  static int _playerId(vp.VideoPlayerController c) => c.playerId;
+
+  void _onPlatformEvent((int, String) event) {
+    if (_disposed) return;
+    final (id, json) = event;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(json);
+    } on FormatException {
+      return;
+    }
+    if (decoded is! Map<String, dynamic>) return;
+    final info = decoded['sourceInfo'];
+    if (info is! Map<String, dynamic>) return;
+    // LG sends an empty placeholder before the real list.
+    final program = _program(info);
+    if (program == null || (_list(program['videoTrackInfo']).isEmpty && _list(program['audioTrackInfo']).isEmpty)) {
+      return;
+    }
+    final c = controller.value;
+    if (c == null) return;
+    _sourceInfo[id] = program;
+    if (_playerId(c) != id) return;
+    final waiting = _sourceInfoArrived;
+    if (waiting != null && !waiting.isCompleted) {
+      waiting.complete();
+    } else if (c.value.isInitialized && _state.tracks.audio.isEmpty && _state.tracks.subtitle.isEmpty) {
+      _publishTracks(program);
+    }
+  }
+
+  static Map<String, dynamic>? _program(Map<String, dynamic> info) {
+    final programs = _list(info['programInfo']);
+    return programs.isEmpty ? null : programs.first;
+  }
+
+  /// LG sends `""` instead of an empty list.
+  static List<Map<String, dynamic>> _list(Object? value) =>
+      value is List ? value.whereType<Map<String, dynamic>>().toList() : const [];
+
   Future<void> _refreshTracks(vp.VideoPlayerController c) async {
-    // The standard controller has no track API: report the server's default
-    // audio track as the only one, and captions off.
-    const tracks = Tracks(audio: [AudioTrack(id: '0')]);
-    final selection = TrackSelection(audio: tracks.audio.first, subtitle: SubtitleTrack.off);
+    final id = _playerId(c);
+    if (!_sourceInfo.containsKey(id)) {
+      final arrived = _sourceInfoArrived = Completer<void>();
+      await arrived.future.timeout(const Duration(seconds: 1), onTimeout: () {});
+      if (identical(_sourceInfoArrived, arrived)) _sourceInfoArrived = null;
+    }
+    if (_disposed || !identical(controller.value, c)) return;
+    _publishTracks(_sourceInfo[id]);
+    _sourceInfo.removeWhere((key, _) => key != id);
+  }
+
+  void _publishTracks(Map<String, dynamic>? program) {
+    final audio = _list(program?['audioTrackInfo']);
+    final text = _list(program?['subtitleTrackInfo']);
+    final tracks = Tracks(
+      audio: [
+        for (final (i, t) in audio.indexed)
+          AudioTrack(
+            id: '$i',
+            language: _language(t['language']),
+            codec: _string(t['codec']),
+            channels: _positive(t['channels']),
+          ),
+      ],
+      subtitle: [
+        for (final (i, t) in text.indexed)
+          SubtitleTrack(id: '${t['trackNum'] ?? i}', language: _language(t['language'])),
+        ..._sidecars,
+      ],
+    );
+    appLogger.i(
+      'WebosPlayer: tracks audio=${tracks.audio.map((t) => '${t.id}:${t.language}:${t.codec}').toList()} '
+      'text=${tracks.subtitle.map((t) => t.isExternal ? 'file:${t.language}' : '${t.id}:${t.language}').toList()}',
+    );
+    // LG starts on the first audio track and draws no subtitles until told.
+    final selection = TrackSelection(audio: tracks.audio.firstOrNull, subtitle: SubtitleTrack.off);
     _update(_state.copyWith(tracks: tracks, track: selection));
     _add(tracksController, tracks);
     _add(trackController, selection);
+  }
+
+  static String? _string(Object? value) => value is String && value.trim().isNotEmpty ? value.trim() : null;
+
+  static String? _language(Object? value) {
+    final language = _string(value);
+    return language == 'und' ? null : language;
+  }
+
+  static int? _positive(Object? value) => value is num && value > 0 ? value.toInt() : null;
+
+  static Future<String> _download(Uri uri) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final response = await (await client.getUrl(uri)).close();
+      if (response.statusCode != 200) throw HttpException('status ${response.statusCode}');
+      final bytes = await response.expand((b) => b).toList();
+      return utf8.decode(bytes, allowMalformed: true);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<bool> _callPlatform(String action, {String text = '', int number = 0}) async {
+    final c = controller.value;
+    if (c == null || !c.value.isInitialized) return false;
+    try {
+      return await _control(_playerId(c), action, text: text, number: number);
+    } catch (e) {
+      _log(PlayerLogLevel.warn, '$action failed: $e');
+      return false;
+    }
   }
 
   /// Scheme, host and path only: never the query, which carries tokens.
@@ -490,14 +635,41 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
   Future<void> setNext(Media? media) async {}
 
   @override
-  Future<void> selectAudioTrack(AudioTrack track) async {}
+  Future<void> selectAudioTrack(AudioTrack track) async {
+    final index = int.tryParse(track.id);
+    if (index == null || _state.track.audio?.id == track.id) return;
+    if (!await _callPlatform('selectTrack', text: 'audio', number: index)) return;
+    final selection = _state.track.copyWith(audio: track);
+    _update(_state.copyWith(track: selection));
+    _add(trackController, selection);
+  }
 
   @override
   Future<void> selectSubtitleTrack(SubtitleTrack track) async {
-    captionsVisible.value = track.id != 'no' && track.id != 'auto';
+    final request = ++_subtitleRequest;
+    final index = track.isExternal ? null : int.tryParse(track.id);
+    cues.value = const [];
+    if (index != null) {
+      if (!await _callPlatform('selectTrack', text: 'subtitle', number: index)) return;
+      await _callPlatform('subtitleEnable', number: 1);
+    } else {
+      await _callPlatform('subtitleEnable');
+    }
+    if (request != _subtitleRequest || _disposed) return;
     final sel = _state.track.copyWith(subtitle: track);
     _update(_state.copyWith(track: sel));
     _add(trackController, sel);
+
+    final uri = track.isExternal ? Uri.tryParse(track.uri ?? '') : null;
+    if (uri == null) return;
+    try {
+      final parsed = parseSubtitleCues(await _fetchText(uri));
+      if (request != _subtitleRequest || _disposed) return;
+      appLogger.i('WebosPlayer: loaded ${parsed.length} subtitle cues');
+      cues.value = parsed;
+    } catch (e) {
+      appLogger.w('WebosPlayer: could not load the subtitle file', error: _redact('$e'));
+    }
   }
 
   @override
@@ -527,7 +699,11 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
   // ---------------------------------------------------------------------------
 
   @override
-  Future<void> setProperty(String name, String value) async {}
+  Future<void> setProperty(String name, String value) async {
+    if (name != 'sub-delay') return;
+    subtitleDelay = Duration(milliseconds: ((double.tryParse(value) ?? 0) * 1000).round());
+    await _callPlatform('subtitleSync', number: subtitleDelay.inMilliseconds);
+  }
 
   @override
   Future<String?> getProperty(String name) async {
@@ -621,7 +797,19 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
     bool bold = false,
     bool italic = false,
     bool anchorToScreen = false,
-  }) async {}
+  }) async {
+    subtitleStyle.value = TizenSubtitleStyle(
+      fontSize: fontSize,
+      textColor: textColor,
+      borderSize: borderSize,
+      borderColor: borderColor,
+      bgColor: bgColor,
+      bgOpacity: bgOpacity,
+      subtitlePosition: subtitlePosition,
+      bold: bold,
+      italic: italic,
+    );
+  }
 
   @override
   Future<void> setBoxFitMode(int mode) async => boxFitMode.value = mode;
@@ -661,7 +849,9 @@ class PlayerWebos with PlayerStreamControllersMixin implements Player {
     controller.dispose();
     boxFitMode.dispose();
     videoZoom.dispose();
-    captionsVisible.dispose();
+    await _platformSubscription.cancel();
+    cues.dispose();
+    subtitleStyle.dispose();
     await closeStreamControllers();
   }
 

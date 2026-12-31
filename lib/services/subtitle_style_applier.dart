@@ -11,7 +11,7 @@ String _sanitizeHexColor(String value, String fallback) {
 /// playback is active.
 ///
 /// Works across all player backends:
-/// * Tizen (`playerType == 'tizen'`) and ExoPlayer (`playerType == 'exoplayer'`)
+/// * Tizen (`playerType == 'tizen'`), webOS (`'webos'`) and ExoPlayer (`playerType == 'exoplayer'`)
 ///   receive [Player.setSubtitleStyle].
 /// * mpv backends receive live `sub-*` property updates.
 Future<void> applyLiveSubtitleStyle(Player player, SettingsService settingsService) async {
@@ -40,7 +40,7 @@ Future<void> applyLiveSubtitleStyle(Player player, SettingsService settingsServi
     'fontSize=$fontSize pos=$position bgOpacity=$bgOpacity%',
   );
 
-  if (player.playerType == 'exoplayer' || player.playerType == 'tizen') {
+  if (const {'exoplayer', 'tizen', 'webos'}.contains(player.playerType)) {
     await player.setSubtitleStyle(
       fontSize: fontSize.toDouble(),
       textColor: textColor,

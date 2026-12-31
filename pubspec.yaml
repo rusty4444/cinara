@@ -116,11 +116,9 @@ dependencies:
   # webOS implementation is listed because the federated parents do not
   # endorse it. Pinned to an lg-flutter-webos/plugins commit (not on pub.dev).
   video_player: ^2.9.3
+  # Vendored from the same repo (1ed3e58, 1.0.1) with track and subtitle control added.
   video_player_webos:
-    git:
-      url: https://github.com/lg-flutter-webos/plugins
-      ref: 1ed3e58318b3c821ac7b99282c5393bdb63b7bf5
-      path: packages/video_player
+    path: packages/video_player_webos
   path_provider_webos:
     git:
       url: https://github.com/lg-flutter-webos/plugins
