@@ -16,6 +16,9 @@ been checked there yet.
 - **Limits of LG's plugin today:** no HTTP headers (so the server token goes in the URL query: `X-Plex-Token` for Plex,
   `api_key` for Jellyfin and Emby), no audio or subtitle track list (the server's default audio track plays, and
   subtitles need a server burn-in or transcode), and no app volume (the TV's volume is used).
+- **Scale:** LG's engine reports a pixel ratio of 1, so `FormFactorScale` lays the UI out 960 wide and scales it up, as
+  Samsung's engine does. LG's video plugin ignores that scale, so `WebosUnscaledPlane` undoes it around the video.
+- **Back button:** needs `disableBackHistoryAPI` in `webos/meta/appinfo.json`; without it webOS keeps the key.
 - **Build flag:** `--dart-define=WEBOS_BUILD=true` (`lib/utils/webos_build.dart`). It marks the device as a TV and
   switches off the Linux desktop integrations, as the Tizen build does.
 - **Plugins:** the webOS implementations of `video_player`, `path_provider`, `shared_preferences`, `url_launcher`,
@@ -55,3 +58,5 @@ flutter-webos custom-devices get-key -d <id>  # enter the TV's current passphras
 flutter-webos devices
 ares-install -d <id> build/webos-ipk/<package>.ipk
 ```
+
+`scripts/webos/install.sh build/webos-ipk/<package>.ipk` does the same over plain SSH and then launches the app.

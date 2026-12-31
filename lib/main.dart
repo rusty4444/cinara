@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Directory, Platform, ProcessInfo;
+import 'dart:math' as math;
 import 'widgets/cinara_logo.dart';
 import 'dart:ui' show AppExitResponse;
 import 'package:flutter/foundation.dart';
@@ -116,6 +117,7 @@ import 'utils/dialogs.dart';
 import 'widgets/dialog_action_button.dart';
 import 'widgets/startup_failure_view.dart';
 import 'utils/tizen_build.dart';
+import 'utils/webos_build.dart';
 
 const String _sentryDsn = CinaraBuildConfig.sentryDsn;
 // Crash reports need the build flag and this build's own DSN (no DSN ships).
@@ -2051,9 +2053,16 @@ Widget rootShell(Widget? child) {
 /// viewport and scale the result back to the physical surface.
 class FormFactorScale extends StatelessWidget {
   final Widget? child;
-  const FormFactorScale({super.key, required this.child});
+
+  /// LG's engine reports a pixel ratio of 1 on a 1920-wide surface, which lays
+  /// the TV UI out at desktop size. Samsung's reports 2.
+  final bool fitTvWidth;
+  const FormFactorScale({super.key, required this.child, this.fitTvWidth = kWebosBuild});
 
   static const double _appleTvScale = 2.0;
+
+  /// Logical width of the TV layout: a 1920 surface at 2x, as on Samsung.
+  static const double _tvLogicalWidth = 960;
 
   @override
   Widget build(BuildContext context) {
@@ -2064,6 +2073,15 @@ class FormFactorScale extends StatelessWidget {
     // behavior and overscan handling remain unchanged.
     if (PlatformDetector.isAppleTV()) {
       return _scaledSurface(child: child, scale: _appleTvScale, zeroInsets: true);
+    }
+    if (fitTvWidth) {
+      return LayoutBuilder(
+        builder: (context, constraints) => _scaledSurface(
+          child: child,
+          scale: math.max(1.0, constraints.maxWidth / _tvLogicalWidth),
+          zeroInsets: true,
+        ),
+      );
     }
     if (!PlatformDetector.isAutomotive()) return child;
 

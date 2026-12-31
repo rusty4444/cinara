@@ -1,6 +1,6 @@
 {
     "id": "net.samrusselltech.cinara",
-    "version": "2.30.0",
+    "version": "2.32.0",
     "vendor": "Sam Russell Tech",
     "type": "native",
     "main": "plezy",
@@ -9,6 +9,7 @@
     "iconColor": "#070708",
     "largeIcon": "largeIcon.png",
     "handlesRelaunch": true,
+    "disableBackHistoryAPI": true,
     "visible": true,
     "defaultWindowType": "card",
     "trustLevel": "default",

@@ -119,7 +119,7 @@ dependencies:
   video_player_webos:
     git:
       url: https://github.com/lg-flutter-webos/plugins
-      ref: 0a406546527bb84b5f03c8e1e936445b92e0919d
+      ref: 1ed3e58318b3c821ac7b99282c5393bdb63b7bf5
       path: packages/video_player
   path_provider_webos:
     git:

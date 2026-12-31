@@ -25,6 +25,11 @@ trap 'rm -rf "$WORK"' EXIT
 git -C "$ROOT" archive HEAD | tar -x -C "$STAGE"
 git -C "$ROOT" diff HEAD --binary | (cd "$STAGE" && git apply --allow-empty 2>/dev/null || true)
 
+# The version LG shows comes from appinfo.json; keep it equal to pubspec.yaml.
+VERSION="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' "$ROOT/pubspec.yaml")"
+sed -i.bak "s/\"version\": \"[^\"]*\"/\"version\": \"$VERSION\"/" "$STAGE/webos/meta/appinfo.json"
+rm -f "$STAGE/webos/meta/appinfo.json.bak"
+
 docker run --rm --platform linux/amd64 --entrypoint bash \
   -v "$STAGE:/src:ro" -v "$CONTAINER_OUT:/out" "$IMAGE" -lc "
     set -euo pipefail

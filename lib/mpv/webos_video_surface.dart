@@ -26,7 +26,7 @@ class WebosVideoSurface extends StatelessWidget {
               final size = controller.value.size;
               final mode = player.boxFitMode.value;
               final zoom = player.videoZoom.value;
-              final video = vp.VideoPlayer(controller);
+              final video = WebosUnscaledPlane(child: vp.VideoPlayer(controller));
               if (size.width <= 0 || size.height <= 0 || mode == 2 || !box.isFinite) {
                 return SizedBox.expand(child: video);
               }
@@ -45,6 +45,41 @@ class WebosVideoSurface extends StatelessWidget {
                 ),
               );
             },
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Lays [child] out in engine pixels, undoing the root `FormFactorScale`.
+///
+/// LG's video plugin places the hardware plane from its render box's own size
+/// and ignores ancestor transforms, so inside a 2x UI it would show the picture
+/// at half width and height.
+class WebosUnscaledPlane extends StatelessWidget {
+  const WebosUnscaledPlane({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.devicePixelRatioOf(context) / View.of(context).devicePixelRatio;
+    if (scale == 1) return child;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth * scale;
+        final height = constraints.maxHeight * scale;
+        return Transform.scale(
+          scale: 1 / scale,
+          alignment: Alignment.topLeft,
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: width,
+            maxWidth: width,
+            minHeight: height,
+            maxHeight: height,
+            child: child,
           ),
         );
       },
