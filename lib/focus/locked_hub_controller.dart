@@ -4,7 +4,13 @@
 /// 1. Per-hub memory: Each hub remembers which item was last focused
 /// 2. Last column hint: When entering a hub that hasn't been visited,
 ///    we use the column position from the last focused hub as a hint
+///
+/// Pass `shareColumn: false` where rows are unrelated: an unvisited hub then
+/// starts at its first item instead of sliding across to the last column.
 class HubFocusMemory {
+  HubFocusMemory({this.shareColumn = true});
+
+  final bool shareColumn;
   final Map<String, int> _perHubMemory = {};
   int _lastColumnHint = 0;
 
@@ -23,7 +29,7 @@ class HubFocusMemory {
     }
 
     // Otherwise use the last column hint (clamped to this hub's item count)
-    return _lastColumnHint.clamp(0, itemCount - 1);
+    return shareColumn ? _lastColumnHint.clamp(0, itemCount - 1) : 0;
   }
 
   /// Get only this hub's remembered index, without falling back to the last column hint.

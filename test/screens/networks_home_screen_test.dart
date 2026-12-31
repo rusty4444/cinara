@@ -91,6 +91,60 @@ void main() {
     expect(focus(), 'hub_network:Netflix');
   });
 
+  testWidgets('each row starts at its first card and keeps its own place without sliding', (tester) async {
+    await setup(tester);
+    final entries = networkRows(networkBrands.where((b) => b.rank != null).map((b) => b.names.first));
+    final names = featuredNetworks(groupNetworks(entries)).map((n) => n.name).toList();
+    await tester.pumpWidget(
+      networkApp(
+        NetworksHomeScreen(
+          cache: NetworkSessionCache(),
+          loadNetworks: () async => entries,
+          loadRow: (_) async => sampleShows(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double offset(String name) => tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byWidgetPredicate((w) => w is HubSection && w.hub.title == name),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position
+        .pixels;
+
+    for (var i = 0; i < 20; i++) {
+      await press(tester, LogicalKeyboardKey.arrowRight);
+    }
+    final scrolled = offset(names.first);
+    expect(scrolled, greaterThan(0));
+
+    // Far enough down that the first row is disposed.
+    for (final name in names.skip(1).take(6)) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(focus(), 'hub_network:$name');
+      expect(offset(name), 0);
+      await tester.pumpAndSettle();
+      expect(offset(name), 0);
+    }
+    expect(find.byWidgetPredicate((w) => w is HubSection && w.hub.title == names.first), findsNothing);
+
+    for (var i = 0; i < 5; i++) {
+      await press(tester, LogicalKeyboardKey.arrowUp);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(focus(), 'hub_network:${names.first}');
+    expect(offset(names.first), scrolled);
+    await tester.pumpAndSettle();
+    expect(offset(names.first), scrolled);
+  });
+
   testWidgets('tab hand-off reaches a card and Left and Back return to the sidebar', (tester) async {
     await setup(tester);
     var handoffs = 0;
