@@ -1,9 +1,10 @@
 # LG webOS TV port
 
-Status: **in development, not buildable yet.** The player, build flag and plugin wiring are done. LG's
-[flutter-webos](https://github.com/lg-flutter-webos/flutter-webos) SDK is Flutter 3.38.10 (Dart 3.10), and Cinara needs
-Flutter 3.47 and Dart 3.12, so the app itself cannot be compiled for webOS until LG updates the SDK. LG has said
-Flutter version upgrades are planned. A hello-world app does build and package with the toolchain below.
+Status: **in development.** The player, build flag and plugin wiring are done. LG's
+[flutter-webos](https://github.com/lg-flutter-webos/flutter-webos) SDK is now Flutter 3.47.9 (Dart 3.13.7), which
+meets Cinara's Flutter 3.47 and Dart 3.12 minimums. The `webos26` build uses NDK 11.4.0. A release build installs
+and starts on a retail LG 55NANO80ASA (webOS 11.2.0, sold as webOS 26). Sign-in, remote control and playback have not
+been checked there yet.
 
 ## What the port does
 
@@ -31,15 +32,17 @@ silicon (slow but works):
    `WEBOS_NDK_ACCEPT_EULA=1`.
    ```sh
    git clone https://github.com/lg-flutter-webos/devcontainer && cd devcontainer/.devcontainer
-   docker build --platform linux/amd64 --build-arg WEBOS_NDK_VERSION=11.2.0 \
-     --build-arg WEBOS_NDK_ACCEPT_EULA=1 -t flutter_webos:ndk-11.2.0 .
+   docker build --platform linux/amd64 --build-arg FLUTTER_WEBOS_VERSION=3.47.9 \
+     --build-arg WEBOS_PLATFORM=webos26 --build-arg WEBOS_NDK_ACCEPT_EULA=1 \
+     -t flutter_webos:3.47.9-webos26 .
    ```
-2. Add Node 20 on top (`scripts/webos/Dockerfile`). LG's image ships Node 16, but the webOS CLI it installs needs
-   Node 20, so without this step `flutter-webos build webos` compiles and then fails to package the `.ipk`.
+2. Add Node 20 on top (`scripts/webos/Dockerfile`). LG's image ships Node 16 and ares 3.2.5. Newer versions of
+   the webOS CLI need Node 20, so this layer updates both before packaging the `.ipk`.
    ```sh
-   docker build --platform linux/amd64 -t cinara-webos-toolchain:11.2.0 scripts/webos
+   docker build --platform linux/amd64 -t cinara-webos-toolchain:3.47.9-webos26 scripts/webos
    ```
-3. Build: `scripts/webos/build.sh --release` (writes `build/webos-ipk/*.ipk`).
+3. Build: `scripts/webos/build.sh --release` (writes `build/webos-ipk/*.ipk`). Give the Docker VM 8 GB of memory
+   (`colima start --cpu 4 --memory 8`). With 2 GB the Dart compiler is killed and the build reports only `Exception`.
 
 ## Installing on a TV
 
@@ -48,5 +51,7 @@ Turn on Developer Mode and its Key Server on the TV, then in the container:
 ```sh
 flutter-webos config --enable-custom-devices
 flutter-webos custom-devices add        # id, TV IP address, port 9922
+flutter-webos custom-devices get-key -d <id>  # enter the TV's current passphrase
+flutter-webos devices
 ares-install -d <id> build/webos-ipk/<package>.ipk
 ```

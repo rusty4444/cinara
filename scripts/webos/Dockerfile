@@ -2,7 +2,8 @@
 # LG's image installs Node 16, but the webOS CLI it installs (@webos-tools/cli
 # 3.2.x, which flutter-webos needs as ares >= 3.2.4) refuses to run below
 # Node 20, so `flutter-webos build webos` compiles and then fails to package.
-FROM flutter_webos:ndk-11.2.0
+ARG BASE_IMAGE=flutter_webos:3.47.9-webos26
+FROM ${BASE_IMAGE}
 USER root
 RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y nodejs \
