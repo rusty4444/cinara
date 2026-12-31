@@ -94,6 +94,9 @@ class _MenuContext {
   final bool canRemoveFromContinueWatching;
   final bool canEditMetadata;
   final bool showWatchlistEntry;
+
+  /// What the watchlist entry acts on: the item, or a season/episode's show.
+  final MediaItem? watchlistItem;
   final bool watchlistRemoveOffered;
   final bool canDeleteFromServer;
 
@@ -111,6 +114,7 @@ class _MenuContext {
     required this.canRemoveFromContinueWatching,
     required this.canEditMetadata,
     required this.showWatchlistEntry,
+    required this.watchlistItem,
     required this.watchlistRemoveOffered,
     required this.canDeleteFromServer,
   }) : isDownloadsFolder = false;
@@ -127,6 +131,7 @@ class _MenuContext {
       canRemoveFromContinueWatching = false,
       canEditMetadata = false,
       showWatchlistEntry = false,
+      watchlistItem = null,
       watchlistRemoveOffered = false,
       canDeleteFromServer = false,
       isDownloadsFolder = true;
@@ -254,6 +259,11 @@ class MediaContextMenu extends StatefulWidget {
   final VoidCallback? onPlayTrailer;
   final Widget child;
   final bool isInContinueWatching;
+
+  /// Selecting the tile starts playback instead of opening its page (Continue
+  /// Watching and the like), so the menu is the way to the movie, season or
+  /// series page. Defaults to [isInContinueWatching].
+  final bool playsOnSelect;
   final String? collectionId; // The collection ID if displaying within a collection
 
   /// Downloaded content shown without its server, as on the downloads
@@ -273,10 +283,11 @@ class MediaContextMenu extends StatefulWidget {
     this.onPlayTrailer,
     required this.child,
     this.isInContinueWatching = false,
+    bool? playsOnSelect,
     this.collectionId,
     this.isOffline = false,
     this.extraEntries = const [],
-  });
+  }) : playsOnSelect = playsOnSelect ?? isInContinueWatching;
 
   @override
   State<MediaContextMenu> createState() => MediaContextMenuState();
@@ -521,7 +532,7 @@ class MediaContextMenuState extends State<MediaContextMenu> {
     final canRemoveFromContinueWatching = mediaClient?.capabilities.continueWatchingRemoval ?? false;
     final canEditMetadata = isAdmin && supportsMetadataEdit(mediaClient, mediaKind);
 
-    // Watchlist (movies and shows), backed by the connected catalog sources
+    // Watchlist (movies and shows; a season or episode offers its show), backed by the connected catalog sources
     // (Trakt, Plex, MAL, ...). Whether THIS item resolves in a source needs
     // its external ids, which load lazily: the entry defaults to "Add" — an
     // idempotent no-op when the item turns out to be listed already — and
@@ -531,20 +542,23 @@ class MediaContextMenuState extends State<MediaContextMenu> {
     final catalogSources = Provider.of<CatalogSourcesProvider?>(context, listen: false);
     var showWatchlistEntry = false;
     var watchlistRemoveOffered = false;
-    if (mediaItem != null &&
-        (mediaKind == MediaKind.movie || mediaKind == MediaKind.show) &&
+    final watchlistItem = mediaItem == null ? null : watchlistTargetFor(mediaItem);
+    if (watchlistItem != null &&
         catalogSources != null &&
         catalogSources.watchlistCapableSources.isNotEmpty &&
         itemServerOnline &&
         !context.read<OfflineModeProvider>().isOffline) {
-      final cachedCandidates = catalogSources.cachedWatchlistCandidatesFor(mediaItem);
+      final cachedCandidates = catalogSources.cachedWatchlistCandidatesFor(watchlistItem);
       // Resolved-and-empty means no connected source can hold this item.
       showWatchlistEntry = cachedCandidates == null || cachedCandidates.isNotEmpty;
       watchlistRemoveOffered =
-          cachedCandidates?.any((c) => c.source.isOnWatchlist(mediaItem.kind, c.ids) == true) ?? false;
+          cachedCandidates?.any((c) => c.source.isOnWatchlist(watchlistItem.kind, c.ids) == true) ?? false;
       if (showWatchlistEntry) {
         unawaited(
-          catalogSources.watchlistCandidatesFor(mediaItem, client: mediaClient).catchError((Object e, StackTrace st) {
+          catalogSources.watchlistCandidatesFor(watchlistItem, client: mediaClient).catchError((
+            Object e,
+            StackTrace st,
+          ) {
             appLogger.d('Watchlist candidate warm-up failed', error: e, stackTrace: st);
             return const <WatchlistCandidate>[];
           }),
@@ -588,6 +602,7 @@ class MediaContextMenuState extends State<MediaContextMenu> {
       canRemoveFromContinueWatching: canRemoveFromContinueWatching,
       canEditMetadata: canEditMetadata,
       showWatchlistEntry: showWatchlistEntry,
+      watchlistItem: watchlistItem,
       watchlistRemoveOffered: watchlistRemoveOffered,
       canDeleteFromServer: canDeleteFromServer,
     );
@@ -666,7 +681,10 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         _MenuAction(
           value: 'toggle_watchlist',
           icon: menu.watchlistRemoveOffered ? Symbols.bookmark_remove_rounded : Symbols.bookmark_add_rounded,
-          label: menu.watchlistRemoveOffered ? t.explore.removeFromWatchlist : t.explore.addToWatchlist,
+          // On a season or episode the entry acts on the show: say so.
+          label: identical(menu.watchlistItem, mediaItem)
+              ? (menu.watchlistRemoveOffered ? t.explore.removeFromWatchlist : t.explore.addToWatchlist)
+              : (menu.watchlistRemoveOffered ? t.explore.removeShowFromWatchlist : t.explore.addShowToWatchlist),
         ),
       if (widget.isInContinueWatching && menu.canRemoveFromContinueWatching)
         _MenuAction(
@@ -674,7 +692,15 @@ class MediaContextMenuState extends State<MediaContextMenu> {
           icon: Symbols.close_rounded,
           label: t.mediaMenu.removeFromContinueWatching,
         ),
-      if (widget.isInContinueWatching && isVideoKind)
+      // A tile that plays on select never opens a page by itself: name where
+      // each entry lands instead of a generic "View details".
+      if (widget.playsOnSelect && mediaKind == MediaKind.movie)
+        _MenuAction(value: 'details', icon: Symbols.movie_rounded, label: t.mediaMenu.goToMovie)
+      else if (widget.playsOnSelect && mediaKind == MediaKind.episode && mediaItem.grandparentId != null) ...[
+        if (mediaItem.parentId != null)
+          _MenuAction(value: 'details', icon: Symbols.video_library_rounded, label: t.mediaMenu.goToSeason),
+        _MenuAction(value: 'series_top', icon: Symbols.tv_rounded, label: t.mediaMenu.goToSeries),
+      ] else if (widget.playsOnSelect && isVideoKind)
         _MenuAction(value: 'details', icon: Symbols.info_rounded, label: t.mediaMenu.viewDetails),
       if (isVideoKind) _MenuAction(value: 'rate', icon: Symbols.star_rounded, label: t.mediaMenu.rate),
       // Edit Metadata — admin-only and backend-capability gated.
@@ -707,7 +733,7 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         ),
       if ((mediaKind == MediaKind.episode || mediaKind == MediaKind.season) &&
           itemSeriesKey != null &&
-          !widget.isInContinueWatching &&
+          !widget.playsOnSelect &&
           ancestorSeriesKey != itemSeriesKey)
         _MenuAction(value: 'series', icon: Symbols.tv_rounded, label: t.mediaMenu.goToSeries),
       if (mediaKind == MediaKind.show || mediaKind == MediaKind.season)
@@ -956,6 +982,10 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         outcome.didNavigate = true;
         await _navigateToSeries(context, mediaItem);
         break;
+      case 'series_top':
+        outcome.didNavigate = true;
+        await _navigateToSeries(context, mediaItem, atTop: true);
+        break;
       case 'shuffle_play':
         await _handleShufflePlayWithQueue(context);
         break;
@@ -986,7 +1016,7 @@ class MediaContextMenuState extends State<MediaContextMenu> {
       case 'toggle_watchlist':
         await _handleWatchlistToggle(
           context,
-          mediaItem,
+          menu.watchlistItem!,
           menu.catalogSources!,
           menu.mediaClient,
           removeOffered: menu.watchlistRemoveOffered,
@@ -1094,11 +1124,16 @@ class MediaContextMenuState extends State<MediaContextMenu> {
   }
 
   /// Open the show an episode or season belongs to, landing on that season
-  /// and episode.
-  Future<void> _navigateToSeries(BuildContext context, MediaItem item) => _navigateToRelated(
+  /// and episode. [atTop] opens the show page from its top instead, with the
+  /// show's own season choice.
+  Future<void> _navigateToSeries(BuildContext context, MediaItem item, {bool atTop = false}) => _navigateToRelated(
     context,
     item.kind == MediaKind.season ? item.parentId : item.grandparentId,
     (context, series) async {
+      if (atTop) {
+        await Navigator.push(context, mediaDetailRoute(metadata: series));
+        return;
+      }
       final target = mediaDetailNavigationTargetFor(item, metadataOverride: series);
       await Navigator.push(
         context,

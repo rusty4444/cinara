@@ -51,6 +51,7 @@ import 'package:plezy/services/plex_api_cache.dart';
 import 'package:plezy/services/plex_auth_service.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/services/catalog/catalog_source.dart';
+import 'package:plezy/services/catalog/library_watchlist_candidates.dart';
 import 'package:plezy/utils/deletion_notifier.dart';
 import 'package:plezy/utils/external_ids.dart';
 import 'package:plezy/utils/library_content_notifier.dart';
@@ -1910,6 +1911,57 @@ void main() {
     });
   });
 
+  group('tiles that play on select', () {
+    MediaItem episode() => testMediaItem(
+      id: 'ep-1',
+      kind: MediaKind.episode,
+      title: 'Pilot',
+      parentId: 'season-1',
+      grandparentId: 'show-1',
+      grandparentTitle: 'Show',
+      serverId: 'plex-1',
+    );
+
+    Future<void> open(WidgetTester tester, MediaItem item, {bool? playsOnSelect, bool continueWatching = false}) async {
+      final harness = await _pumpWatchlistMenu(
+        tester,
+        sources: const [],
+        item: item,
+        playsOnSelect: playsOnSelect,
+        isInContinueWatching: continueWatching,
+      );
+      harness.menuKey.currentState!.showContextMenu(tester.element(find.text('watchlist target')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an episode offers Go to season and Go to series', (tester) async {
+      await open(tester, episode(), continueWatching: true);
+      expect(find.text(t.mediaMenu.goToSeason), findsOneWidget);
+      expect(find.text(t.mediaMenu.goToSeries), findsOneWidget);
+      expect(find.text(t.mediaMenu.goToMovie), findsNothing);
+      expect(find.text(t.mediaMenu.viewDetails), findsNothing);
+    });
+
+    testWidgets('a movie offers Go to movie', (tester) async {
+      final movie = testMediaItem(id: 'movie-1', kind: MediaKind.movie, title: 'Movie', serverId: 'plex-1');
+      await open(tester, movie, playsOnSelect: true);
+      expect(find.text(t.mediaMenu.goToMovie), findsOneWidget);
+      expect(find.text(t.mediaMenu.goToSeason), findsNothing);
+      expect(find.text(t.mediaMenu.goToSeries), findsNothing);
+      expect(find.text(t.mediaMenu.viewDetails), findsNothing);
+    });
+
+    testWidgets('a tile that opens its page keeps the ordinary menu', (tester) async {
+      final movie = testMediaItem(id: 'movie-1', kind: MediaKind.movie, title: 'Movie', serverId: 'plex-1');
+      await open(tester, movie);
+      expect(find.text(t.mediaMenu.goToMovie), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await open(tester, episode());
+      expect(find.text(t.mediaMenu.goToSeason), findsNothing);
+      expect(find.text(t.mediaMenu.goToSeries), findsOneWidget, reason: 'the existing Go to series entry');
+    });
+  });
+
   group('watchlist entry', () {
     testWidgets('cold open offers Add and adds to the single capable source', (tester) async {
       final source = _MenuWatchlistSource(CatalogSourceId.trakt, 'Trakt', resolveTo: const CatalogItemIds(imdb: 'tt1'));
@@ -1966,6 +2018,95 @@ void main() {
       expect(find.text(t.mediaMenu.markAsWatched), findsOneWidget);
       expect(find.text(t.explore.addToWatchlist), findsNothing);
       expect(find.text(t.explore.removeFromWatchlist), findsNothing);
+    });
+
+    for (final (label, child) in [
+      (
+        'episode',
+        testMediaItem(
+          id: 'ep-1',
+          kind: MediaKind.episode,
+          title: 'Pilot',
+          parentId: 'season-1',
+          grandparentId: 'show-1',
+          grandparentTitle: 'Show',
+          serverId: 'plex-1',
+        ),
+      ),
+      (
+        'season',
+        testMediaItem(
+          id: 'season-1',
+          kind: MediaKind.season,
+          title: 'Season 1',
+          parentId: 'show-1',
+          serverId: 'plex-1',
+        ),
+      ),
+    ]) {
+      testWidgets('a $label offers its show and adds the show, not the $label', (tester) async {
+        final source = _MenuWatchlistSource(
+          CatalogSourceId.trakt,
+          'Trakt',
+          resolveTo: const CatalogItemIds(imdb: 'tt9'),
+        );
+        final paths = <String>[];
+        final harness = await _pumpWatchlistMenu(
+          tester,
+          sources: [source],
+          guids: ['imdb://tt9'],
+          item: child,
+          metadataKey: 'show-1',
+          requestedPaths: paths,
+        );
+
+        harness.menuKey.currentState!.showContextMenu(tester.element(find.text('watchlist target')));
+        await tester.pumpAndSettle();
+
+        expect(find.text(t.explore.addShowToWatchlist), findsOneWidget);
+        expect(find.text(t.explore.addToWatchlist), findsNothing);
+
+        await tester.tap(find.text(t.explore.addShowToWatchlist));
+        await tester.pumpAndSettle();
+
+        expect(source.mutations.single.add, isTrue);
+        expect(source.mutations.single.kind, MediaKind.show);
+        expect(source.mutations.single.ids.imdb, 'tt9');
+        expect(paths, contains('/library/metadata/show-1'), reason: "the show's ids are looked up");
+        expect(paths, isNot(contains('/library/metadata/${child.id}')));
+        expect(find.text(t.explore.addedToWatchlist), findsOneWidget);
+      });
+    }
+
+    testWidgets('an episode whose show is listed offers to remove the show', (tester) async {
+      final source = _MenuWatchlistSource(CatalogSourceId.trakt, 'Trakt', resolveTo: const CatalogItemIds(imdb: 'tt9'))
+        ..membership = true;
+      final episode = testMediaItem(id: 'ep-1', kind: MediaKind.episode, grandparentId: 'show-1', serverId: 'plex-1');
+      final harness = await _pumpWatchlistMenu(tester, sources: [source], item: episode, metadataKey: 'show-1');
+      await harness.catalogSources.watchlistCandidatesFor(
+        watchlistTargetFor(episode)!,
+        client: _SeedIdsClient(const ExternalIds(imdb: 'tt9')),
+      );
+
+      harness.menuKey.currentState!.showContextMenu(tester.element(find.text('watchlist target')));
+      await tester.pumpAndSettle();
+      expect(find.text(t.explore.removeShowFromWatchlist), findsOneWidget);
+
+      await tester.tap(find.text(t.explore.removeShowFromWatchlist));
+      await tester.pumpAndSettle();
+      expect(source.mutations.single.add, isFalse);
+      expect(source.mutations.single.kind, MediaKind.show);
+    });
+
+    testWidgets('an episode that does not know its show has no watchlist entry', (tester) async {
+      final source = _MenuWatchlistSource(CatalogSourceId.trakt, 'Trakt', resolveTo: const CatalogItemIds(imdb: 'tt9'));
+      final episode = testMediaItem(id: 'ep-1', kind: MediaKind.episode, serverId: 'plex-1');
+      final harness = await _pumpWatchlistMenu(tester, sources: [source], item: episode);
+
+      harness.menuKey.currentState!.showContextMenu(tester.element(find.text('watchlist target')));
+      await tester.pumpAndSettle();
+      expect(find.text(t.explore.addShowToWatchlist), findsNothing);
+      expect(find.text(t.explore.addToWatchlist), findsNothing);
     });
 
     testWidgets('reports when the tapped item matches no watchlist', (tester) async {
@@ -2761,7 +2902,16 @@ class _SeedIdsClient implements MediaServerClient {
 /// sources. The Plex MockClient answers the external-id metadata fetch with
 /// [guids] (empty: the item carries no external ids).
 Future<({GlobalKey<MediaContextMenuState> menuKey, MediaItem item, CatalogSourcesProvider catalogSources})>
-_pumpWatchlistMenu(WidgetTester tester, {required List<CatalogSource> sources, List<String> guids = const []}) async {
+_pumpWatchlistMenu(
+  WidgetTester tester, {
+  required List<CatalogSource> sources,
+  List<String> guids = const [],
+  MediaItem? item,
+  String metadataKey = 'movie-1',
+  List<String>? requestedPaths,
+  bool? playsOnSelect,
+  bool isInContinueWatching = false,
+}) async {
   LocaleSettings.setLocaleSync(AppLocale.en);
   TvDetectionService.debugSetAppleTVOverride(true);
   addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
@@ -2771,12 +2921,13 @@ _pumpWatchlistMenu(WidgetTester tester, {required List<CatalogSource> sources, L
   final client = testPlexClient(
     serverId: ServerId('plex-1'),
     httpClient: MockClient((request) async {
-      if (request.url.path == '/library/metadata/movie-1') {
+      requestedPaths?.add(request.url.path);
+      if (request.url.path == '/library/metadata/$metadataKey') {
         return jsonResponse({
           'MediaContainer': {
             'Metadata': [
               {
-                'ratingKey': 'movie-1',
+                'ratingKey': metadataKey,
                 'type': 'movie',
                 'title': 'Movie',
                 if (guids.isNotEmpty)
@@ -2806,7 +2957,7 @@ _pumpWatchlistMenu(WidgetTester tester, {required List<CatalogSource> sources, L
   });
 
   final menuKey = GlobalKey<MediaContextMenuState>();
-  final item = testMediaItem(id: 'movie-1', kind: MediaKind.movie, title: 'Movie', serverId: 'plex-1');
+  item ??= testMediaItem(id: 'movie-1', kind: MediaKind.movie, title: 'Movie', serverId: 'plex-1');
   await tester.pumpWidget(
     TranslationProvider(
       child: MultiProvider(
@@ -2823,6 +2974,8 @@ _pumpWatchlistMenu(WidgetTester tester, {required List<CatalogSource> sources, L
               child: MediaContextMenu(
                 key: menuKey,
                 item: item,
+                playsOnSelect: playsOnSelect,
+                isInContinueWatching: isInContinueWatching,
                 child: const SizedBox(width: 120, height: 80, child: Text('watchlist target')),
               ),
             ),
