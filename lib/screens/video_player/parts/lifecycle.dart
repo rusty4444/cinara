@@ -68,6 +68,26 @@ extension _VideoPlayerLifecycleMethods on VideoPlayerScreenState {
       return;
     }
 
+    if (shouldExitPlayerOnTvBackground(
+      isLinuxTv: kLinuxTvBuild,
+      enabled: SettingsService.instanceOrNull?.read(SettingsService.stopPlaybackOnTvBackground) ?? true,
+      continuesInPip: _shouldSkipForPip,
+    )) {
+      // Stop rather than pause: this reports the position, ends the server
+      // session and releases the TV's decoder before the set powers down.
+      // The route leaves now too, so coming back lands on the screen the
+      // video was started from. Refused only when the player cannot remove
+      // itself (a dialog covers it, or it is the root route); the pause
+      // below then stands in.
+      final exit = _exitPlayerRoute(navigateHome: false, stop: true);
+      if (_routeExitOperation != null) {
+        appLogger.i('Player lifecycle: app hidden on TV, stopping playback and closing the player');
+        _watchTogetherProvider?.setBackgrounded(true);
+        await exit;
+        return;
+      }
+    }
+
     final isTv = PlatformDetector.isTV();
     final isAutomotive = PlatformDetector.isAutomotive();
     final shouldPauseForBackground = shouldPauseVideoForBackground(

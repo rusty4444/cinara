@@ -790,6 +790,10 @@ class SettingsService extends BaseSharedPreferencesService {
   /// returning to the app leaves the player for the home screen instead of
   /// reopening the item where it stopped.
   static const exitPlayerAfterTvStandby = BoolPref('exit_player_after_tv_standby');
+
+  /// Samsung/LG TV: pressing Home or switching the TV off stops playback and
+  /// closes the player at once, instead of leaving it paused in place.
+  static const stopPlaybackOnTvBackground = BoolPref('stop_playback_on_tv_background', defaultValue: true);
   static const tunneledPlayback = BoolPref('tunneled_playback', defaultValue: false);
   static const dvConversionMode = EnumPref<DvConversionModePreference>(
     'dv_conversion_mode',
@@ -1709,6 +1713,7 @@ class SettingsService extends BaseSharedPreferencesService {
     matchContentFrameRate,
     matchContentResolution,
     exitPlayerAfterTvStandby,
+    stopPlaybackOnTvBackground,
     tunneledPlayback,
     dvConversionMode,
     disableDolbyVision,

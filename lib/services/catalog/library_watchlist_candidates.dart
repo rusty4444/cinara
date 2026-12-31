@@ -9,6 +9,30 @@ import 'catalog_source.dart';
 /// that source's terms (see [resolveWatchlistCandidates]).
 typedef WatchlistCandidate = ({CatalogSource source, CatalogItemIds ids});
 
+/// The library item a watchlist entry for [item] acts on: movies and shows
+/// themselves, and for a season or episode the show it belongs to
+/// (watchlists hold whole titles). Null when [item] has no such title, or a
+/// season/episode does not carry its show's id.
+MediaItem? watchlistTargetFor(MediaItem item) {
+  switch (item.kind) {
+    case MediaKind.movie:
+    case MediaKind.show:
+      return item;
+    case MediaKind.season:
+    case MediaKind.episode:
+      final showId = item.kind == MediaKind.episode ? item.grandparentId : item.grandparentId ?? item.parentId;
+      if (showId == null || showId.isEmpty) return null;
+      final showTitle = item.kind == MediaKind.episode
+          ? item.grandparentTitle
+          : item.grandparentTitle ?? item.parentTitle;
+      // Only the id, kind and server are read downstream (external-id fetch
+      // and the candidate cache key); the guid is the child's, so drop it.
+      return item.copyWith(id: showId, kind: MediaKind.show, title: showTitle, guid: null);
+    default:
+      return null;
+  }
+}
+
 /// Resolve which of [sources] can hold [item] on their watchlist, with the
 /// ids each source needs for membership/mutation.
 ///

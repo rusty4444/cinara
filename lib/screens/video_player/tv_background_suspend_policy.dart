@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../media/live_tv_support.dart';
 
 /// Whether backgrounding may release the native video pipeline after its
@@ -23,6 +25,21 @@ bool shouldSuspendPlayerForTvBackground({
 /// resumes as usual, whatever the setting says.
 bool shouldExitPlayerAfterTvBackgroundSuspend({required bool suspended, required bool exitAfterStandby}) {
   return suspended && exitAfterStandby;
+}
+
+/// Test hook for [shouldExitPlayerOnTvBackground]'s platform half.
+@visibleForTesting
+bool? debugExitPlayerOnTvBackgroundPlatformOverride;
+
+/// Whether hiding the app (Home, or the TV switching off) stops playback and
+/// leaves the player straight away, the way the official Plex app does.
+///
+/// Samsung and LG TVs only: nothing there releases the stream on background,
+/// so a paused player would otherwise hold the server session, and keep its
+/// place on screen, for as long as the TV stays off. A picture-in-picture
+/// session is still on screen and is left alone.
+bool shouldExitPlayerOnTvBackground({required bool isLinuxTv, required bool enabled, required bool continuesInPip}) {
+  return (debugExitPlayerOnTvBackgroundPlatformOverride ?? isLinuxTv) && enabled && !continuesInPip;
 }
 
 /// Whether the current TV live session must be closed before suspension.

@@ -14,6 +14,7 @@ import '../../services/settings_service.dart';
 import '../../services/video_decode_capabilities.dart';
 import '../../utils/codec_utils.dart';
 import '../../utils/platform_detector.dart';
+import '../../utils/tizen_build.dart';
 import '../../widgets/setting_tile.dart';
 import '../../widgets/settings_builder.dart';
 import '../../widgets/settings_page.dart';
@@ -338,6 +339,14 @@ class PlaybackSettingsScreen extends StatelessWidget {
           icon: Symbols.power_settings_new_rounded,
           title: t.settings.exitPlayerAfterTvStandby,
           subtitle: t.settings.exitPlayerAfterTvStandbyDescription,
+        ),
+      // Samsung/LG TV only (see shouldExitPlayerOnTvBackground).
+      if (kLinuxTvBuild)
+        SettingSwitchTile(
+          pref: SettingsService.stopPlaybackOnTvBackground,
+          icon: Symbols.power_settings_new_rounded,
+          title: t.settings.stopPlaybackOnTvBackground,
+          subtitle: t.settings.stopPlaybackOnTvBackgroundDescription,
         ),
       if (!isMobile)
         SettingSwitchTile(

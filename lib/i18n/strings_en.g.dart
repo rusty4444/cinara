@@ -1365,6 +1365,12 @@ class Translations$settings$en {
 	/// en: 'Automatically enter picture-in-picture when you leave the app during playback'
 	String get autoPipDescription => 'Automatically enter picture-in-picture when you leave the app during playback';
 
+	/// en: 'Stop Playback When Leaving the App'
+	String get stopPlaybackOnTvBackground => 'Stop Playback When Leaving the App';
+
+	/// en: 'Pressing Home or turning the TV off stops the video and closes the player. Your place is saved, so you can resume later'
+	String get stopPlaybackOnTvBackgroundDescription => 'Pressing Home or turning the TV off stops the video and closes the player. Your place is saved, so you can resume later';
+
 	/// en: 'Close Player After Standby'
 	String get exitPlayerAfterTvStandby => 'Close Player After Standby';
 
@@ -2336,6 +2342,12 @@ class Translations$mediaMenu$en {
 
 	/// en: 'Go to series'
 	String get goToSeries => 'Go to series';
+
+	/// en: 'Go to season'
+	String get goToSeason => 'Go to season';
+
+	/// en: 'Go to movie'
+	String get goToMovie => 'Go to movie';
 
 	/// en: 'Shuffle Play'
 	String get shufflePlay => 'Shuffle Play';
@@ -4227,6 +4239,12 @@ class Translations$explore$en {
 
 	/// en: 'Remove from Watchlist'
 	String get removeFromWatchlist => 'Remove from Watchlist';
+
+	/// en: 'Add Show to Watchlist'
+	String get addShowToWatchlist => 'Add Show to Watchlist';
+
+	/// en: 'Remove Show from Watchlist'
+	String get removeShowFromWatchlist => 'Remove Show from Watchlist';
 
 	/// en: 'Added to watchlist'
 	String get addedToWatchlist => 'Added to watchlist';
@@ -9152,6 +9170,8 @@ extension on Translations {
 			'settings.companionRemoteServerStopFailed' => 'Couldn\'t stop the companion server',
 			'settings.autoPip' => 'Auto Picture-in-Picture',
 			'settings.autoPipDescription' => 'Automatically enter picture-in-picture when you leave the app during playback',
+			'settings.stopPlaybackOnTvBackground' => 'Stop Playback When Leaving the App',
+			'settings.stopPlaybackOnTvBackgroundDescription' => 'Pressing Home or turning the TV off stops the video and closes the player. Your place is saved, so you can resume later',
 			'settings.exitPlayerAfterTvStandby' => 'Close Player After Standby',
 			'settings.exitPlayerAfterTvStandbyDescription' => 'When you return after the TV was off or the app sat in the background, go back to the home screen instead of resuming where playback stopped',
 			'settings.matchContentFrameRate' => 'Match Content Frame Rate',
@@ -9218,10 +9238,10 @@ extension on Translations {
 			'settings.forceTvModeDescription' => 'Force TV layout. For devices that don\'t auto-detect. Requires restart.',
 			'settings.startInFullscreen' => 'Start in fullscreen',
 			'settings.startInFullscreenDescription' => 'Open Cinara in fullscreen mode at launch',
-			'settings.exitFullscreenOnPlayerClose' => 'Exit fullscreen on player close',
-			'settings.exitFullscreenOnPlayerCloseDescription' => 'Automatically exit fullscreen when closing the video player',
 			_ => null,
 		} ?? switch (path) {
+			'settings.exitFullscreenOnPlayerClose' => 'Exit fullscreen on player close',
+			'settings.exitFullscreenOnPlayerCloseDescription' => 'Automatically exit fullscreen when closing the video player',
 			'settings.autoHidePerformanceOverlay' => 'Auto-Hide Performance Overlay',
 			'settings.autoHidePerformanceOverlayDescription' => 'Fade the performance overlay with the playback controls',
 			'settings.showNavBarLabels' => 'Show Navigation Bar Labels',
@@ -9499,6 +9519,8 @@ extension on Translations {
 			'mediaMenu.removeFromContinueWatching' => 'Remove from Continue Watching',
 			'mediaMenu.viewDetails' => 'View details',
 			'mediaMenu.goToSeries' => 'Go to series',
+			'mediaMenu.goToSeason' => 'Go to season',
+			'mediaMenu.goToMovie' => 'Go to movie',
 			'mediaMenu.shufflePlay' => 'Shuffle Play',
 			'mediaMenu.shuffleNotAvailableOffline' => 'Shuffle not available offline',
 			'mediaMenu.fileInfo' => 'File Info',
@@ -9730,12 +9752,12 @@ extension on Translations {
 			'messages.serverBusyTitle' => 'Stream unavailable',
 			'messages.serverBusyBody' => 'The server kept refusing to stream this file (HTTP 503). It may be restarting, busy, or the file\'s storage may be offline. Try again in a moment — if it keeps happening, ask the server owner to check the server and the file\'s storage.',
 			'messages.playbackNotAllowedTitle' => 'Playback not allowed',
+			_ => null,
+		} ?? switch (path) {
 			'messages.playbackNotAllowedBody' => 'The server refused to stream this item (HTTP 403). Your account may not have permission to play it, or the server may only allow playback on its local network.',
 			'messages.logsUploaded' => 'Logs uploaded',
 			'messages.logsUploadFailed' => 'Failed to upload logs',
 			'messages.logId' => 'Log ID',
-			_ => null,
-		} ?? switch (path) {
 			'messages.burnedSubtitlesUseMenu' => 'Subtitles are burned into this stream. Change them from the subtitle menu.',
 			'messages.noVideoUrl' => 'No video URL available',
 			'messages.playbackNoMediaSources' => 'The server returned no playable media sources',
@@ -10180,6 +10202,8 @@ extension on Translations {
 			'explore.characters' => 'Characters',
 			'explore.addToWatchlist' => 'Add to Watchlist',
 			'explore.removeFromWatchlist' => 'Remove from Watchlist',
+			'explore.addShowToWatchlist' => 'Add Show to Watchlist',
+			'explore.removeShowFromWatchlist' => 'Remove Show from Watchlist',
 			'explore.addedToWatchlist' => 'Added to watchlist',
 			'explore.removedFromWatchlist' => 'Removed from watchlist',
 			'explore.watchlistUpdateFailed' => 'Couldn\'t update watchlist',
@@ -10242,14 +10266,14 @@ extension on Translations {
 			'explore.format.ova' => 'OVA',
 			'explore.format.ona' => 'ONA',
 			'explore.format.music' => 'Music',
+			_ => null,
+		} ?? switch (path) {
 			'explore.format.other' => 'Other',
 			'explore.sourceMaterial.original' => 'Original',
 			'explore.sourceMaterial.manga' => 'Manga',
 			'explore.sourceMaterial.lightNovel' => 'Light novel',
 			'explore.sourceMaterial.novel' => 'Novel',
 			'explore.sourceMaterial.visualNovel' => 'Visual novel',
-			_ => null,
-		} ?? switch (path) {
 			'explore.sourceMaterial.game' => 'Game',
 			'explore.sourceMaterial.webComic' => 'Web comic',
 			'explore.sourceMaterial.musicRelease' => 'Music',
@@ -10756,14 +10780,14 @@ extension on Translations {
 			'shaders.title' => 'Shaders',
 			'shaders.noShaderDescription' => 'No video enhancement',
 			'shaders.nvscalerDescription' => 'NVIDIA image scaling for sharper video',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.artcnnVariantNeutral' => 'Neutral',
 			'shaders.artcnnVariantDenoise' => 'Denoise',
 			'shaders.artcnnVariantDenoiseSharpen' => 'Denoise + Sharpen',
 			'shaders.qualityFast' => 'Fast',
 			'shaders.qualityHQ' => 'High Quality',
 			'shaders.mode' => 'Mode',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.importShader' => 'Import Shader',
 			'shaders.customShaderDescription' => 'Custom GLSL shader',
 			'shaders.shaderImported' => 'Shader imported',
